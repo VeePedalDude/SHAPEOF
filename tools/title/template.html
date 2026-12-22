@@ -28,7 +28,8 @@ nav button:not([aria-current=true]){color:#a79c88}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>{
 // ---- values to tweak ----
-const SHOT = 11            // seconds per camera shot
+const LOOP = 144           // seconds in one full loop: exactly the length of the intro music (192 heartbeats)
+const SHOT = 12            // seconds per camera shot; LOOP must divide evenly by SHOT x number of shots
 const DETAIL = 900000      // most pixels drawn per frame: lower = softer and faster (it drops by itself on slow machines)
 const RELIEF = 1           // how deep the surface texture looks, 0 = flat
 const PULSE = 1            // how far the walls swell on each heartbeat, 0 = still
@@ -296,13 +297,15 @@ addEventListener('resize', fit); fit()
 let start = null, over = 0, song = null
 const CUT = [[.0,0],[.12,0],[.2,.55],[.34,.15],[.55,1]]        // lights stutter on at the start of each shot
 function frame(ms, force) {
-  start ??= ms; const t = force ?? (ms-start)/1000; time.value = still ? 0 : t
+  start ??= ms; const t = (force ?? (song ? song.at() : (ms-start)/1000)) % LOOP;       // everything below depends only on t, so lap two is lap one time.value = still ? 0 : t
   const i = still ? 2 : Math.floor(t/SHOT) % ORDER.length, u = still ? 4 : t % SHOT
   let e = 1; if (u < .55) for (const [a, b] of CUT) { if (u >= a) e = b }
   if (u > SHOT-.35) e = u > SHOT-.2 ? 0 : .35
   if (over) { const o = (ms-over)/1000; film.red.value = Math.min(1, o*3); e = Math.max(0, 1.2-o*.8) } else film.red.value = 0
   film.exp.value = still && !over ? 1 : e
-  clk.value = song && !song.paused ? song.currentTime : still ? .5 : t; age.value = 2+u; gore.value = still ? .6 : Math.min(1, .6+t/(SHOT*10))   // the longer you wait, the worse it gets
+  clk.value = still ? .5 : t
+  // half the loop it bleeds, half the loop it takes the blood back
+  const back = t >= LOOP/2; age.value = 2 + (back ? SHOT-u : u); gore.value = still ? .6 : .56 + .44*Math.sin(P*t/LOOP)**2
   const s = shots[ORDER[i]]; s.at(u); film.cam.value.set(s.c.near, s.c.far, s.c.isPerspectiveCamera ? .5/Math.tan(s.c.fov*P/360)/s.c.aspect : s.c.zoom/(s.c.right-s.c.left), s.c.isPerspectiveCamera ? 0 : 1); ren.setRenderTarget(rt); ren.render(s.s, s.c); ren.setRenderTarget(null); ren.render(post, flat)
 }
 const loop = ms => { const d = ms-prev; prev = ms; if (d < 200) slow = slow*.95 + d*.05   // ease the detail down if this machine is struggling
@@ -316,7 +319,22 @@ opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
     setTimeout(() => { $('msg').textContent = b.id === 'new' ? 'The game is not built yet.' : 'There is nothing to continue yet.'; $('msg').classList.add('on') }, 1300)
     setTimeout(() => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }, 3600) } })
 addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
-$('snd').onclick = () => { const b = $('snd'), on = b.getAttribute('aria-pressed') !== 'true'; song ||= Object.assign(new Audio('title.mp3'), {loop: true})
-  const set = v => { b.setAttribute('aria-pressed', v); b.textContent = v ? 'Sound on' : 'Sound off' }
-  if (on) song.play().then(() => set(true), () => set(false)); else { song.pause(); set(false) } }
+// Sound: once on, the music is the clock and the picture follows it
+let ctx, buffer, node, gain, zero = 0
+const label = v => { $('snd').setAttribute('aria-pressed', v); $('snd').textContent = v ? 'Sound on' : 'Sound off' }
+$('snd').onclick = async () => {
+  const now = song ? song.at() : start === null ? 0 : (performance.now()-start)/1000 % LOOP
+  if (song) { song = null; start = performance.now()-now*1000; label(false); gain.gain.setTargetAtTime(0, ctx.currentTime, .08); const n = node; setTimeout(() => n.stop(), 500); return }
+  try {
+    if (!ctx) { try { ctx = new AudioContext({sampleRate: 22050}) } catch { ctx = new AudioContext() } }
+    ctx.resume(); $('snd').textContent = 'Loading'
+    buffer ||= await fetch('title.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
+    const t = start === null ? 0 : (performance.now()-start)/1000 % LOOP
+    node = ctx.createBufferSource(); gain = ctx.createGain(); node.buffer = buffer; node.loop = true
+    node.loopStart = .5; node.loopEnd = .5+LOOP                 // the file carries a second of overlap at each end
+    node.connect(gain).connect(ctx.destination); gain.gain.value = 0; gain.gain.setTargetAtTime(1, ctx.currentTime, .25)
+    zero = ctx.currentTime - t; node.start(0, t < LOOP-.5 ? t+1 : t+1-LOOP)
+    song = {at: () => Math.max(0, ctx.currentTime-zero-(ctx.outputLatency || 0)) % LOOP}; label(true)
+  } catch (e) { console.warn(e); label(false) }
+}
 }</script></body></html>
