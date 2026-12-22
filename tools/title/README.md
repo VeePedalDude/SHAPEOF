@@ -1,10 +1,15 @@
 # Title screen
 
-Rebuild (then copy assets/audio/title.mp3 into OUT; loop_audio.py makes it from the original WAV):
+`game/title/` is the built, playable copy (serve the folder over http; opening the file directly blocks its sound).
+Edit `template.html`, never the built page. To rebuild, from this folder:
 
-    python3 textures.py ARTWORK_DIR work/1
-    python3 relief.py work/1 work/2
-    python3 packs.py work/2 PACK_DIR work/3
-    python3 build.py work/3 OUT
+    ART=../../reference/archive_2026-12-21/04_Artwork
+    python3 textures.py "$ART" /tmp/w1
+    python3 relief.py /tmp/w1 /tmp/w2
+    python3 packs.py /tmp/w2 ../../assets/source/textures /tmp/w3
+    python3 build.py /tmp/w3 ../../game/title
 
-Settings to tweak (shot length, detail, relief, colours) are at the top of the script in template.html.
+Needs Python with numpy, Pillow, opencv-python and OpenEXR. `loop_audio.py` makes title.mp3 from the original intro WAV.
+Settings (running order, shot length, pulse, bleeding, detail) are at the top of the script in `template.html`.
+Open the page with `#hold` and call `__frame(seconds)` to look at any single moment.
+Always let it run live past 2:24 after a change: a still-frame check once missed a crash.

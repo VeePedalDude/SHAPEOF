@@ -1,6 +1,7 @@
 # The Shape It Wants Us In: project rules
 
-Read `docs/DESIGN.md` and `docs/DECISIONS.md` before starting work.
+Read `docs/STATUS.md`, `docs/DESIGN.md` and `docs/DECISIONS.md` before starting work.
+`reference/` holds old material: look, but treat none of it as decided.
 
 ## Design belongs to KC
 - Don't design ahead of KC. Story, look, sound, characters and mechanics come from him.
