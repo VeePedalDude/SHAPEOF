@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isometric walk test</title>
+<meta name="claude:search" content="A playable walk test for a retro horror hospital game. Pick Mara, Daniel or Morgan and steer the pixel sprite around a rusted isometric hospital room by holding a finger on the floor or using arrow keys. Dark, 16-bit look. A placeholder test bench, not the game.">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070606;--ink:#e6d9bf;--dim:#a99c86;--red:#c8372f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.25 VT323,ui-monospace,monospace;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;height:min(calc(100vw*.92),calc(100dvh - 190px));min-height:300px;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;left:50%;top:0;transform:translateX(-50%);image-rendering:pixelated;outline-offset:-3px}
+#note{position:absolute;left:16px;bottom:6px;margin:0;color:var(--red);visibility:hidden}
+#note.on{visibility:visible}
+</style>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="Hospital room. Use the arrow keys to walk."></canvas><p id="note">Back view not drawn yet</p></div>
+<style>
+main{max-width:640px;margin:auto;padding:8px 16px 24px}
+#who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{font:inherit;font-size:24px;min-height:48px;background:#15110f;color:var(--ink);border:2px solid #4a3f35;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:2px solid var(--ink)}
+label{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--dim)}
+input{width:22px;height:22px;accent-color:var(--red)}
+p{margin:10px 0 0}
+</style>
+<main>
+<div id="who"></div>
+<p>Hold a finger on the floor to walk there, or use the arrow keys.</p>
+<label><input type="checkbox" id="grid">Show where they can walk</label>
+</main>
+<script>{
+// ---- values to tweak ----
+const SPEED = 62        // sprite pixels per second
+const STRIDE = 11       // distance walked per animation frame
+const FOOT = {mara:[78,111], daniel:[80,111], morgan:[92,111]}  // where each one touches the floor in a 144x128 frame
+const WALK = [1, 0, 2, 0]
+const FLOOR = [[256,204],[474,302],[256,414],[38,291]]          // back, right, front, left
+const BLOCK = [{x:229,y:215,rx:46,ry:23},{x:290,y:217,rx:28,ry:14}] // trolley, IV stand
+// -------------------------
+const ART = /*ART*/, ROOM = [512, 453], names = ['mara','daniel','morgan']
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d'), stage = $('stage')
+const load = s => { const i = new Image(); i.src = s; return i }
+const room = load(ART.room), sheet = Object.fromEntries(names.map(n => [n, load(ART[n])]))
+const st = Object.assign({who:'mara', x:256, y:320, right:false, back:false}, window.claude?.hot?.data)
+window.claude?.hot?.snapshot?.(() => ({...st}))
+let dist = 0, moving = false, target = null, zoom = 1, last = 0
+const keys = new Set()
+
+const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1]) - (b[1]-a[1])*(x-a[0]) >= 0 })
+const free = (x, y) => inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2 + ((y-b.y)/b.ry)**2 >= 1)
+
+function step(dt) {
+  let dx = 0, dy = 0
+  if (keys.has('ArrowLeft')) dx--; if (keys.has('ArrowRight')) dx++
+  if (keys.has('ArrowUp')) dy--; if (keys.has('ArrowDown')) dy++
+  if (!dx && !dy && target) { dx = target[0]-st.x; dy = (target[1]-st.y)*2; if (Math.hypot(dx, dy) < 4) dx = dy = 0 }
+  moving = false
+  const n = Math.hypot(dx, dy); if (!n) return
+  if (Math.abs(dx)/n > .15) st.right = dx > 0
+  st.back = dy/n < -.15
+  const a = Math.atan2(dy, dx), d = SPEED*dt
+  for (const t of [0, .5, -.5, 1, -1]) {            // slide along walls and furniture
+    const x = st.x + Math.cos(a+t)*d, y = st.y + Math.sin(a+t)*d/2  // floor depth is half height
+    if (free(x, y)) { st.x = x; st.y = y; dist += d; moving = true; break }
+  }
+}
+function draw() {
+  g.setTransform(zoom,0,0,zoom,0,0); g.imageSmoothingEnabled = false
+  g.clearRect(0,0,...ROOM); g.drawImage(room,0,0)
+  if ($('grid').checked) {
+    g.fillStyle = 'rgba(200,55,47,.28)'; g.beginPath(); FLOOR.forEach(p => g.lineTo(...p)); g.fill()
+    g.fillStyle = 'rgba(0,0,0,.55)'; BLOCK.forEach(b => { g.beginPath(); g.ellipse(b.x,b.y,b.rx,b.ry,0,0,7); g.fill() })
+  }
+  const x = Math.round(st.x), y = Math.round(st.y), f = moving ? WALK[Math.floor(dist/STRIDE)%4] : 0
+  g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(x, y, st.who=='morgan'?42:30, st.who=='morgan'?17:12, 0, 0, 7); g.fill()
+  g.save(); g.translate(x, y); if (st.right) g.scale(-1, 1)
+  g.drawImage(sheet[st.who], f*144, 0, 144, 128, -FOOT[st.who][0], -FOOT[st.who][1], 144, 128); g.restore()
+  $('note').classList.toggle('on', st.back && moving)
+}
+function loop(t) { step(Math.min(.05, (t-last)/1000)); last = t; draw(); requestAnimationFrame(loop) }
+function fit() {
+  const r = devicePixelRatio || 1, W = stage.clientWidth, H = stage.clientHeight
+  const s = Math.min(W/ROOM[0], H/ROOM[1])
+  zoom = Math.max(1, Math.ceil(s*r)); cv.width = ROOM[0]*zoom; cv.height = ROOM[1]*zoom
+  const whole = Math.floor(s*r)/r, k = whole > s*.8 ? whole : s   // whole pixels when there is room
+  cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px'
+}
+const aim = e => { const b = cv.getBoundingClientRect(); target = [(e.clientX-b.left)*ROOM[0]/b.width, (e.clientY-b.top)*ROOM[1]/b.height] }
+stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); aim(e) }
+stage.onpointermove = e => { if (target) aim(e) }
+stage.onpointerup = stage.onpointercancel = () => target = null
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault() } })
+addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear())
+const pick = () => $('who').innerHTML = names.map(n => `<button id="b-${n}" aria-pressed="${n==st.who}">${n[0].toUpperCase()+n.slice(1)}</button>`).join('')
+$('who').onclick = e => { const b = e.target.closest('button'); if (b) { st.who = b.id.slice(2); pick(); $(b.id).focus() } }
+pick(); const ro = new ResizeObserver(fit); ro.observe(stage); fit(); requestAnimationFrame(loop)
+window.__t = {st, free}
+}</script></body></html>
