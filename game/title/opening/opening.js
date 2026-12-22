@@ -132,7 +132,7 @@ async function start(h) {
   try {
     loadBits().catch(console.warn)
     const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png',
-      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png', ward: 'ward.webp', nurse_eye: 'nurse_eye.webp', nurse_card: 'nurse_card.webp',
+      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png', lv_level: 'level/level.png', lv_ward: 'level/ward.webp', lv_hidden: 'level/hidden.png', lv_da: 'level/door_a.png', lv_db: 'level/door_b.png', lv_far: 'level/far_door.png', nurse_eye: 'nurse_eye.webp', nurse_card: 'nurse_card.webp',
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready

@@ -1,126 +1,74 @@
-// The ward: its rooms, its doors, the survey (map), and plain stand-in rooms until the real ones are painted.
-// The plan is the SNES ROM's (Build 19). The look of the map is KC's ward survey drawing, cut up by tools/opening/make_map.py.
+// The level as a place: where the floor is, what blocks the way, the doors, and the survey (map).
+// The plan itself is tools/level/plan.json. tools/level/build_level.py turns it into the picture and level/plan.js, which this reads.
+// The look of the map is KC's ward survey drawing, cut up by tools/opening/make_map.py.
 window.Ward = (() => {
-// ---- the plan: change it here and the map, the doors and the stand-in rooms all follow ----
-// place on the map: column, row (0,0 = top left). size: tiles along the back-right wall, tiles along the back-left wall.
-// things: what the survey shows, [piece, across 0-1, down 0-1]
-const ROOMS = [
-  {name: 'Protected Difference', at: [1,4], size: [7,7], things: [['blood2',.22,.8],['box',.5,.14],['locker',.7,.17],['grate',.86,.26]]},
-  {name: 'South Observation',    at: [1,3], size: [7,4], things: [['blood1',.85,.3]]},
-  {name: 'Nurses Station',       at: [1,2], size: [7,7], things: [['bench',.5,.42],['screen',.85,.5],['blood1',.14,.84],['blood2',.86,.84]]},
-  {name: 'Waiting Area',         at: [0,2], size: [5,7], things: [['basin',.2,.14],['basin',.5,.14],['basin',.8,.14]]},
-  {name: 'Assessment',           at: [0,1], size: [5,7], things: [['typewriter',.26,.84],['chair',.76,.2]]},
-  {name: 'Supply Record',        at: [0,0], size: [5,6], things: [['desk',.18,.28],['box',.17,.8]]},
-  {name: 'Medication Store',     at: [1,1], size: [7,7], things: [['unit',.86,.26],['grate',.12,.26],['console',.3,.1]]},
-  {name: 'Patient Room 01',      at: [2,3], size: [7,4], things: [['cot',.82,.4],['toilet',.14,.28]]},
-  {name: 'Patient Room 01',      at: [3,3], size: [7,4], things: [['cot',.82,.4],['toilet',.14,.28]]},
-  {name: 'Maintenance Passage',  at: [3,2], size: [7,7], things: [['desk',.86,.24],['grate',.14,.8]]},
-  {name: 'Containment A',        at: [2,2], size: [7,7], things: [['bed',.24,.36],['blood3',.8,.2]]},
-  {name: 'Containment B',        at: [3,1], size: [7,7], things: [['bed',.76,.36],['blood3',.2,.2]]},
-  {name: 'Treatment Room',       at: [2,1], size: [7,7], things: [['bed',.5,.45],['monitor',.84,.3],['blood2',.2,.82]]},
-  {name: 'Office of the Ward Adjudicant', at: [2,0], size: [7,6], things: [['bench',.5,.4],['locker',.1,.24]]},
-  {name: 'Descending Staircase', at: [3,0], size: [7,6], things: [['console',.5,.3],['console',.5,.5],['console',.5,.7]]},
-  {name: 'Elevator Landing',     at: [1,0], size: [7,6], things: [['unit',.86,.32]]},
-]
-// from, to, side of the first room (0 north, 1 east, 2 south, 3 west), kind, locked at the start.
-// P stays open once solved. K needs the key. R locks again behind you. X locks again at random while you walk (room.js, LOCK_EVERY). S opens with the story.
-const DOORS = [
-  [0,1,0,'P',true], [1,2,0,'P'], [2,3,3,'P'], [3,4,0,'P',true], [4,5,0,'P'], [4,6,1,'R',true], [6,2,2,'X',true], [1,7,1,'P'], [7,8,1,'P'], [7,10,0,'X',true],
-  [9,10,3,'P'], [10,12,0,'P'], [9,11,0,'P'], [11,12,3,'R',true], [12,6,3,'X',true], [12,13,0,'K',true], [13,14,1,'S',true], [6,15,0,'P'], [15,5,3,'X',true], [15,13,1,'S',true],
-]
-const KEY = 9, TREATMENT = 12, BOSS = 13               // the room with the key, the room with the treatment frame, the Charge Nurse's office (stand-in choices)
-const DIRECTORY = 5                                      // the room whose drawer holds the ward directory
-const PITCH = 190, UNIT = 17, WALL = 11, HALL = 20       // map drawing: room spacing, one tile, wall thickness, half a passage
-const TALL = 150, TILE = 31, RISE = 14.5                 // stand-in rooms: wall height, and one tile across and down
-// -------------------------
-const DARK = '#242321', HATCH = '#45413c', INK = '#1b1611', RED = '#9c1710', R = Math.random, some = (a, b) => a+Math.floor(R()*(b-a+1))
-const doors = () => DOORS.map(([a, b, side, kind, locked = false], id) => ({id, a, b, side, kind, locked, known: false, puzzle: puzzle(id%3)}))
+const L = LEVEL, [OX, OY] = L.origin, BODY = .3          // BODY: how close to an edge you can stand, in tiles
+// KC's painting in the middle, measured on the picture itself (1341 x 1066). size = how much bigger than the first room's Mara the figures are drawn.
+const PAINTED = {size: 1.22, wide: 700, speed: 118,
+  floor: [[[1195,192],[1280,240],[1172,292],[1030,350],[1030,372],[795,488],[790,570],[905,632],[935,600],[1150,704],[1072,742],[945,684],[745,772],[598,846],[598,640],[470,572],[362,506],[470,462],[515,498],[575,530],[628,540],[655,528],[655,468],[880,362],[945,330],[985,312]],
+    [[598,735],[745,772],[392,958],[300,896],[380,858],[462,816],[500,790],[590,806]], [[372,520],[470,462],[438,448],[358,484],[282,514],[222,520],[268,546]]], block: [[852,592,66,34]],
+  cell: {hit: [496,628,566,800], go: [548,822]},                                             // the door to the first room
+  shut: [{hit: [506,336,586,520], go: [560,536], lamp: [600,432]}, {hit: [872,204,948,362], go: [925,358], lamp: [960,262]}],   // two red doors with nothing behind them yet
+  far: {box: [1176,66,68,146], lamp: [1258,152]}, desk: {hit: [900,440,1130,690], go: [985,655]}, stairs: {hit: [750,690,960,900], go: [770,752]},
+  zone: (x, y) => x < 480 && y < 580 ? 'Patient Room 01' : y > 735 || (x < 700 && y > 640) ? 'South Observation' : 'Nurses Station'}
+const S = 4/PAINTED.size, pt = ([x, y]) => [(x/4+L.ward[0])*S, (y/4+L.ward[1])*S], un = (x, y) => [(x/S-L.ward[0])*4, (y/S-L.ward[1])*4]      // painting to world and back
+const at = (a, b) => [((a-b)*12+OX)*S, ((a+b)*6+OY)*S], tile = (x, y) => { const d = (x/S-OX)/12, s = (y/S-OY)/6; return [(s+d)/2, (s-d)/2] }           // tiles to world and back
+const halls = L.spaces.filter(s => !s.painted), inR = (r, a, b) => a >= r[0] && a < r[2] && b >= r[1] && b < r[3], pip = (q, x, y) => { let k = false; for (let i = 0, j = q.length-1; i < q.length; j = i++) { const [a, b] = q[i], [c, d] = q[j]; if ((b > y) !== (d > y) && x < (c-a)*(y-b)/(d-b)+a) k = !k } return k }
+const paint = (a, b) => { const p = un(...at(a, b)); return PAINTED.floor.some(q => pip(q, ...p)) }, some = (a, b) => halls.some(s => inR(s.rect, a, b)), linked = (a, b) => L.links.some(r => inR(r, a, b)), any = (a, b) => some(a, b) || linked(a, b) || paint(a, b)
+const doorsOn = (p, c) => L.doors.filter(d => d.wall === p && Math.abs(d.at[p === 'a' ? 0 : 1]-c) < .01).map(d => d.at[p === 'a' ? 1 : 0])
+const walls = halls.flatMap(s => [...(s.walls || '')].map(k => k === 'L' ? ['a', s.rect[0], s.rect[1], s.rect[3]] : ['b', s.rect[1], s.rect[0], s.rect[2]])).concat(L.doors.filter(d => d.id === 'east' || d.id === 'west').map(d => ['b', d.at[1], d.at[0]-1.5, d.at[0]+1.5]))
+const WALLS = walls.map(([p, c, t0, t1]) => ({p, c, t0, t1, doors: doorsOn(p, c).filter(t => t > t0 && t < t1)}))
+const solid = (q, t) => t >= q.t0 && t <= q.t1 && !q.doors.some(d => Math.abs(t-d) < .6) && !(q.doors.every(d => Math.abs(t-d) > 1.55) && (q.p === 'a' ? some(q.c-.25, t) : some(t, q.c-.25)))   // no wall in a doorway, or where two halls simply meet
+function free(x, y, doors) {
+  const [a, b] = tile(x, y)
+  for (const d of doors) if (d.locked) { const [u, v] = d.wall === 'a' ? [a-d.at[0], b-d.at[1]] : [b-d.at[1], a-d.at[0]]; if (Math.abs(u) < .4 && Math.abs(v) < 1.6) return false }
+  if (linked(a, b)) return true
+  if (paint(a, b)) { const [px, py] = un(x, y); return PAINTED.block.every(q => ((px-q[0])/q[2])**2+((py-q[1])/q[3])**2 >= 1) }
+  for (const [i, j] of [[BODY,0],[-BODY,0],[0,BODY],[0,-BODY]]) if (!any(a+i, b+j)) return false
+  for (const q of WALLS) { const [u, t] = q.p === 'a' ? [a-q.c, b] : [b-q.c, a]; if (u > -.2 && u < .4 && solid(q, t)) return false }
+  return !L.blocks.some(q => Math.abs(a-q[0]) < q[2]*.75 && Math.abs(b-q[1]) < q[3]*.75)
+}
+const hides = (i, a, b) => { const p = L.planes[i]; return !p ? false : p[0] === 'a' ? a < p[1] : p[0] === 'b' ? b < p[1] : p[0] === 'p' ? a+b < p[1] : b < -14.8 || a < -11 }     // does this wall or piece stand in front of someone here?
+const space = (a, b) => { const s = halls.find(s => inR(s.rect, a, b)); return s ? s.id : 'ward' }, byId = Object.fromEntries(L.spaces.map(s => [s.id, s]))
+const name = (x, y) => { const [a, b] = tile(x, y), s = byId[space(a, b)]; return s.painted ? PAINTED.zone(...un(x, y)) : s.name || '' }
+
+const R = Math.random, pick = (a, b) => a+Math.floor(R()*(b-a+1))
 function puzzle(rule) {                                  // the ROM's three kinds of sequence; fixed for the whole visit
-  const d = some(1, 5), q = [some(1, 9)]; let e; do e = some(1, 5); while (e === d)
+  const d = pick(1, 5), q = [pick(1, 9)]; let e; do e = pick(1, 5); while (e === d)
   for (let i = 0; i < 4; i++) q.push(q[i]+(rule === 0 ? d : rule === 1 ? d+i : i%2 ? e : d))
   return {sequence: q.slice(0, 4).join(', ')+', ?', answer: String(q[4])}
 }
-const start = () => ({here: 0, left: false, seen: ROOMS.map((_, i) => i === 0), plan: ROOMS.map((_, i) => i === 0), doors: doors(), trail: []})
-const side = (d, room) => d.a === room ? d.side : (d.side+2)%4, other = (d, room) => d.a === room ? d.b : d.a
-const of = (w, room) => w.doors.filter(d => d.a === room || d.b === room)
+const start = () => ({here: 'cell', left: false, seen: new Set(), plan: false, trail: new Set(), doors: L.doors.map((d, i) => ({...d, locked: true, open: 0, known: false, puzzle: puzzle(i%3)}))})
 
-// ---- the painted ward: KC's Ward 03 picture covers four rooms of the plan, walked as one place with a following camera ----
-// Everything here is measured on the picture, 1341 x 1066. size = how much bigger than the first room's Mara the figures are drawn.
-const PAINTED = {name: 'Ward 03', rooms: [1, 2, 7, 8], w: 1341, h: 1066, size: 1.22, wide: 700, speed: 118,
-  floor: [[[1195,192],[1280,240],[1172,292],[1030,350],[1030,372],[795,488],[790,570],[905,632],[935,600],[1150,704],[1072,742],[945,684],[745,772],[598,846],[598,640],[470,572],[362,506],[470,462],[515,498],[575,530],[628,540],[655,528],[655,468],[880,362],[945,330],[985,312]],
-    [[598,735],[745,772],[392,958],[300,896],[380,858],[462,816],[500,790],[590,806]], [[372,520],[470,462],[438,448],[358,484],[282,514],[222,520],[268,546]]], block: [[852,592,66,34]],
-  // plan door: what you tap, where you stand to use it, its little lamp
-  doors: {0: {hit: [496,628,566,800], go: [548,822], lamp: [580,742]}, 2: {hit: [506,336,586,520], go: [560,536], lamp: [600,432]}, 6: {hit: [872,204,948,362], go: [925,358], lamp: [960,262]}, 9: {hit: [1176,66,1244,210], go: [1212,222], lamp: [1258,152]}},
-  stairs: {hit: [750,690,960,900], go: [770,752]},
-  zone: (x, y) => x < 480 && y < 580 ? 8 : x > 985 && y < 400 ? 7 : y > 735 || (x < 700 && y > 640) ? 1 : 2}
 // ---- the survey ----
-const box = i => { const {at: [c, r], size: [u, v]} = ROOMS[i], w = u*UNIT, h = v*UNIT; return {x: c*PITCH+(PITCH-w)/2, y: r*PITCH+(PITCH-h)/2, w, h} }
-const EDGE = b => [[b.x+b.w/2, b.y], [b.x+b.w, b.y+b.h/2], [b.x+b.w/2, b.y+b.h], [b.x, b.y+b.h/2]], STEP = [[0,-1],[1,0],[0,1],[-1,0]]
-function survey(cv, w, me, sheet, at) {                  // me = where you stand in the room, 0-1 each way
-  const lie = !w.left, g = cv.getContext('2d'); cv.width = lie ? 420 : 4*PITCH; cv.height = lie ? 300 : 5*PITCH; g.imageSmoothingEnabled = false
-  const piece = (n, x, y) => g.drawImage(sheet, ...at[n], Math.round(x-at[n][2]/2), Math.round(y-at[n][3]/2), at[n][2], at[n][3])
-  const tile = n => { const c = document.createElement('canvas'), [x, y, a, b] = at[n]; c.width = a; c.height = b; c.getContext('2d').drawImage(sheet, x, y, a, b, 0, 0, a, b); return g.createPattern(c, 'repeat') }
-  const floor = tile('floor'), stone = tile('wall')
-  const slab = (x, y, a, b) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (b > a) { g.rotate(Math.PI/2); g.translate(0, -a); [a, b] = [b, a] } g.fillStyle = stone; g.fillRect(0, 0, a, b); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(0, 0, a, b); g.restore() }
+const Z = 11, A0 = -34, B0 = -57, NA = 73, NB = 84, W = 7, DARK = '#242321', HATCH = '#45413c', INK = '#1b1611', RED = '#9c1710'
+const CELL = [-5,4,0,9], PARTS = {ward: [[-5,-15,4,4],[0,4,4,10],[-11,-4,-5,3],[4,-5,8,3]]}, rects = s => PARTS[s.id] || [s.rect.map(Math.round)]
+const THINGS = {ward: [['bench',5.6,-1.4],['screen',6.8,-3.4],['blood1',-2,-9],['cot',-8.6,-1.8],['blood2',1.6,7]], med: [['unit',-10.6,-26.4],['grate',-16,-25.6],['console',-13.4,-27.6]], treat: [['bed',-1.5,-43],['monitor',2.6,-46]], boss: [['bench',17,-50],['locker',9.6,-52],['cot',12,-44],['cot',23,-44],['blood2',18,-42]], lift: [['unit',-31.4,-33.5],['blood1',-27,-32]], conta: [['bed',11.4,-23],['blood3',15,-20.4]], contb: [['bed',-20,3],['blood3',-16.4,6]], maint: [['desk',12,-10],['grate',15.4,-7.6]], wait: [['basin',30.6,-18],['basin',33.4,-18],['basin',36,-18]], assess: [['typewriter',30.6,6],['chair',34.6,-.6]], supply: [['desk',6.8,12],['box',12,11]], pat: [['cot',-20.8,-12.6],['toilet',-15.8,-13.6]]}
+function survey(cv, w, me, sheet, map) {
+  const lie = !w.left, g = cv.getContext('2d'); cv.width = lie ? 420 : NA*Z; cv.height = lie ? 300 : NB*Z; g.imageSmoothingEnabled = false
+  const piece = (n, x, y) => g.drawImage(sheet, ...map[n], Math.round(x-map[n][2]/2), Math.round(y-map[n][3]/2), map[n][2], map[n][3]), cut = n => { const c = document.createElement('canvas'), [x, y, a, b] = map[n]; c.width = a; c.height = b; c.getContext('2d').drawImage(sheet, x, y, a, b, 0, 0, a, b); return g.createPattern(c, 'repeat') }
+  const floor = cut('floor'), stone = cut('wall'), X = a => (a-A0)*Z, Y = b => (b-B0)*Z
+  const you = (x, y) => { x = Math.round(x); y = Math.round(y); g.fillStyle = '#f0dcb8'; for (let k = -1; k < 15; k++) g.fillRect(x-k-3, y-18+k*2, k*2+6, 4); g.fillStyle = RED; for (let k = 0; k < 14; k++) g.fillRect(x-k-1, y-15+k*2, k*2+2, 2) }
+  const frame = (x, y, a, b, t) => { g.fillStyle = INK; g.fillRect(x-1, y-1, a+2, b+2); g.fillStyle = stone; g.fillRect(x+1, y+1, a-2, b-2); g.fillStyle = INK; g.fillRect(x+t-1, y+t-1, a-2*t+2, b-2*t+2); g.fillStyle = floor; g.fillRect(x+t, y+t, a-2*t, b-2*t) }
+  if (lie) { frame(150, 90, 119, 119, 11); you(150+19+me[0]*81, 90+19+me[1]*81); return }
   const hatch = document.createElement('canvas'); hatch.width = hatch.height = 12; { const h = hatch.getContext('2d'); h.fillStyle = DARK; h.fillRect(0, 0, 12, 12); h.fillStyle = HATCH; for (let y = 0; y < 12; y += 2) for (let x = 0; x < 12; x += 2) if ((x+y)%12 < 4) h.fillRect(x, y, 2, 2) }
-  const room = (i, b = box(i)) => {
-    g.fillStyle = w.seen[i] ? floor : DARK; g.fillRect(b.x, b.y, b.w, b.h)
-    if (w.seen[i]) for (const [n, x, y] of ROOMS[i].things) piece(n, b.x+WALL+x*(b.w-2*WALL), b.y+WALL+y*(b.h-2*WALL))
-    g.globalAlpha = w.seen[i] ? 1 : .45; slab(b.x, b.y, b.w, WALL); slab(b.x, b.y+b.h-WALL, b.w, WALL); slab(b.x, b.y, WALL, b.h); slab(b.x+b.w-WALL, b.y, WALL, b.h); g.globalAlpha = 1
-  }
-  const gap = (b, s, full) => { const [x, y] = EDGE(b)[s], up = s%2 === 0, [dx, dy] = STEP[s]; g.fillStyle = full ? floor : DARK; g.fillRect(...(up ? [x-10, y-(dy < 0 ? 1 : WALL+1), 20, WALL+2] : [x-(dx < 0 ? 1 : WALL+1), y-10, WALL+2, 20])); g.fillStyle = INK; for (const k of [-11, 9]) g.fillRect(...(up ? [x+k, y-(dy < 0 ? 0 : WALL), 2, WALL] : [x-(dx < 0 ? 0 : WALL), y+k, WALL, 2])) }
-  const you = (b) => { const x = Math.round(b.x+WALL+8+me[0]*(b.w-2*WALL-16)), y = Math.round(b.y+WALL+8+me[1]*(b.h-2*WALL-16)); g.fillStyle = '#f0dcb8'; for (let k = -1; k < 11; k++) g.fillRect(x-k-3, y-13+k*2, k*2+6, 4); g.fillStyle = RED; for (let k = 0; k < 10; k++) g.fillRect(x-k-1, y-10+k*2, k*2+2, 2) }
-  if (lie) { const b = {x: 150, y: 90, w: 119, h: 119}; room(0, b); you(b); return }
-
-  // everything nobody has walked is hatched, with a ragged edge that is the same every time
-  const rough = (i, j) => { const n = Math.sin(i*12.9+j*78.2)*43758.5; return n-Math.floor(n) }, C = PITCH/5, kept = new Set(); g.fillStyle = g.createPattern(hatch, 'repeat')
-  for (let j = 0; j < 25; j++) for (let i = 0; i < 20; i++) { const e = Math.min(i, 19-i, j, 24-j); const keep = e > 1 || rough(Math.floor(i/2), Math.floor(j/2)) > (e ? .22 : .6); if (keep) { kept.add(i+20*j); g.fillRect(i*C, j*C, C+.5, C+.5) } }
-  const known = ROOMS.map((_, i) => w.plan[i] || w.seen[i])
-  ROOMS.forEach((r, i) => { const near = known[i] || of(w, i).some(d => w.seen[other(d, i)]); if (!near) return; const [c, y] = r.at; g.fillStyle = DARK; for (let k = 0; k < 25; k++) { const a = c*5+k%5, b = y*5+Math.floor(k/5); if (kept.has(a+20*b)) g.fillRect(a*C, b*C, C+.5, C+.5) } })
-  ROOMS.forEach((r, i) => { if (known[i] || !of(w, i).some(d => w.seen[other(d, i)])) return; const b = box(i); g.fillStyle = '#6a635a'; g.font = '46px VT323,monospace'; g.textAlign = 'center'; g.fillText('?', b.x+b.w/2, b.y+b.h/2+14) })
-  // passages, then rooms over their ends, then doors
-  const shown = w.doors.filter(d => w.seen[d.a] || w.seen[d.b] || (known[d.a] && known[d.b]))
-  for (const d of shown) {
-    const from = known[d.a] ? d.a : d.b, to = other(d, from), s = side(d, from), p = EDGE(box(from))[s], [dx, dy] = STEP[s], walked = w.seen[d.a] || w.seen[d.b]
-    const q = known[to] ? EDGE(box(to))[side(d, to)] : [p[0]+dx*26, p[1]+dy*26], x = Math.min(p[0], q[0]), y = Math.min(p[1], q[1]), n = Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])
-    g.globalAlpha = walked ? 1 : .45; g.fillStyle = walked && !(d.locked && !known[to]) ? floor : DARK
-    if (dx) { g.fillRect(x, y-HALL, n, 2*HALL); slab(x, y-HALL, n, WALL-2); slab(x, y+HALL-WALL+2, n, WALL-2) } else { g.fillRect(x-HALL, y, 2*HALL, n); slab(x-HALL, y, WALL-2, n); slab(x+HALL-WALL+2, y, WALL-2, n) }
-    g.globalAlpha = 1
-  }
-  ROOMS.forEach((_, i) => known[i] && room(i))
-  for (const d of shown) for (const i of [d.a, d.b]) if (known[i]) gap(box(i), side(d, i), w.seen[i])
-  g.fillStyle = RED                                      // the way you came, as a dotted line
-  const mid = i => { const b = box(i); return [b.x+b.w/2, b.y+b.h/2] }, done = new Set()
-  for (const [a, b] of w.trail) { const k = Math.min(a, b)+'-'+Math.max(a, b); if (done.has(k)) continue; done.add(k); const [x, y] = mid(a), [u, v] = mid(b), n = Math.hypot(u-x, v-y); for (let t = 0; t <= n; t += 15) g.fillRect(Math.round(x+(u-x)*t/n)-2, Math.round(y+(v-y)*t/n)-2, 5, 5) }
-  for (const d of shown) {
-    const i = w.seen[d.a] ? d.a : w.seen[d.b] ? d.b : d.a, s = side(d, i), [x, y] = EDGE(box(i))[s], [dx, dy] = STEP[s], px = x-dx*WALL/2, py = y-dy*WALL/2
-    if (!d.known) { g.fillStyle = '#b3a68f'; g.font = '26px VT323,monospace'; g.textAlign = 'center'; g.fillText('?', px, py+8) }
-    else if (d.locked) { g.save(); g.translate(Math.round(px), Math.round(py)); if (dx) g.rotate(Math.PI/2); g.drawImage(sheet, ...at.lock, -13, -9, 26, 18); g.restore()
-      if (!known[other(d, i)]) { g.fillStyle = '#8d1710'; for (let k = 0; k < 9; k++) if (rough(k, d.id) > k*.09) g.fillRect(Math.round(px+dx*(12+k*3)+(dy ? rough(k, 3)*3-2 : 0)), Math.round(py+dy*(12+k*3)+(dx ? rough(k, 5)*3-2 : 0)), 3, 3) } }
-  }
-  you(box(w.here))
+  const rough = (i, j) => { const n = Math.sin(i*12.9+j*78.2)*43758.5; return n-Math.floor(n) }, C = 38; g.fillStyle = g.createPattern(hatch, 'repeat')          // everything nobody has walked is hatched, with a ragged edge that is the same every time
+  const ni = Math.ceil(cv.width/C), nj = Math.ceil(cv.height/C); for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) { const e = Math.min(i, ni-1-i, j, nj-1-j); if (e > 1 || rough(Math.floor(i/2), Math.floor(j/2)) > (e ? .22 : .6)) g.fillRect(i*C, j*C, C+.5, C+.5) }
+  const grid = new Uint8Array(NA*NB), mark = (r, v) => { for (let b = r[1]; b < r[3]; b++) for (let a = r[0]; a < r[2]; a++) grid[(b-B0)*NA+a-A0] = v }, get = (a, b) => a < A0 || b < B0 || a >= A0+NA || b >= B0+NB ? 0 : grid[(b-B0)*NA+a-A0]
+  for (const s of L.spaces) { const v = w.seen.has(s.id) ? 2 : w.plan ? 1 : 0; if (v) for (const r of rects(s)) mark(r, v) }
+  g.fillStyle = DARK; for (let b = B0; b < B0+NB; b++) for (let a = A0; a < A0+NA; a++) if (get(a, b)) g.fillRect(X(a)-9, Y(b)-9, Z+18, Z+18)
+  for (const v of [1, 2]) { g.fillStyle = v === 2 ? floor : '#34312d'; for (let b = B0; b < B0+NB; b++) for (let a = A0; a < A0+NA; a++) if (get(a, b) === v) g.fillRect(X(a), Y(b), Z, Z) }
+  for (const [id, list] of Object.entries(THINGS)) if (w.seen.has(id)) for (const [n, a, b] of list) piece(n, X(a), Y(b))
+  const bar = (x, y, a, b) => { g.fillStyle = INK; g.fillRect(x-1, y-1, a+2, b+2); g.fillStyle = stone; g.fillRect(x, y, a, b) }, dim = v => { g.globalAlpha = v === 2 ? 1 : .5 }
+  for (let b = B0; b < B0+NB; b++) for (let a = A0; a < A0+NA; a++) { const v = get(a, b); if (!v) continue; dim(v); if (!get(a-1, b)) bar(X(a)-W/2, Y(b)-W/2, W, Z+W); if (!get(a+1, b)) bar(X(a+1)-W/2, Y(b)-W/2, W, Z+W); if (!get(a, b-1)) bar(X(a)-W/2, Y(b)-W/2, Z+W, W); if (!get(a, b+1)) bar(X(a)-W/2, Y(b+1)-W/2, Z+W, W) }
+  for (const q of WALLS) for (let t = Math.round(q.t0); t < q.t1; t++) { const [a, b] = q.p === 'a' ? [Math.round(q.c), t] : [t, Math.round(q.c)], v = get(a, b); if (!v || !solid(q, t+.5)) continue; dim(v); q.p === 'a' ? bar(X(a)-W/2, Y(b)-W/2, W, Z+W) : bar(X(a)-W/2, Y(b)-W/2, Z+W, W) }
+  g.globalAlpha = 1; if (w.seen.has('ward')) frame(X(CELL[0]), Y(CELL[1]), (CELL[2]-CELL[0])*Z, (CELL[3]-CELL[1])*Z, W)
+  g.fillStyle = RED; for (const k of w.trail) { const [a, b] = k.split(',').map(Number); g.fillRect(X(a)-2, Y(b)-2, 5, 5) }           // the way you came, as a dotted line
+  for (const d of w.doors) { if (!d.known && !w.plan) continue; const x = X(d.at[0]), y = Y(d.at[1]), up = d.wall === 'a'
+    g.fillStyle = INK; g.fillRect(...(up ? [x-W/2-1, y-13, W+2, 26] : [x-13, y-W/2-1, 26, W+2])); g.fillStyle = d.known ? d.locked ? '#7d1a13' : floor : DARK; g.fillRect(...(up ? [x-W/2-1, y-10, W+2, 20] : [x-10, y-W/2-1, 20, W+2]))
+    if (!d.known) { g.fillStyle = '#b3a68f'; g.font = '44px VT323,monospace'; g.textAlign = 'center'; g.fillText('?', x, y+13) } else if (d.locked) { g.save(); g.translate(Math.round(x), Math.round(y)); if (up) g.rotate(Math.PI/2); g.drawImage(sheet, ...map.lock, -21, -14, 42, 28); g.restore() } }
+  you(X(me[0]), Y(me[1]))
 }
-const found = (x, y, w) => ROOMS.findIndex((_, i) => { const b = box(i); return (w.plan[i] || w.seen[i]) && x > b.x && y > b.y && x < b.x+b.w && y < b.y+b.h })
-
-// ---- stand-in rooms ----
-function shape(i) {                                      // where everything is, on the 512 x 453 grid the first room uses
-  const [u, v] = ROOMS[i].size, ox = 256-(u-v)*TILE/2, oy = 318-(u+v)*RISE/2, P = (a, b) => [ox+(a-b)*TILE, oy+(a+b)*RISE], m = .35
-  return {P, u, v, floor: [P(m, m), P(u-m, m), P(u-m, v-m), P(m, v-m)], door: [P(u/2, 0), P(u, v/2), P(u/2, v), P(0, v/2)], stand: [P(u/2, .95), P(u-.95, v/2), P(u/2, v-.95), P(.95, v/2)],
-    where: (x, y) => { const a = (x-ox)/TILE, b = (y-oy)/RISE; return [(a+b)/2/u, (b-a)/2/v] }}
-}
-function standIn(i, w) {                                 // PLACEHOLDER picture: bare walls, bare floor, doors
-  const s = shape(i), {P, u, v} = s, c = document.createElement('canvas'), K = 2; c.width = 512*K; c.height = 453*K; const g = c.getContext('2d'); g.scale(K, K); g.lineWidth = 1
-  const poly = (q, f, l) => { g.beginPath(); q.forEach(p => g.lineTo(...p)); g.closePath(); g.fillStyle = f; g.fill(); if (l) { g.strokeStyle = l; g.stroke() } }, up = ([x, y], h) => [x, y-h], line = (a, b, l) => { g.strokeStyle = l; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke() }
-  poly([up(P(0, 0), TALL), up(P(u, 0), TALL), P(u, 0), P(0, 0)], '#4b4a45', '#1a1917'); poly([up(P(0, 0), TALL), up(P(0, v), TALL), P(0, v), P(0, 0)], '#3b3a36', '#1a1917')
-  for (let h = 25; h < TALL; h += 25) { line(up(P(0, 0), h), up(P(u, 0), h), '#3d3c38'); line(up(P(0, 0), h), up(P(0, v), h), '#302f2c') }
-  poly([P(0, 0), P(u, 0), P(u, v), P(0, v)], '#5c5a53', '#1a1917'); for (let a = 1; a < u; a++) line(P(a, 0), P(a, v), '#4b4943'); for (let b = 1; b < v; b++) line(P(0, b), P(u, b), '#4b4943')
-  poly([P(0, v), P(u, v), up(P(u, v), -12), up(P(0, v), -12)], '#2b2a27'); poly([P(u, 0), P(u, v), up(P(u, v), -12), up(P(u, 0), -12)], '#363530')
-  for (const d of of(w, i)) {
-    const k = side(d, i), hue = d.locked ? '#d23a2a' : '#3fae62', wide = .62, q = k === 0 ? [P(u/2-wide, 0), P(u/2+wide, 0)] : k === 3 ? [P(0, v/2+wide), P(0, v/2-wide)] : k === 1 ? [P(u, v/2-wide), P(u, v/2+wide)] : [P(u/2-wide, v), P(u/2+wide, v)]
-    if (k === 0 || k === 3) { poly([up(q[0], 96), up(q[1], 96), q[1], q[0]], d.locked ? '#6b6a64' : '#0b0b0a', '#141311'); const [x, y] = up(q[1], 62); g.fillStyle = '#141311'; g.fillRect(x+4, y-3, 12, 14); g.fillStyle = hue; g.fillRect(x+7, y, 6, 6) }
-    else { const o = k === 1 ? P(.7, 0) : P(0, .7), z = P(0, 0), e = [o[0]-z[0], o[1]-z[1]]; poly([q[0], q[1], [q[1][0]+e[0], q[1][1]+e[1]], [q[0][0]+e[0], q[0][1]+e[1]]], '#77746a', '#141311'); poly(q.concat([up(q[1], -5), up(q[0], -5)]), hue) }
-  }
-  g.textAlign = 'center'; g.fillStyle = '#b9b095'; g.font = '19px VT323,monospace'; g.globalAlpha = .7; g.fillText('PLACEHOLDER ROOM', 256, Math.min(446, P(u, v)[1]+34)); return c
-}
-return {ROOMS, DIRECTORY, KEY, TREATMENT, BOSS, PAINTED, start, of, side, other, survey, found, shape, standIn}
+const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0; if (inR(CELL, a, b) && w.seen.has('ward')) return {name: 'Protected Difference', seen: true}; const s = L.spaces.find(s => s.name && (w.plan || w.seen.has(s.id)) && rects(s).some(r => inR(r, a, b))); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
+return {L, S, PAINTED, pt, un, at, tile, free, hides, space, name, byId, start, survey, found}
 })()

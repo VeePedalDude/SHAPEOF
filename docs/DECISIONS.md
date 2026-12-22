@@ -34,6 +34,7 @@
 | 2026-12-22 | The player can only have the procedure twice. After that: "Referral not accepted. Must return to provider." (Which isn't possible) |
 | 2026-12-22 | The two procedures are per level. The level-up can only be won once on each level; after that the procedure is locked out with a procedure error message |
 | 2026-12-22 | The game will have a whole RPG level system. Not designed yet; KC will get to it |
+| 2026-12-22 | Level 1 is filled out as a whole, with an elevator at one edge, a larger boss room, the nurses station and several locked doors |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -41,6 +42,8 @@
 - Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
 - Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
+- Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
+- What the two closed red doors in Ward 03 lead to
 - Are fights the first-person, answer-a-question kind in KC's battle pictures?
 - What kind of game is it?
 - Does the finished game stay in the browser?

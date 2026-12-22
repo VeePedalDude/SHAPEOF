@@ -17,23 +17,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 const TIME = 120                                 // seconds to get out
 const WALK = 4.3, TURN = 2.3                     // metres a second, radians a second
 const LOCK_EVERY = [11, 19]                      // a door somewhere locks this often, in seconds
-const LONGEST = 6                                // at the start, the shortest way out passes through at least this many rooms
+const LONGEST = 7                                // at the start, the shortest way out passes through at least this many places
 const MAP = 3.5                                  // seconds the map flashes before the run. 0 = no map at all
-const ITEM_TRIP = 13                             // and the whole trip, item and out, is never more rooms than this, so it can be done in time
-const ITEM_AWAY = 4                              // going for the level-up costs at least this many extra rooms, when the level allows it
+const ITEM_TRIP = 270, ITEM_AWAY = 45            // metres: the whole trip with the level-up is never longer than the first, and going for it is always at least the second out of your way
 const RED_DOT = .055                             // size of the red light over the right way out, in metres. 0 = none
 const GRAIN = .26, TEAR = .5                     // how noisy the camera is, and how often the picture slips
 const DOTS = 200                                 // dots across the short side of the screen: fewer = coarser
-const START = 12, EXIT = 0                       // Treatment Room, and the room with the way out (stand-in choice)
-const CELL = 1.75, TALL = 2.9
-// the ward, same plan as the game: [column, row, width, depth, kind]
-const ROOMS = [[1,4,7,7,'exit'],[1,3,7,5,'hall'],[1,2,7,7,'station'],[0,2,5,7,'waiting'],[0,1,5,7,'desk'],[0,0,5,6,'shelves'],[1,1,7,7,'shelves'],[2,3,7,5,'beds'],[3,3,7,5,'beds'],[3,2,7,7,'pipes'],[2,2,7,7,'beds'],[3,1,7,7,'beds'],[2,1,7,7,'treatment'],[2,0,7,6,'desk'],[3,0,7,6,'pipes'],[1,0,7,6,'waiting']]
-const LINKS = [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6],[6,2],[1,7],[7,8],[7,10],[9,10],[10,12],[9,11],[11,12],[12,6],[12,13],[13,14],[6,15],[15,5],[15,13]]
+const START_ROOM = 'treat', EXIT_ROOM = 'lift'   // where it begins, and the way out: the elevator (stand-in choice)
+const CELL = 1.4, TALL = 2.9
+// the same level as the game, from tools/level/plan.json: [name, column, row, width, depth, furniture], and the ways between
+const ESC = LEVEL.escape, ROOMS = ESC.rooms, LINKS = ESC.ways.map(w => [w.a, w.b]), START = ROOMS.findIndex(r => r[0] === START_ROOM), EXIT = ROOMS.findIndex(r => r[0] === EXIT_ROOM)
 // what is shown before the run: picture, where it looks and how close (start, end), seconds, how far the picture has broken down (start, end), words
 const SHOTS = [['positioning',[.5,.5,1],[.46,.42,.6],3.2,0,0,''],['monitoring',[.46,.55,1],[.5,.34,.5],3.4,0,.12,'Your position has been accommodated.'],['beam',[.45,.5,1],[.32,.6,.66],2.2,.12,.5,''],['eye',[.4,.55,.8],[.262,.84,.2],2.8,.5,1,'']]
 // -------------------------
 const holder = document.createElement('div'), R = holder.attachShadow({mode: 'open'}), off = new AbortController(), life = {signal: off.signal}; R.innerHTML = PAGE; parent.append(holder)
-const $ = s => R.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)'), P = 14, GW = 4*P, GH = 5*P, T = THREE, cv = $('#view'), rnd = Math.random
+const $ = s => R.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)'), [GW, GH] = ESC.size, T = THREE, cv = $('#view'), rnd = Math.random
 const ren = new T.WebGLRenderer({canvas: cv, antialias: false}), load = new T.TextureLoader(), tex = n => { const t = load.load(file('challenge/'+n+'.webp')); t.wrapS = t.wrapT = T.RepeatWrapping; return t }
 const cam = new T.PerspectiveCamera(74, 1, .05, 60), scene = new T.Scene(), rt = new T.WebGLRenderTarget(64, 64); rt.texture.minFilter = rt.texture.magFilter = T.LinearFilter; cam.rotation.order = 'YXZ'; scene.background = new T.Color(0)
 // ---- the camera's eye: dots, grain, slips ----
@@ -66,7 +64,7 @@ const glow = new T.MeshBasicMaterial({color: 0xffffff, side: T.DoubleSide})
 let grid, blocks, doors, world, lamps, spots, item, plan, leds, led, ledT = 0
 const LINE = new T.ShaderMaterial({vertexShader: 'varying float d;void main(){vec4 q=modelViewMatrix*vec4(position,1.);d=length(q.xyz);q.xyz*=.996;gl_Position=projectionMatrix*q;}', fragmentShader: 'varying float d;void main(){gl_FragColor=vec4(vec3(1.5/(1.+d*d*.012)),1.);}'})
 let edges = []; const rim = (x, y, z, w, h, d) => { const X = x+w, Y = y+h, Z = z+d; for (const [a, b] of [[[x,Y,z],[X,Y,z]],[[x,Y,Z],[X,Y,Z]],[[x,Y,z],[x,Y,Z]],[[X,Y,z],[X,Y,Z]],[[x,y,z],[x,Y,z]],[[X,y,z],[X,Y,z]],[[x,y,Z],[x,Y,Z]],[[X,y,Z],[X,Y,Z]],[[x,y,z],[X,y,z]],[[x,y,Z],[X,y,Z]],[[x,y,z],[x,y,Z]],[[X,y,z],[X,y,Z]]]) edges.push(...a, ...b) }
-const at = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH ? grid[y*GW+x] : 0, mid = i => { const [c, r, w, h] = ROOMS[i]; return {x0: c*P+Math.floor((P-w)/2), y0: r*P+Math.floor((P-h)/2), w, h, cx: c*P+6, cy: r*P+6} }
+const at = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH ? grid[y*GW+x] : 0, mid = i => { const [, x0, y0, w, h] = ROOMS[i]; return {x0, y0, w, h, cx: x0+(w-1)/2, cy: y0+(h-1)/2} }
 function rng(s) { return () => (s = (s*16807)%2147483647)/2147483647 }
 const lampAt = (x, y, z) => { let v = 0, k = 0, m = 0; for (const [a, b, p] of lamps) { const d = 1.5/(1+((x-a)**2+(z-b)**2+(TALL-y)**2)*.16); v += d; if (d > m) { m = d; k = p } } return [Math.min(1.1, v*.62), k] }
 const pile = {}, quad = (m, a, b, c, d, [u0, v0, u1, v1] = [0,0,1,1]) => { const q = pile[m] ||= {p: [], u: [], l: [], k: []}; for (const [i, u, v] of [[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]) { q.p.push(...i); q.u.push(u, v); const [l, k] = lampAt(...i); q.l.push(l); q.k.push(k) } }
@@ -84,33 +82,38 @@ const FURNISH = {
   shelves: (X, Z, W, D) => { for (const x of [X+.15, X+W-.65]) { for (let k = 0; k < 4; k++) box('metal', x, .1+k*.58, Z+.3, .5, .05, D*.3, !k); for (const b of [0, D*.3-.06]) for (const a of [0, .44]) box('metal', x+a, 0, Z+.3+b, .06, 2, .06); for (let k = 0; k < 9; k++) box(k%2 ? 'sheet' : 'metal', x+.08, .15+(k%3)*.58, Z+.45+Math.floor(k/3)*.95, .32, .22+k%2*.12, .4) } },
   pipes: (X, Z, W, D) => { for (let k = 0; k < 4; k++) box('metal', X+.1+k*.24, 0, Z+.1, .13, TALL, .13, k === 1, .6); for (let k = 0; k < 3; k++) box('metal', X, TALL-.5-k*.22, Z+.3+k*.2, W, .12, .12, 0, .6); box('metal', X+W-1.3, 0, Z+D-1.4, 1.1, 1.3, 1.1, 1) },
   treatment: (X, Z, W, D) => { for (const a of [-.75, .7]) box('sheet', X+W/2+a, 0, Z+D/2-2.1, .09, TALL, .09, 1); box('sheet', X+W/2-.75, 2.3, Z+D/2-2.1, 1.54, .12, .09); for (const z of [.4, 1.6, 2.8, D-3.4, D-2.2]) box('metal', X+.1, 0, Z+z, .7, .9+z%3*.4, 1, 1); cart(X+W-1.2, Z+.4); cart(X+W-1.2, Z+D-1.2) },
-  hall: (X, Z, W, D) => { cart(X+W-1.1, Z+.2); bed(X+.2, Z+D-1.2, 1) }, exit: () => {},
+  passage: (X, Z, W, D, i) => { const long = Math.max(W, D), ways = ESC.ways.filter(w => w.a === i || w.b === i); for (let k = 5; k < long/CELL-4; k += 11) { const x = W > D ? X+k*CELL : X+.12, z = W > D ? Z+.12 : Z+k*CELL; if (ways.every(w => Math.abs((W > D ? (w.x+.5)*CELL-x : (w.y+.5)*CELL-z)) > 2.6)) (k%2 ? cart(x, z) : box('metal', x, 0, z, .6, .8, .6, 1)) } },
 }
 const reach = (from, shut) => { const d = Array(ROOMS.length).fill(-1), q = [from]; d[from] = 0; while (q.length) { const r = q.shift(); LINKS.forEach(([a, b], i) => { if (shut.has(i)) return; const o = a === r ? b : b === r ? a : -1; if (o >= 0 && d[o] < 0) { d[o] = d[r]+1; q.push(o) } }) } return d }
+const LOCKS = ESC.ways.flatMap((w, i) => w.door ? [i] : [])      // only real doors can shut; where halls simply meet there is nothing to lock
+function steps(x, y, shut) {                     // walking distance in cells from one spot to everywhere, doors shut as given
+  const d = new Int32Array(GW*GH).fill(-1), bar = new Set(ESC.ways.flatMap((w, i) => shut.has(i) ? [w.y*GW+w.x] : [])), s = y*GW+x, q = [s]; d[s] = 0
+  for (let n = 0; n < q.length; n++) { const c = q[n]; for (const o of [c+1, c-1, c+GW, c-GW]) if (grid[o] && d[o] < 0 && !bar.has(o)) { d[o] = d[c]+1; q.push(o) } } return d
+}
+const heart0 = i => { const m = mid(i); return [Math.round(m.cx), Math.round(m.cy)] }, cellOf = i => { const [x, y] = heart0(i); return y*GW+x }
 function deal() {                                // which doors are shut this time: always a way out, never a short one
-  let best = null; for (let n = 0; n < 60; n++) { const shut = new Set(); for (const i of LINKS.map((_, i) => i).sort(() => rnd()-.5)) { shut.add(i); const d = reach(START, shut); if (d[EXIT] < 0 || d.filter(v => v < 0).length > 1 || shut.size > 6) shut.delete(i) } const far = reach(START, shut)[EXIT]; if (!best || far > best.far) best = {shut, far}; if (far >= LONGEST) break } return best.shut
+  let best = null; for (let n = 0; n < 60; n++) { const shut = new Set(); for (const i of [...LOCKS].sort(() => rnd()-.5)) { shut.add(i); const d = reach(START, shut); if (d[EXIT] < 0 || d[EXIT] > 10 || d.filter(v => v < 0).length > 2 || shut.size > 4) shut.delete(i) } const far = reach(START, shut)[EXIT]; if (!best || far > best.far) best = {shut, far}; if (far >= LONGEST) break } return best.shut
 }
 function build() {
   if (world) { scene.remove(world); world.traverse(o => o.geometry?.dispose()) } world = new T.Group(); scene.add(world); grid = new Uint8Array(GW*GH); blocks = []; doors = []; lamps = []; edges = []; for (const k in pile) delete pile[k]; const r = rng(77), shut = deal()
-  ROOMS.forEach((_, i) => { const m = mid(i); for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) grid[(m.y0+y)*GW+m.x0+x] = 1; if (i%3 !== 1) lamps.push([(m.x0+m.w/2)*CELL, (m.y0+m.h/2)*CELL, r()]) })
-  LINKS.forEach(([a, b], i) => { const A = mid(a), B = mid(b), across = A.cy === B.cy, n = across ? Math.min(A.cx, B.cx) : Math.min(A.cy, B.cy); for (let k = 0; k <= P; k++) { const x = across ? n+k : A.cx, y = across ? A.cy : n+k; if (!grid[y*GW+x]) grid[y*GW+x] = 2 }
-    const x = across ? n+7 : A.cx, y = across ? A.cy : n+7; doors.push({i, a, b, x, y, across, locked: shut.has(i), swing: shut.has(i) ? 0 : 1}); if (i%4 === 0) lamps.push([(x+.5+(across ? 2 : 0))*CELL, (y+.5+(across ? 0 : 2))*CELL, r()]) })
+  ROOMS.forEach((_, i) => { const m = mid(i); for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) grid[(m.y0+y)*GW+m.x0+x] = 1; const nx = Math.max(1, Math.round(m.w/10)), ny = Math.max(1, Math.round(m.h/10)); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if ((i+x+y)%3 !== 1) lamps.push([(m.x0+m.w*(x+.5)/nx)*CELL, (m.y0+m.h*(y+.5)/ny)*CELL, r()]) })
+  ESC.ways.forEach((w, i) => { for (const [x, y] of w.cells) if (!grid[y*GW+x]) grid[y*GW+x] = 2; doors.push({i, a: w.a, b: w.b, x: w.x, y: w.y, across: w.across, gate: !!w.door, locked: shut.has(i), swing: shut.has(i) ? 0 : 1}) })
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { if (!grid[y*GW+x]) continue; const X = x*CELL, Z = y*CELL, C = CELL, H = TALL, q = [x%2/2, y%2/2, x%2/2+.5, y%2/2+.5]
     quad('floor', [X,0,Z],[X+C,0,Z],[X+C,0,Z+C],[X,0,Z+C],q); quad('concrete', [X,H,Z],[X+C,H,Z],[X+C,H,Z+C],[X,H,Z+C],[0,0,.7,.7])
     const u = k => [k%2/2, 0, k%2/2+.5, 1]
     if (!at(x, y-1)) quad('wallA', [X,0,Z],[X+C,0,Z],[X+C,H,Z],[X,H,Z],u(x)); if (!at(x, y+1)) quad('wallA', [X,0,Z+C],[X+C,0,Z+C],[X+C,H,Z+C],[X,H,Z+C],u(x)); if (!at(x-1, y)) quad('wallA', [X,0,Z],[X,0,Z+C],[X,H,Z+C],[X,H,Z],u(y)); if (!at(x+1, y)) quad('wallA', [X+C,0,Z],[X+C,0,Z+C],[X+C,H,Z+C],[X+C,H,Z],u(y)) }
-  ROOMS.forEach((q, i) => { const m = mid(i); FURNISH[q[4]](m.x0*CELL, m.y0*CELL, m.w*CELL, m.h*CELL) })
+  ROOMS.forEach((q, i) => { const m = mid(i); FURNISH[q[5]](m.x0*CELL, m.y0*CELL, m.w*CELL, m.h*CELL, i) })
   const lampMesh = []; for (const [x, z] of lamps) { const m = new T.Mesh(new T.BoxGeometry(1.3, .06, .22), glow); m.position.set(x, TALL-.06, z); world.add(m) }
-  for (const d of doors) { const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL, w = CELL, f = d.across ? (a, y, b, c, h, e) => box('metal', X+b, y, Z+a, e, h, c) : (a, y, b, c, h, e) => box('metal', X+a, y, Z+b, c, h, e); f(-w/2, 0, -.12, .16, TALL, .24); f(w/2-.16, 0, -.12, .16, TALL, .24); f(-w/2, 2.3, -.12, w, TALL-2.3, .24)
+  for (const d of doors) { if (!d.gate) continue; const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL, w = CELL, f = d.across ? (a, y, b, c, h, e) => box('metal', X+b, y, Z+a, e, h, c) : (a, y, b, c, h, e) => box('metal', X+a, y, Z+b, c, h, e); f(-w/2, 0, -.12, .16, TALL, .24); f(w/2-.16, 0, -.12, .16, TALL, .24); f(-w/2, 2.3, -.12, w, TALL-2.3, .24)
     const g = new T.PlaneGeometry(w-.32, 2.3); g.translate((w-.32)/2, 1.15, 0); const n = g.attributes.position.count, l = lampAt(X, 1.4, Z); g.setAttribute('lamp', new T.Float32BufferAttribute(Array(n).fill(l[0]), 1)); g.setAttribute('ph', new T.Float32BufferAttribute(Array(n).fill(l[1]), 1)); d.leaf = new T.Mesh(g, SKIN.doorR); d.leaf.position.set(d.across ? X : X-w/2+.16, 0, d.across ? Z+w/2-.16 : Z); d.turn = d.across ? Math.PI/2 : 0; world.add(d.leaf) }
-  // the way out: double doors with light behind them
-  const e = mid(EXIT), X = (e.cx+.5)*CELL, Z = (e.y0+e.h)*CELL-.04, sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const g = sign.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 96); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 84); g.font = '84px VT323,monospace'; g.textAlign = 'center'; g.fillText('EXIT', 128, 74)
-  const s = new T.Mesh(new T.PlaneGeometry(1.5, .56), new T.MeshBasicMaterial({map: new T.CanvasTexture(sign), side: T.DoubleSide})); s.rotation.y = Math.PI; s.position.set(X, 2.6, Z-.1); world.add(s); for (const k of [-.62, .62]) { const m = new T.Mesh(new T.PlaneGeometry(1.12, 2.2), glow); m.position.set(X+k, 1.1, Z); world.add(m) } box('metal', X-.06, 0, Z-.06, .12, 2.2, .08); box('metal', X-1.3, 1, Z-.08, 2.6, .1, .08); box('metal', X-1.35, 2.2, Z-.08, 2.7, .1, .1); spots = {x: X, z: Z}
+  // the way out: the elevator doors, with light behind them
+  const e = mid(EXIT), X = e.x0*CELL+.04, Z = (e.y0+e.h/2)*CELL, sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const g = sign.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 96); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 84); g.font = '84px VT323,monospace'; g.textAlign = 'center'; g.fillText('EXIT', 128, 74)
+  const s = new T.Mesh(new T.PlaneGeometry(1.5, .56), new T.MeshBasicMaterial({map: new T.CanvasTexture(sign), side: T.DoubleSide})); s.rotation.y = Math.PI/2; s.position.set(X+.1, 2.6, Z); world.add(s); for (const k of [-.62, .62]) { const m = new T.Mesh(new T.PlaneGeometry(1.12, 2.2), glow); m.rotation.y = Math.PI/2; m.position.set(X, 1.1, Z+k); world.add(m) } box('metal', X, 0, Z-.06, .08, 2.2, .12); box('metal', X, 1, Z-1.3, .1, .1, 2.6); box('metal', X, 2.2, Z-1.35, .1, .1, 2.7); spots = {x: X, z: Z}
   const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(edges, 3)); world.add(new T.LineSegments(eg, LINE))
   // the red light: one over the opening you should take, one over the door beyond it
   leds = [0, 1].map(() => { const m = new T.Mesh(new T.SphereGeometry(RED_DOT, 10, 8), new T.MeshBasicMaterial({color: 0xff0000})); m.visible = false; world.add(m); return m }); led = -1
   // the special item, a stand-in shape: always reachable, never on the shortest way out
-  { const s = new Set(doors.filter(d => d.locked).map(d => d.i)), from = reach(START, s), to = reach(EXIT, s), extra = i => from[i]+to[i]-from[EXIT], ok = ROOMS.map((_, i) => i).filter(i => from[i] > 0 && i !== EXIT && from[i]+to[i] <= ITEM_TRIP); let can = ok.filter(i => extra(i) >= ITEM_AWAY); if (!can.length) { const m = Math.max(...ok.map(extra)); can = ok.filter(i => extra(i) === m) }
+  { const s = new Set(doors.filter(d => d.locked).map(d => d.i)), from = steps(...heart0(START), s), to = steps(...heart0(EXIT), s), trip = i => (from[cellOf(i)]+to[cellOf(i)])*CELL, extra = i => trip(i)-from[cellOf(EXIT)]*CELL, ok = ROOMS.map((_, i) => i).filter(i => i !== START && i !== EXIT && ROOMS[i][5] !== 'passage' && from[cellOf(i)] > 0 && trip(i) <= ITEM_TRIP); let can = ok.filter(i => extra(i) >= ITEM_AWAY); if (!can.length) { const m = Math.max(...ok.map(extra)); can = ok.filter(i => extra(i) === m) }
     const room = can[Math.floor(rnd()*can.length)], m = mid(room); let x, z; for (let k = 0; k < 80; k++) { x = (m.x0+.8+rnd()*(m.w-1.6))*CELL; z = (m.y0+.8+rnd()*(m.h-1.6))*CELL; if (free(x, z) && free(x+.5, z) && free(x-.5, z) && free(x, z+.5) && free(x, z-.5)) break }
     const g = new T.OctahedronGeometry(.24), o = new T.Mesh(g, glow); o.add(new T.Mesh(new T.OctahedronGeometry(.25), new T.MeshBasicMaterial({color: 0, wireframe: true}))); const post = new T.Mesh(new T.BoxGeometry(.05, .75, .05), glow); post.position.set(x, .375, z); o.position.set(x, 1.15, z); world.add(o, post); item = {room, x, z, o, post, got: false} }
   plan = drawPlan()
@@ -118,12 +121,11 @@ function build() {
 }
 // ---- the map, seen once ----
 function drawPlan() {
-  const c = document.createElement('canvas'), k = post.uniforms.cell.value; c.width = Math.ceil(cv.width/k)*2; c.height = Math.ceil(cv.height/k)*2; const g = c.getContext('2d'), z = Math.min(c.width/(4*P+3), c.height*.84/(5*P+2)), X = x => (c.width-4*P*z)/2+x*z, Y = y => c.height*.55-5*P*z/2+y*z, L = Math.max(3, z*.55); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height)
-  for (const [a, b] of LINKS) { const A = mid(a), B = mid(b); g.strokeStyle = '#9a9a9a'; g.lineWidth = z*1.1; g.beginPath(); g.moveTo(X(A.cx+.5), Y(A.cy+.5)); g.lineTo(X(B.cx+.5), Y(B.cy+.5)); g.stroke() }
-  ROOMS.forEach((_, i) => { const m = mid(i); g.fillStyle = '#4a4a4a'; g.fillRect(X(m.x0), Y(m.y0), m.w*z, m.h*z); g.strokeStyle = '#fff'; g.lineWidth = L; g.strokeRect(X(m.x0), Y(m.y0), m.w*z, m.h*z) })
+  const c = document.createElement('canvas'), k = post.uniforms.cell.value; c.width = Math.ceil(cv.width/k)*2; c.height = Math.ceil(cv.height/k)*2; const g = c.getContext('2d'), z = Math.min(c.width/(GW+3), c.height*.84/(GH+2)), X = x => (c.width-GW*z)/2+x*z, Y = y => c.height*.55-GH*z/2+y*z, L = Math.max(3, z*.55); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height)
+  g.fillStyle = '#fff'; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[y*GW+x]) g.fillRect(X(x)-L/2, Y(y)-L/2, z+L, z+L); g.fillStyle = '#4a4a4a'; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[y*GW+x]) g.fillRect(X(x)-.5, Y(y)-.5, z+1, z+1)
   for (const d of doors) if (d.locked) { const x = X(d.x+.5), y = Y(d.y+.5), q = z*1.5; g.fillStyle = '#000'; g.fillRect(x-q, y-q, 2*q, 2*q); g.strokeStyle = '#fff'; g.lineWidth = L; g.beginPath(); g.moveTo(x-q, y-q); g.lineTo(x+q, y+q); g.moveTo(x+q, y-q); g.lineTo(x-q, y+q); g.stroke() }
   const a = mid(START), e = mid(EXIT), ax = X(a.cx+.5), ay = Y(a.cy+.5), q = z*2.4; g.fillStyle = '#000'; g.fillRect(X(a.x0)+L/2, Y(a.y0)+L/2, a.w*z-L, a.h*z-L); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(ax, ay-q); g.lineTo(ax+q, ay+q); g.lineTo(ax-q, ay+q); g.fill()
-  g.fillRect(X(e.x0), Y(e.y0), e.w*z, e.h*z); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `${Math.max(34, z*8)}px VT323,monospace`; g.fillText('EXIT', X(e.x0+e.w+1.2), Y(e.cy+.5)); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; return t
+  g.fillRect(X(e.x0), Y(e.y0), e.w*z, e.h*z); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `${Math.max(34, z*8)}px VT323,monospace`; g.fillText('EXIT', X(e.x0+1), Y(e.y0-4.5)); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; return t
 }
 // ---- sound ----
 let ac, bits, song, hiss, vol, loading = false, tune = ''; const CUE = {step: [.43,.105], lock: [1.665,.3], lub: [2.73217,.18], dub: [2.96217,.18], zap: [2.41,.11], ok: [1.425,.19]}
@@ -148,9 +150,10 @@ function light() {
 }
 function launch() { shut = 1; slip = 1; $('#hud').hidden = false; $('#got').textContent = '\u25C7'; }
 function lockOne() {                             // never the door you're at, and never one that would leave no way out
-  const here = near(), can = doors.filter(d => !d.locked && Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z) > 4), shutNow = new Set(doors.filter(d => d.locked).map(d => d.i))
+  const here = near(), can = doors.filter(d => d.gate && !d.locked && Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z) > 4), shutNow = new Set(doors.filter(d => d.locked).map(d => d.i))
   can.sort(() => rnd()-.5); const ends = r => { const inHall = roomAt(me.x, me.z) < 0; return inHall ? doors.filter(d => (d.a === r || d.b === r)).flatMap(d => [d.a, d.b]) : [r] }
-  for (const d of can) { const s = new Set(shutNow).add(d.i); if (ends(here).every(r => reach(r, s)[EXIT] >= 0 || reach(r, shutNow)[EXIT] < 0) && reach(here, s)[EXIT] >= 0 && (item.got || reach(here, s)[item.room] >= 0 || reach(here, shutNow)[item.room] < 0)) { d.locked = true; if (ac) { const far = Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z); cue('lock', Math.max(.35, 2-far*.05), .7) } slip = 1; return d.i } } return -1
+  const cell = [Math.floor(me.x/CELL), Math.floor(me.z/CELL)]
+  for (const d of can) { const s = new Set(shutNow).add(d.i), home = steps(...cell, s)[cellOf(EXIT)]*CELL; if (home > left*WALK*.62) continue; if (ends(here).every(r => reach(r, s)[EXIT] >= 0 || reach(r, shutNow)[EXIT] < 0) && reach(here, s)[EXIT] >= 0 && (item.got || reach(here, s)[item.room] >= 0 || reach(here, shutNow)[item.room] < 0)) { d.locked = true; if (ac) { const far = Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z); cue('lock', Math.max(.35, 2-far*.05), .7) } slip = 1; return d.i } } return -1
 }
 function frame(ms) {
   if (dead) return; requestAnimationFrame(frame); const dt = Math.min(.05, (ms-last)/1000 || 0); last = ms; tick(dt)
@@ -183,7 +186,7 @@ function tick(dt) {
     item.o.rotation.y += dt*2.4; if (!item.got && Math.hypot(me.x-item.x, me.z-item.z) < 1) { item.got = true; item.o.visible = item.post.visible = false; flash = .5; $('#got').textContent = '\u25C6'; $('#say').textContent = 'Level up. Now get out.'; $('#say').hidden = false; setTimeout(() => { $('#say').hidden = true }, 2200); if (ac) cue('ok', 1.6, .8) }
     if (Math.hypot(me.x-spots.x, me.z-spots.z) < 1.25) { flash = 1; end(true) } else if (left <= 0) end(false)
   }
-  for (const d of doors) { d.swing += ((d.locked ? 0 : 1)-d.swing)*Math.min(1, dt*14); d.leaf.rotation.y = d.turn+d.swing*1.5 }
+  for (const d of doors) { if (!d.leaf) continue; d.swing += ((d.locked ? 0 : 1)-d.swing)*Math.min(1, dt*14); d.leaf.rotation.y = d.turn+d.swing*1.5 }
   const bob = calm.matches ? 0 : Math.sin(me.dist*4.2)*.045; cam.position.set(me.x, 1.55+bob, me.z); cam.rotation.set(me.pitch, me.yaw, calm.matches ? 0 : Math.sin(me.dist*2.1)*.012)
   ren.setRenderTarget(rt); ren.render(scene, cam); ren.setRenderTarget(null); u.pic.value = rt.texture; u.crop.value.set(.5, .5, 1, 1); u.amt.value = 1; ren.render(flat, eye)
 }
