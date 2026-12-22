@@ -38,12 +38,12 @@ const COLOURS = 90         // shades per channel: 20 is retro, 90 is smooth
 const MELT = 1.5           // seconds one scene takes to bleed into the next
 // The running order. Each scene comes back four times, changed:
 //   rev = camera runs backwards, mirror = left/right swapped, invert = upside down,
-//   out = power cut, only the red lamps left, xray = seen as an X-ray film (0 to 1 for strength), up = look up the stairwell instead of down
+//   out = power cut, only the red lamps left, xray = seen as an X-ray film (1 is normal, higher is a darker film), up = look up the stairwell instead of down
 const ORDER = [
   {s: 'roll'}, {s: 'shaft'}, {s: 'maze'},
   {s: 'roll', rev: 1, invert: 1}, {s: 'shaft', up: 1, mirror: 1}, {s: 'maze', out: 1, mirror: 1},
   {s: 'roll', xray: 1, mirror: 1}, {s: 'shaft', rev: 1, out: 1}, {s: 'maze', rev: 1, invert: 1},
-  {s: 'shaft', up: 1, rev: 1, invert: 1}, {s: 'roll', out: 1, rev: 1}, {s: 'maze', xray: .6}]
+  {s: 'shaft', up: 1, rev: 1, invert: 1}, {s: 'roll', out: 1, rev: 1}, {s: 'maze', xray: 2.6}]
 // -------------------------
 const ART = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = matchMedia('(prefers-reduced-motion:reduce)').matches
 $('logo').src = ART.logo
@@ -256,7 +256,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniforms: fi
     vec3 g=vec3(0.); for(int i=0;i<8;i++){float a=float(i)*.785; g+=max(texture2D(map,q+vec2(cos(a),sin(a))*7./res).rgb-.55,0.);} c+=g*.1;
     c*=exp*1.55*(1.-1.35*e); c=c/(1.+c*.55); c=pow(c,vec3(1./2.1));
     float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l)*vec3(1.02,1.,.93),c,.86); c=mix(c,vec3(l*1.5,l*.12,l*.1),red);
-    if(xray>0.){ float k=1.-dot(c,vec3(.34,.5,.16))*1.12; k=smoothstep(.12,1.02,k); k=k*k*.95; c=mix(c,vec3(k)*vec3(.70,.88,1.)+vec3(.012,.022,.035),xray); }
+    if(xray>0.){ float k=1.-dot(c,vec3(.34,.5,.16))*1.12; k=smoothstep(.12,1.02,k); k=pow(k,2.*xray)*.95; c=vec3(k)*vec3(.70,.88,1.)+vec3(.012,.022,.035); }
     c+=(h(px+floor(time*12.))-.5)*.03;
     c=floor(c*n+b4(px))/n;
     if(melt<1.){ vec2 a=scr*vec2(res.x/res.y,1.)*vec2(5.,2.6)+seed*17.; a.y+=vn(a*vec2(2.6,.5))*1.1;      // the last scene drains away in runs, never through black
