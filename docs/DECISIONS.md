@@ -27,9 +27,10 @@
 | 2026-12-22 | Every level has doors, keys and door puzzles. Keys open some doors; some keys are found, others are carried by special enemies |
 | 2026-12-22 | Some doors stay open once opened; some lock again at random |
 | 2026-12-22 | There is a boss room |
+| 2026-12-22 | Challenge room: the character is strapped in for a bizarre procedure (KC's treatment room art), then it cuts to first person. Timed escape through the whole level, no map, seen as ultra-grainy CCTV like KC's dotted reference photo |
 
 ## Open
-- How do challenge rooms work? KC has an idea and said to wait for it (2026-12-22). Don't design or ask ahead.
+- Challenge rooms: how long the timer is, where the way out is, what failing costs, what winning gives, whether anything hunts you, whether anything hints at the way
 - Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
 - Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
