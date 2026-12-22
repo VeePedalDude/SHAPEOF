@@ -31,6 +31,8 @@ nav button:not([aria-current=true]){color:#a79c88}
 const SHOT = 11            // seconds per camera shot
 const DETAIL = 900000      // most pixels drawn per frame: lower = softer and faster (it drops by itself on slow machines)
 const RELIEF = 1           // how deep the surface texture looks, 0 = flat
+const PULSE = 1            // how far the walls swell on each heartbeat, 0 = still
+const BLEED = 1            // how much the walls bleed, 0 = none
 const COLOURS = 90         // shades per channel: 20 is retro, 90 is smooth
 const ORDER = ['roll', 'shaft', 'maze', 'climb']
 // -------------------------
@@ -43,13 +45,33 @@ for (const n of ['wallA','wallB','doorB','doorR','floor','concrete','wreck','met
 }
 const blank = new T.DataTexture(new Uint8Array([128,128,170,255]), 1, 1); blank.needsUpdate = true
 const white = new T.DataTexture(new Uint8Array([255,255,255,255]), 1, 1); white.needsUpdate = true
-const time = {value: 0}, seeded = i => { const x = Math.sin(i*127.1+11.7)*43758.5; return x - Math.floor(x) }
+const time = {value: 0}, clk = {value: 0}, age = {value: 0}, gore = {value: 0}, seeded = i => { const x = Math.sin(i*127.1+11.7)*43758.5; return x - Math.floor(x) }
 
 // Surfaces are lit from lamps fixed inside each repeated room, so a room keeps its light however it is turned.
-const VERT = `attribute float aSeed; uniform float time; varying vec3 vP,vN; varying vec2 vU; varying float vZ,vOn; varying vec3 vV;
-float h(float n){return fract(sin(n)*43758.5);}
-void main(){ vP=position; vN=normal; vV=(viewMatrix[2][3]==0.&&projectionMatrix[3][3]==1.?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):cameraPosition-instanceMatrix[3].xyz-mat3(instanceMatrix)*position)*mat3(instanceMatrix); vU=uv; float t=floor(time*7.); vOn=aSeed<-.5?.06:1.; if(aSeed>.01) vOn=.6+.4*step(.4,h(mod(t,97.)+aSeed*53.)); vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vZ=-p.z; gl_Position=projectionMatrix*p; }`
-const FRAG = `precision highp float; uniform sampler2D map,rel; uniform vec3 lp[4],lc[4],box,glow,occA[2],occB[2]; uniform float fog,amb,fall,gloss,deep,shade; varying vec3 vP,vN,vV; varying vec2 vU; varying float vZ,vOn;
+const NOISE = `float h(float n){return fract(sin(n)*43758.5);} float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`
+const VERT = NOISE + `attribute float aSeed,aFlex; uniform float time,clk,pulse,lift; varying vec3 vP,vN,vV,vO; varying vec2 vU; varying float vZ,vOn,vB;
+// KC's intro heartbeat: a thump every .75s, the second one .191s later and softer
+float thump(float x){return x<0.?0.:x/.075*exp(1.-x/.075);}
+float beat(float t, vec3 p){ float b=floor(t/.75), x=t-b*.75; float now=.12+.88*smoothstep(.3,.62,n3(p*.8+b*3.7)), was=.12+.88*smoothstep(.3,.62,n3(p*.8+(b-1.)*3.7));
+  return now*(thump(x)+.7*thump(x-.191))+was*.7*thump(x+.75-.191); }
+float lump(vec3 p){ return smoothstep(.38,.85,n3(p*1.5))+.45*smoothstep(.45,.9,n3(p*3.3+7.)); }
+void main(){ vP=position; vO=instanceMatrix[3].xyz; vU=uv; float t=floor(time*7.); vOn=aSeed<-.5?.06:1.; if(aSeed>.01) vOn=.6+.4*step(.4,h(mod(t,97.)+aSeed*53.));
+  vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vec3 q=position+vO*1.7;
+  vB=beat(clk-min(-p.z,30.)*.045*(1.-projectionMatrix[3][3])-n3(q*.7+3.)*.45,q);     // the beat rolls away from the viewer and arrives unevenly
+  vec3 N=normal, X=abs(N.y)>.5?vec3(1,0,0):vec3(0,1,0), Y=cross(N,X), w=vec3(0.,time*.09,0.); float swell=(.22+vB*.9)*aFlex*pulse, a=lump(q+w)*swell, e=.1;
+  vN=normalize(N-(X*(lump(q+w+X*e)*swell-a)+Y*(lump(q+w+Y*e)*swell-a))/e*1.4); vec3 at=position+N*(a+lift);
+  vV=(viewMatrix[2][3]==0.&&projectionMatrix[3][3]==1.?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):cameraPosition-instanceMatrix[3].xyz-mat3(instanceMatrix)*at)*mat3(instanceMatrix);
+  p=viewMatrix*modelMatrix*instanceMatrix*vec4(at,1.); vZ=-p.z; gl_Position=projectionMatrix*p; }`
+const FRAG = `precision highp float;` + NOISE + `uniform float age,gore,bleed,time; uniform int kind; uniform sampler2D map,rel; uniform vec3 lp[4],lc[4],box,glow,occA[2],occB[2]; uniform float fog,amb,fall,gloss,deep,shade; varying vec3 vP,vN,vV,vO; varying vec2 vU; varying float vZ,vOn,vB;
+float runs(float s, float y, float w, float k, float dens){       // blood that finds its own way down; every line starts, wanders and stops differently
+  float c=floor(s/w), o=0.; for(int i=-1;i<2;i++){ float id=(c+float(i))*12.9+k, a=h(id), b=h(id+1.7), d=h(id+4.1), e=h(id+8.3); if(a>dens) continue;
+    float g=max(0.,age-d*9.), step1=floor(g/.75)*.75+.75*smoothstep(0.,.55,fract(g/.75)), L=step1*(.05+.26*e*e), yy=mix(-.35,1.05,b)-y;
+    if(yy<0.||yy>L+.03) continue;
+    float x=s-(c+float(i)+.5+(e-.5)*.6)*w-.022*sin(y*8.+a*90.)-.010*sin(y*21.+b*50.);
+    float r=w*(.06+.11*d)*(1.-.45*yy/(L+.01))+.011*exp(-(L-yy)*(L-yy)*1500.);
+    o=max(o,smoothstep(r,r*.45,abs(x))*smoothstep(L+.03,L,yy)); } return o; }
 float cut(vec3 p, vec3 l){                                   // does furniture stand between here and the lamp?
   float s=1.; for(int i=0;i<2;i++){ vec3 d=l-p, a=(occA[i]-p)/d, b=(occB[i]-p)/d, lo=min(a,b), hi=max(a,b);
     float t0=max(max(lo.x,lo.y),lo.z), t1=min(min(hi.x,hi.y),hi.z); if(t1>max(t0,.012)&&t0<.98&&t1>.0) s=0.; } return s; }
@@ -57,6 +79,7 @@ void main(){
   vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(vV), c; float on=vOn;
   if(glow.r>0.) c=glow*(glow.g<.3?1.:on);
   else {
+    on*=1.-.42*min(vB,1.);
     vec3 px=dFdx(vP), py=dFdy(vP); vec2 ux=dFdx(vU), uy=dFdy(vU); float det=ux.x*uy.y-ux.y*uy.x;
     vec2 uv=vU; vec3 n=N;
     if(abs(det)>1e-12){
@@ -65,43 +88,59 @@ void main(){
       for(int i=0;i<4;i++) uv=vU+dir*(texture2D(rel,uv,1.).b-.67);
       vec3 m=texture2D(rel,uv).rgb*2.-1.; n=normalize(N+(Ta*m.r+Tb*m.g)*1.5*deep);
     }
-    vec4 rm=texture2D(rel,uv); float hgt=rm.b; vec3 L=vec3(amb)*(.75+.25*dot(n,N)), S=vec3(0.);
+    vec4 rm=texture2D(rel,uv); float hgt=rm.b, wet=0.; vec3 at=abs(N);
+    if(kind==1||kind==2){ if(at.y<.5){ float s=at.x>at.z?vP.z:vP.x, k=floor(dot(vO,vec3(3.1,7.7,1.3))+dot(N,vec3(5.,0.,9.))+.5);
+        wet=max(runs(s,vP.y,.36,k,.62*gore*bleed),runs(s+9.,vP.y,.15,k+31.,.42*gore*bleed)); if(kind==2) wet*=.8; }
+      vec3 q=vP+vO*1.7; float f=n3(q*2.1)*.62+n3(q*5.3)*.27+n3(q*13.)*.11;      // it seeps out of grout and cracks first
+      wet=max(wet,smoothstep(0.,.09,f+(.66-hgt)*.75-(1.02-.36*gore*bleed-.05*vB))*.93); }
+    if(kind==3&&box.x>0.){ vec3 e=box-at*99.-abs(vP); vec3 g=box-abs(vP)+at*99.; float m=min(g.x,min(g.y,g.z)); vec3 q=vP+vO*1.7;
+      wet=smoothstep(0.,.05,(.05+.5*gore*bleed)*smoothstep(.25,.85,n3(q*1.7)*.7+n3(q*5.)*.3)-m+(.66-hgt)*.2); }
+    if(wet>0.){ vec3 a=cross(py,N), b=cross(N,px); float d=dot(px,a); n=normalize(mix(n,N,wet*.75)-(a*dFdx(wet)+b*dFdy(wet))/(abs(d)+1e-7)*sign(d)*.006); } vec3 L=vec3(amb)*(.75+.25*dot(n,N)), S=vec3(0.);
     for(int i=0;i<4;i++){ vec3 d=lp[i]-vP; float r=length(d); vec3 l=d/r;
       float sh=1.; if(shade>0.&&i<2){ sh=0.; for(int j=0;j<5;j++) sh+=cut(vP+N*.01,lp[i]+vec3(float(j-2)*.05,0.,float(j-2)*.13)); sh*=.2; }
       float k=max(dot(n,l),0.)*.88*sh+.1; vec3 q=lc[i]*(lc[i].g<lc[i].r*.4?1.:on)/(1.+fall*r*r); L+=q*k;
       S+=q*sh*pow(max(dot(n,normalize(l+V)),0.),38.)*step(0.,dot(N,l)); }
-    if(box.x>0.){ vec3 e=box-abs(vP); vec3 w=step(vec3(.02),abs(N)); e+=w*9.; float m=min(e.x,min(e.y,e.z)); float ao=mix(.3,1.,smoothstep(0.,.5,m)); L*=ao; S*=ao; }
-    vec4 tm=texture2D(map,uv); if(tm.a<.5) discard; vec3 t=pow(tm.rgb,vec3(2.1)); L*=mix(1.,smoothstep(.2,.68,hgt)*.6+.45,deep);
-    c=t*L*1.12+S*gloss*rm.a*(.35+t)*smoothstep(.45,.7,hgt);
+    if(box.x>0.){ vec3 e=box-abs(vP); vec3 w=step(vec3(.6),abs(N)); e+=w*9.; float m=min(e.x,min(e.y,e.z)); float ao=mix(.3,1.,smoothstep(0.,.5,m)); L*=ao; S*=ao; }
+    vec4 tm=texture2D(map,uv); if(tm.a<.5) discard; vec3 t=mix(pow(tm.rgb,vec3(2.1)),vec3(.21,.006,.005),wet*.95); L+=vec3(.75,.035,.02)*vB*(.12+.3*wet)*(kind>0?1.:.4); L*=mix(1.,smoothstep(.2,.68,hgt)*.6+.45,deep);
+    c=t*L*1.12+S*mix(gloss*rm.a*(.35+t)*smoothstep(.45,.7,hgt),vec3(1.7,.75,.65),wet*.85);
+    if(kind==2){ vec2 w=(vU-vec2(.505,.715))/vec2(.095,.095); float id=h(dot(floor(vO*2.),vec3(1.3,2.7,4.1))+floor(vP.z)*.37+floor(vP.x)*.71);   // something behind the door
+      if(max(abs(w.x),abs(w.y))<1.&&id<.62){ float t0=fract(time/(6.+7.*id)+id*5.)*5.-1.6, pass=smoothstep(.75,.35,abs(w.x*.5+.5-t0)+max(0.,w.y-.35)*.9);
+        c+=vec3(1.05,.56,.26)*(.55+.3*vB)*(1.-pass*.95)*smoothstep(1.,.8,max(abs(w.x),abs(w.y)))*(.35+1.3*tm.g); } }
   }
   gl_FragColor=vec4(c*exp(-vZ*fog),1.); }`
 
 class Shape {
-  constructor() { this.m = {} }
+  constructor(seg = .25, flex = .055) { this.m = {}; this.seg = seg; this.flex = flex; this.stiff = false }
   quad(mat, a, b, c, d, u = [0,0,1,1]) {                     // corners: bottom-left, bottom-right, top-right, top-left
-    const g = this.m[mat] ||= {p: [], n: [], u: []}
+    const g = this.m[mat] ||= {p: [], n: [], u: [], f: []}
     const e = b.map((v,i) => v-a[i]), f = d.map((v,i) => v-a[i])
     let n = [e[1]*f[2]-e[2]*f[1], e[2]*f[0]-e[0]*f[2], e[0]*f[1]-e[1]*f[0]]; const l = Math.hypot(...n) || 1; n = n.map(v => v/l)
     const U = [[u[0],u[1]],[u[2],u[1]],[u[2],u[3]],[u[0],u[3]]]
-    for (const i of [0,1,2,0,2,3]) { g.p.push(...[a,b,c,d][i]); g.n.push(...n); g.u.push(...U[i]) }
+    const bends = !this.stiff && /wall|door|wreck|floor/.test(mat), cols = bends ? Math.ceil(Math.hypot(...e)/this.seg) : 1, rows = bends ? Math.ceil(Math.hypot(...f)/this.seg) : 1
+    const fl = !bends || mat === 'floor' ? 0 : Math.abs(n[1]) > .5 ? this.flex*.4 : this.flex, C = [a,b,c,d]
+    const mix = (Q, x, y) => Q[0].map((_, k) => (Q[0][k]*(1-x)+Q[1][k]*x)*(1-y) + (Q[3][k]*(1-x)+Q[2][k]*x)*y)
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) for (const [x, y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
+      g.p.push(...mix(C, (i+x)/cols, (j+y)/rows)); g.n.push(...n); g.u.push(...mix(U, (i+x)/cols, (j+y)/rows)); g.f.push(fl) }
   }
   box(mat, x0, y0, z0, x1, y1, z1, s = .5, top = mat) {
+    this.stiff = true
     const X = [x0*s, x1*s], Y = [y0*s, y1*s], Z = [z0*s, z1*s], r = (a, b) => [a[0], b[0], a[1], b[1]], w = X, h = Y, d = Z   // texture runs on across neighbouring blocks
     this.quad(mat, [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], r(w,h)); this.quad(mat, [x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], r(w,h))
     this.quad(mat, [x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], r(d,h)); this.quad(mat, [x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], r(d,h))
     this.quad(top, [x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], r(w,d)); this.quad(mat, [x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], r(w,d))
+    this.stiff = false
   }
   build(scene, places, o) {
     const seeds = new Float32Array(places.map((_, i) => { const a = seeded(i*3.1+2), b = seeded(i*5.7+9); return i < (o.lit ?? 0) ? 0 : a < (o.dead ?? .2) ? -1 : b > .72 ? b : 0 }))
     for (const [name, g] of Object.entries(this.m)) {
       const b = new T.BufferGeometry(), A = (k, n, s) => b.setAttribute(k, new T.Float32BufferAttribute(g[n], s))
-      A('position','p',3); A('normal','n',3); A('uv','u',2); b.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 1))
+      A('position','p',3); A('normal','n',3); A('uv','u',2); A('aFlex','f',1); b.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 1))
       const glow = {lamp: [3.2,3,2.4], red: [3.2,.12,.07]}[name]
       const mat = new T.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, extensions: {derivatives: true}, uniforms: {
         map: {value: tex[name] || white}, rel: {value: rel[name] || blank}, gloss: {value: {floor: .8, wallA: .4, wallB: .4, doorR: .55, doorB: .4, metal: 1.1, pipe: 1.3, mesh: .8, concrete: .3, wreck: .22, leather: 1.5}[name] ?? .06}, deep: {value: RELIEF*(name === 'mesh' ? .2 : name === 'wreck' ? 1.35 : 1)}, shade: {value: o.occ ? 1 : 0},
         occA: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...v.slice(0,3)))}, occB: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...(v.length > 3 ? v.slice(3) : v)))}, lp: {value: o.lp.map(v => new T.Vector3(...v))}, lc: {value: o.lc.map(v => new T.Vector3(...v))},
         box: {value: new T.Vector3(...(o.box || [0,0,0]))}, glow: {value: new T.Vector3(...(glow || [0,0,0]))},
-        time, fog: {value: o.fog}, amb: {value: o.amb}, fall: {value: o.fall}}})
+        time, clk, age, gore, pulse: {value: PULSE}, lift: {value: /door/.test(name) ? o.lift || 0 : 0}, bleed: {value: BLEED}, kind: {value: /wall|wreck/.test(name) ? 1 : /door/.test(name) ? 2 : name === 'floor' ? 3 : 0}, fog: {value: o.fog}, amb: {value: o.amb}, fall: {value: o.fall}}})
       const mesh = new T.InstancedMesh(b, mat, places.length); mesh.frustumCulled = false
       places.forEach((m, i) => mesh.setMatrixAt(i, m)); scene.add(mesh)
     }
@@ -171,7 +210,7 @@ shots.shaft = (() => {
   }
   g.box('lamp', -.45,.55,-h,.45,.63,-h+.06); g.box('lamp', -.45,-.75,h-.06,.45,-.67,h); g.box('red', h-.06,.1,-.06,h,.2,.06)
   const at = [...Array(18)].map((_, k) => M(0,-H*k,0, k%2 ? P : 0, 0, 0))
-  g.build(s, at, {box:[h,99,h], lp:[[0,.6,-1.1],[0,-.7,1.1],[1.1,.15,0],[0,0,0]], lc:[WARM,WARM,RED,OFF], fog:.1, amb:.03, fall:1.5, dead:.25, lit:2})
+  g.build(s, at, {box:[h,99,h], lp:[[0,.6,-1.1],[0,-.7,1.1],[1.1,.15,0],[0,0,0]], lc:[WARM,WARM,RED,OFF], fog:.1, amb:.03, fall:1.5, dead:.25, lit:2, lift:.03})
   return {s, c, at(t) {
     fov(c, 78, 88); c.position.set(.12*Math.sin(t*.4), .9-t*.95, .12*Math.cos(t*.4)); c.rotation.set(0,0,0)
     c.rotateX(-P/2); c.rotateZ(.5+t*.13); c.rotateX(.2*Math.sin(.6+t*.23)); c.rotateY(.16*Math.cos(t*.2))
@@ -179,19 +218,19 @@ shots.shaft = (() => {
 })()
 // 3. Stairs and doors packed in every direction, with three different ideas of down
 shots.maze = (() => {
-  const s = new T.Scene(), c = persp(), g = new Shape(), h = 1.5, n = 10
+  const s = new T.Scene(), c = persp(), g = new Shape(.5, .06), h = 1.5, n = 10
   for (let j = 0; j < n; j++) { const x = -h+j*.3, y = -h+j*.3; g.box('concrete', x,y-.12,-h,x+.3,y+.3,-.62,.5); g.box('metal', x+.14,y+.3,-.66,x+.16,y+.95,-.64,.9) }
   for (let j = 0; j < n; j++) { const a = -h+j*.3, b = -h+j*.3+.3; g.quad('mesh', [a,b,-.65],[a+.3,b,-.65],[a+.3,b+.6,-.65],[a,b+.6,-.65], [j*.9,0,j*.9+.9,1.8]) }
   for (let j = 0; j < n; j++) g.box('metal', -h+j*.3,-.28+j*.3-.95,-.68,-h+j*.3+.3,-.28+j*.3-.6,-.63,.9)
   g.box('wreck', -h,-h-.16,-.62,h,-h,h,.4,'floor')
   g.quad('wallB', [h,-h,-.62],[h,-h,h],[h,.9,h],[h,.9,-.62], [0,0,.9,1]); g.quad('wreck', [-h,-h,-h-.03],[h,-h,-h-.03],[h,h,-h-.03],[-h,h,-h-.03], [0,0,1.1,1.1])
-  g.quad('doorR', [h-.02,-h,1.05],[h-.02,-h,.05],[h-.02,.5,.05],[h-.02,.5,1.05]); g.box('lamp', h-.09,.62,.2,h,.7,.9); g.box('metal', h-.16,.7,.1,h,.74,1,.9)
+  g.quad('doorR', [h-.02,-h,.05],[h-.02,-h,1.05],[h-.02,.5,1.05],[h-.02,.5,.05]); g.box('lamp', h-.09,.62,.2,h,.7,.9); g.box('metal', h-.16,.7,.1,h,.74,1,.9)
   const at = [], q = i => Math.floor(seeded(i)*4)*P/2
   for (let z = 1; z > -9; z--) for (let x = -3; x < 4; x++) for (let y = -3; y < 4; y++) {
     const i = (z+20)*71+x*13+y*5.3; if ((!x && !y) || seeded(i*1.7) < .2) continue
     at.push(M(x*3, y*3, z*3, q(i+.1), q(i+.2), q(i+.3)).scale(new T.Vector3().setScalar(.955+.043*seeded(i*2.3))))   // slightly different sizes, so walls never share a plane
   }
-  g.build(s, at, {lp:[[1.1,.6,.55],[0,.3,.6],[-.8,1,-.1],[1.2,-1.2,1.4]], lc:[[4.4,4.1,3.2],[2.1,1.95,1.55],[1.3,1.2,.98],[.8,.07,.04]], fog:.095, amb:.075, fall:.6, dead:.2})
+  g.build(s, at, {lp:[[1.1,.6,.55],[0,.3,.6],[-.8,1,-.1],[1.2,-1.2,1.4]], lc:[[4.4,4.1,3.2],[2.1,1.95,1.55],[1.3,1.2,.98],[.8,.07,.04]], fog:.095, amb:.075, fall:.6, dead:.2, lift:.05})
   return {s, c, at(t) {
     fov(c, 66, 82); c.position.set(.7*Math.sin(t*.16), .5-.06*t, 2.5-t*.62); c.rotation.set(0,0,0)
     c.rotateZ(.42-t*.055); c.rotateY(.42*Math.cos(t*.17)); c.rotateX(-.34+.03*t)
@@ -199,7 +238,7 @@ shots.maze = (() => {
 })()
 // 4. The staircase that only goes up. It is really a spiral; from this one angle its ends meet
 shots.climb = (() => {
-  const s = new T.Scene(), c = new T.OrthographicCamera(-6,6,6,-6,-60,90), g = new Shape(), k = 3, m = 3, N = 2*(2*m+k), el = P/6
+  const s = new T.Scene(), c = new T.OrthographicCamera(-6,6,6,-6,-60,90), g = new Shape(.5, .09), k = 3, m = 3, N = 2*(2*m+k), el = P/6
   const H = k*Math.tan(el)*Math.SQRT2, r = H/N, cells = [], gap = H*2.15
   let x = 0, z = 0; for (const [dx, dz, l] of [[1,0,m+k],[0,1,m+k],[-1,0,m],[0,-1,m]]) for (let i = 0; i < l; i++) { cells.push([x,z,dx,dz]); x += dx; z += dz }
   cells.forEach(([x, z], i) => { const y = i*r; g.box('wreck', x-.5,y-.95,z-.5,x+.5,y,z+.5,.3,'concrete'); g.box('metal', x-.51,y-.95,z-.51,x+.51,y-.86,z+.51,.5)
@@ -210,7 +249,7 @@ shots.climb = (() => {
   const dz = (m, x, y, w) => g.quad(m, [x-w/2,y,e+.03],[x+w/2,y,e+.03],[x+w/2,y+w*2,e+.03],[x-w/2,y+w*2,e+.03]), dx = (m, zz, y, w) => g.quad(m, [e+.03,y,zz+w/2],[e+.03,y,zz-w/2],[e+.03,y+w*2,zz-w/2],[e+.03,y+w*2,zz+w/2])
   dz('doorR', 2, 2*r, .95); dz('doorB', 5, 5*r, .95); dx('doorR', 2, -2*r, .95)
   g.box('lamp', 2.9,2.55,e,4.1,2.65,e+.1); g.box('lamp', e,2.3,2.9,e+.1,2.4,4.1); g.box('red', 1.92,2*r+2,e,2.08,2*r+2.1,e+.1)
-  g.build(s, [-2,-1,0,1,2].map(i => M(0,i*gap,0)), {lp:[[3.5,2.5,.6],[.6,2.3,3.5],[2,2.4,0],[5,3.6,5]], lc:[[3,2.75,2.2],[2.6,2.4,1.9],[2.2,.16,.1],[.75,.7,.6]], fog:0, amb:.03, fall:.3, lit:9})
+  g.build(s, [-2,-1,0,1,2].map(i => M(0,i*gap,0)), {lp:[[3.5,2.5,.6],[.6,2.3,3.5],[2,2.4,0],[5,3.6,5]], lc:[[3,2.75,2.2],[2.6,2.4,1.9],[2.2,.16,.1],[.75,.7,.6]], fog:0, amb:.03, fall:.3, lit:9, lift:.09})
   const walkers = []; for (const lv of [-2,-1,0,1,2]) for (let i = 0; i < 4; i++) walkers.push({f: figure(s, (i+lv+3)%3, 1.75), lv, o: i*N/4+lv*1.7+2})
   return {s, c, at(t) {
     const a = innerWidth/innerHeight, w = a > 1 ? 4.1*a : 4.9; c.left = -w; c.right = w; c.top = w/a; c.bottom = -w/a; c.zoom = 1+t*.012; c.updateProjectionMatrix()
@@ -254,7 +293,7 @@ function fit() {
 }
 addEventListener('resize', fit); fit()
 
-let start = null, over = 0
+let start = null, over = 0, song = null
 const CUT = [[.0,0],[.12,0],[.2,.55],[.34,.15],[.55,1]]        // lights stutter on at the start of each shot
 function frame(ms, force) {
   start ??= ms; const t = force ?? (ms-start)/1000; time.value = still ? 0 : t
@@ -263,6 +302,7 @@ function frame(ms, force) {
   if (u > SHOT-.35) e = u > SHOT-.2 ? 0 : .35
   if (over) { const o = (ms-over)/1000; film.red.value = Math.min(1, o*3); e = Math.max(0, 1.2-o*.8) } else film.red.value = 0
   film.exp.value = still && !over ? 1 : e
+  clk.value = song && !song.paused ? song.currentTime : still ? .5 : t; age.value = 2+u; gore.value = still ? .6 : Math.min(1, .6+t/(SHOT*10))   // the longer you wait, the worse it gets
   const s = shots[ORDER[i]]; s.at(u); film.cam.value.set(s.c.near, s.c.far, s.c.isPerspectiveCamera ? .5/Math.tan(s.c.fov*P/360)/s.c.aspect : s.c.zoom/(s.c.right-s.c.left), s.c.isPerspectiveCamera ? 0 : 1); ren.setRenderTarget(rt); ren.render(s.s, s.c); ren.setRenderTarget(null); ren.render(post, flat)
 }
 const loop = ms => { const d = ms-prev; prev = ms; if (d < 200) slow = slow*.95 + d*.05   // ease the detail down if this machine is struggling
@@ -276,7 +316,7 @@ opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
     setTimeout(() => { $('msg').textContent = b.id === 'new' ? 'The game is not built yet.' : 'There is nothing to continue yet.'; $('msg').classList.add('on') }, 1300)
     setTimeout(() => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }, 3600) } })
 addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
-let song; $('snd').onclick = () => { const b = $('snd'), on = b.getAttribute('aria-pressed') !== 'true'; song ||= Object.assign(new Audio('title.mp3'), {loop: true})
+$('snd').onclick = () => { const b = $('snd'), on = b.getAttribute('aria-pressed') !== 'true'; song ||= Object.assign(new Audio('title.mp3'), {loop: true})
   const set = v => { b.setAttribute('aria-pressed', v); b.textContent = v ? 'Sound on' : 'Sound off' }
   if (on) song.play().then(() => set(true), () => set(false)); else { song.pause(); set(false) } }
 }</script></body></html>
