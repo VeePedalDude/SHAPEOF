@@ -6,6 +6,11 @@
 | 2026-12-21 | Title is The Shape It Wants Us In |
 | 2026-12-21 | Fresh start: nothing carries over from earlier versions unless KC brings it back |
 | 2026-12-21 | The game and its tools live together in this repo |
+| 2026-12-21 | Title screen is a 3D hospital with impossible geometry and cramped, cinematic angles |
+| 2026-12-21 | Title screen walls bleed and pulse, never symmetrically |
+| 2026-12-21 | Title screen loops seamlessly; scenes are reused reversed and inverted for variety |
+| 2026-12-21 | No character sprites on the title screen |
+| 2026-12-21 | New art is made by hand in ChatGPT from prompts written here |
 
 ## Open
 - What kind of game is it?

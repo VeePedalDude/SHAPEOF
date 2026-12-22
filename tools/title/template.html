@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Shape It Wants Us In</title>
-<meta name="claude:search" content="Animated title screen for the retro horror game The Shape It Wants Us In. The camera drifts through a cramped, rusted 3D hospital with impossible geometry: a corridor that rolls onto its walls, a bottomless stairwell, stairs in every direction, and a staircase that only climbs. New Game and Continue menu, 16-bit look.">
+<meta name="claude:search" content="Animated title screen for the retro horror game The Shape It Wants Us In. The camera drifts through a cramped, rusted 3D hospital with impossible geometry: a corridor that rolls onto its walls, a bottomless stairwell, and stairs in every direction, with bleeding walls that pulse to a heartbeat. New Game and Continue menu, 16-bit look.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
@@ -36,13 +36,14 @@ const PULSE = 1            // how far the walls swell on each heartbeat, 0 = sti
 const BLEED = 1            // how much the walls bleed, 0 = none
 const COLOURS = 90         // shades per channel: 20 is retro, 90 is smooth
 const MELT = 1.5           // seconds one scene takes to bleed into the next
-// The running order. Each scene comes back three times, changed:
+// The running order. Each scene comes back four times, changed:
 //   rev = camera runs backwards, mirror = left/right swapped, invert = upside down,
-//   out = power cut, only the red lamps left, xray = seen as an X-ray film, up = look up the stairwell instead of down
+//   out = power cut, only the red lamps left, xray = seen as an X-ray film (0 to 1 for strength), up = look up the stairwell instead of down
 const ORDER = [
-  {s: 'roll'}, {s: 'shaft'}, {s: 'maze'}, {s: 'climb'},
-  {s: 'roll', rev: 1, invert: 1}, {s: 'shaft', up: 1, mirror: 1}, {s: 'maze', out: 1, mirror: 1}, {s: 'climb', rev: 1, invert: 1},
-  {s: 'roll', xray: 1, mirror: 1}, {s: 'maze', rev: 1, invert: 1}, {s: 'shaft', rev: 1, out: 1}, {s: 'climb', xray: 1, mirror: 1}]
+  {s: 'roll'}, {s: 'shaft'}, {s: 'maze'},
+  {s: 'roll', rev: 1, invert: 1}, {s: 'shaft', up: 1, mirror: 1}, {s: 'maze', out: 1, mirror: 1},
+  {s: 'roll', xray: 1, mirror: 1}, {s: 'shaft', rev: 1, out: 1}, {s: 'maze', rev: 1, invert: 1},
+  {s: 'shaft', up: 1, rev: 1, invert: 1}, {s: 'roll', out: 1, rev: 1}, {s: 'maze', xray: .6}]
 // -------------------------
 const ART = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = matchMedia('(prefers-reduced-motion:reduce)').matches
 $('logo').src = ART.logo
@@ -167,15 +168,6 @@ const WARM = [2.5,2.3,1.85], RED = [1.7,.13,.08], OFF = [0,0,0], P = Math.PI
 const persp = () => new T.PerspectiveCamera(70, 1, .08, 60)
 const fov = (c, wide, tall) => { c.fov = c.aspect > 1 ? wide : tall; c.updateProjectionMatrix() }
 
-// The patients, seen as lit or backlit figures
-const people = ['mara','daniel','morgan'].map(n => { const x = tl.load(ART[n]); x.magFilter = x.minFilter = T.NearestFilter; x.generateMipmaps = false; return x })
-function figure(scene, who, size) {
-  const m = new T.Mesh(new T.PlaneGeometry(1,1), new T.ShaderMaterial({side: T.DoubleSide, uniforms: {map: {value: people[who]}, f: {value: 0}, k: {value: 1}},
-    vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D map; uniform float f,k; varying vec2 u; void main(){vec4 c=texture2D(map,vec2((u.x+f)/3.,u.y)); if(c.a<.5)discard; gl_FragColor=vec4(pow(c.rgb,vec3(2.1))*k,1.);}'}))
-  m.geometry.translate([-.04,-.055,-.14][who], .367, 0); m.scale.set(size*1.125, size, 1); scene.add(m); return m
-}
-
 const shots = {}
 // 1. A corridor whose every section is turned a quarter: floors become walls become ceilings
 shots.roll = (() => {
@@ -193,7 +185,6 @@ shots.roll = (() => {
   for (const w of [-2.02,-.32]) for (const y of [-.05,-.16]) g.box('metal', .27,y,w,.875,y+.035,w+.035,.9)
   const at = [...Array(16)].map((_, k) => M(0,0,-L*(k-1),0,0,k*P/2))
   g.build(s, at, {box:[h,h,99], lp:[[0,.72,-.9],[0,.72,.3],[-.7,.75,1.05],[0,.3,-2.6]], lc:[WARM,WARM,RED,[.25,.24,.2]], fog:.085, amb:.035, fall:2.1, dead:.25, lit:3, occ:[[.28,-.46,-2.0,.86,-.27,-.3],[.27,-.17,-2.02,.87,-.02,-1.98]]})
-  const f = figure(s, 1, 1.75); f.material.uniforms.k.value = .16; f.position.set(-.05,.93,-L*4+1.2); f.rotation.z = P   // someone standing on our ceiling
   return {s, c, at(t) {
     fov(c, 72, 92); const u = .15 + t*.62/L*1.0, k = u - Math.sin(2*P*u)/(2*P), a = (k+1)*P/2, x = -.22, y = -.42
     c.position.set(x*Math.cos(a)-y*Math.sin(a), x*Math.sin(a)+y*Math.cos(a), -u*L)
@@ -244,34 +235,6 @@ shots.maze = (() => {
     c.rotateZ(.42-t*.055); c.rotateY(.42*Math.cos(t*.17)); c.rotateX(-.34+.03*t)
   }}
 })()
-// 4. The staircase that only goes up. It is really a spiral; from this one angle its ends meet
-shots.climb = (() => {
-  const s = new T.Scene(), c = new T.OrthographicCamera(-6,6,6,-6,-60,90), g = new Shape(.5, .09), k = 3, m = 3, N = 2*(2*m+k), el = P/6
-  const H = k*Math.tan(el)*Math.SQRT2, r = H/N, cells = [], gap = H*2.15
-  let x = 0, z = 0; for (const [dx, dz, l] of [[1,0,m+k],[0,1,m+k],[-1,0,m],[0,-1,m]]) for (let i = 0; i < l; i++) { cells.push([x,z,dx,dz]); x += dx; z += dz }
-  cells.forEach(([x, z], i) => { const y = i*r; g.box('wreck', x-.5,y-.95,z-.5,x+.5,y,z+.5,.3,'concrete'); g.box('metal', x-.51,y-.95,z-.51,x+.51,y-.86,z+.51,.5)
-    const [,, a, b] = cells[i], n = .07; g.box('metal', a > 0 ? x-.505 : a < 0 ? x+.505-n : x-.505, y-.03, b > 0 ? z-.505 : b < 0 ? z+.505-n : z-.505, a > 0 ? x-.505+n : x+.505, y+.012, b > 0 ? z-.505+n : z+.505, .8) })
-  const lo = -gap/2, hi = gap/2, e = -.5
-  for (const [a, b, v] of [[lo, lo+gap/2, 0], [lo+gap/2, hi, 0]]) { g.quad('wallB', [e,a,e],[13,a,e],[13,b,e],[e,b,e], [0,0,5.1,1]); g.quad('wallB', [e,a,13],[e,a,e],[e,b,e],[e,b,13], [0,0,5.1,1]) }
-  for (const x of [1.05, 3.6, 6.4]) { g.box('metal', x,lo,e,x+.09,hi,e+.12,.6); g.box('metal', e,lo,x,e+.12,hi,x+.09,.6) }
-  const dz = (m, x, y, w) => g.quad(m, [x-w/2,y,e+.03],[x+w/2,y,e+.03],[x+w/2,y+w*2,e+.03],[x-w/2,y+w*2,e+.03]), dx = (m, zz, y, w) => g.quad(m, [e+.03,y,zz+w/2],[e+.03,y,zz-w/2],[e+.03,y+w*2,zz-w/2],[e+.03,y+w*2,zz+w/2])
-  dz('doorR', 2, 2*r, .95); dz('doorB', 5, 5*r, .95); dx('doorR', 2, -2*r, .95)
-  g.box('lamp', 2.9,2.55,e,4.1,2.65,e+.1); g.box('lamp', e,2.3,2.9,e+.1,2.4,4.1); g.box('red', 1.92,2*r+2,e,2.08,2*r+2.1,e+.1)
-  g.build(s, [-2,-1,0,1,2].map(i => M(0,i*gap,0)), {lp:[[3.5,2.5,.6],[.6,2.3,3.5],[2,2.4,0],[5,3.6,5]], lc:[[3,2.75,2.2],[2.6,2.4,1.9],[2.2,.16,.1],[.75,.7,.6]], fog:0, amb:.03, fall:.3, lit:9, lift:.09})
-  const walkers = []; for (const lv of [-2,-1,0,1,2]) for (let i = 0; i < 4; i++) walkers.push({f: figure(s, (i+lv+3)%3, 1.75), lv, o: i*N/4+lv*1.7+2})
-  return {s, c, at(t) {
-    const a = innerWidth/innerHeight, w = a > 1 ? 4.1*a : 4.9; c.left = -w; c.right = w; c.top = w/a; c.bottom = -w/a; c.zoom = 1+t*.012; c.updateProjectionMatrix()
-    const d = new T.Vector3(Math.cos(el)/Math.SQRT2, Math.sin(el), Math.cos(el)/Math.SQRT2), mid = new T.Vector3(3, t*.16-.4, 3)
-    c.position.copy(mid).addScaledVector(d, 25); c.lookAt(mid)
-    for (const {f, lv, o} of walkers) {
-      const p = (((o + t*.75) % N) + N) % N, i = Math.floor(p), [x, z, dx, dz] = cells[i], u = p-i, back = dx+dz < 0
-      f.position.set(x+dx*u, (i + (u > .5 ? 1 : 0))*r + lv*gap, z+dz*u).addScaledVector(d, .62)
-      f.quaternion.copy(c.quaternion); f.scale.x = Math.abs(f.scale.x)*((dx > 0 || dz < 0) ? -1 : 1)
-      f.material.uniforms.f.value = [1,0,2,0][Math.floor(p*2)%4]; f.material.uniforms.k.value = back ? .03 : .42
-    }
-  }}
-})()
-
 // Film look: low resolution, limited shades, grain, vignette
 const rt = new T.WebGLRenderTarget(4, 4, {minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType)}), post = new T.Scene(), flat = new T.OrthographicCamera(-1,1,1,-1,0,1)
 const film = {map: {value: rt.texture}, dep: {value: rt.depthTexture}, cam: {value: new T.Vector4()}, res: {value: new T.Vector2()}, time, exp: {value: 0}, red: {value: 0}, n: {value: COLOURS}, flip: {value: new T.Vector2(1,1)}, xray: {value: 0}, old: {value: null}, melt: {value: 1}, seed: {value: 0}}
