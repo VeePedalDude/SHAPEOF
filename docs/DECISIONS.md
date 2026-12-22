@@ -28,8 +28,10 @@
 | 2026-12-22 | Some doors stay open once opened; some lock again at random |
 | 2026-12-22 | There is a boss room |
 | 2026-12-22 | Challenge room: the character is strapped in for a bizarre procedure (KC's treatment room art), then it cuts to first person. Timed escape through the whole level, no map, seen as ultra-grainy CCTV like KC's dotted reference photo |
+| 2026-12-22 | Before a challenge run the map of the level flashes for a few seconds, and there is a special item to find in it |
 
 ## Open
+- What the special item is, and whether it is a bonus or needed to get out
 - Challenge rooms: how long the timer is, where the way out is, what failing costs, what winning gives, whether anything hunts you, whether anything hints at the way
 - Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
