@@ -95,14 +95,15 @@ def morgan(im,f):
     hair(im,near,src,((60,28,80,56),(62,40,84,64),(63,27,85,50))[f],1.04-.16*np.clip((X-rx-6)/26,0,1)-.004*np.maximum(Y-ry-20,0),-.12)
     im[near&~ndi.binary_erosion(near)&(ndi.shift(robe.astype(float),(-1,0),order=0)>0)&(Y>ry+38),:3]=LINE
 
-out=[]
-for n,paint in(('mara',mara),('daniel',daniel),('morgan',morgan)):
-    a=cv2.cvtColor(cv2.imread(f'{A}{n}/{n}_sheet.png',-1),cv2.COLOR_BGRA2RGBA); fr=[]
-    for f in range(3): im=a[:,f*144:f*144+144].copy(); paint(im,f); edge(im); fr.append(im)
-    b=np.hstack(fr); cv2.imwrite(f'{A}{n}/{n}_back_sheet.png',cv2.cvtColor(b,cv2.COLOR_RGBA2BGRA)); out+=[a,b]
-def pic(p):
-    r=[]
-    for i in range(0,6,2): r.append(np.hstack([out[i],out[i+1]]))
-    v=np.vstack(r); k=v[...,3:]/255.; v=(v[...,:3]*k+np.array([112,102,88])*(1-k)).astype(np.uint8); cv2.imwrite(p,cv2.resize(cv2.cvtColor(v,cv2.COLOR_RGB2BGR),None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST))
-import sys
-if len(sys.argv)>1: pic(sys.argv[1])
+if __name__=="__main__":
+    out=[]
+    for n,paint in(('mara',mara),('daniel',daniel),('morgan',morgan)):
+        a=cv2.cvtColor(cv2.imread(f'{A}{n}/{n}_sheet.png',-1),cv2.COLOR_BGRA2RGBA); fr=[]
+        for f in range(3): im=a[:,f*144:f*144+144].copy(); paint(im,f); edge(im); fr.append(im)
+        b=np.hstack(fr); cv2.imwrite(f'{A}{n}/{n}_back_sheet.png',cv2.cvtColor(b,cv2.COLOR_RGBA2BGRA)); out+=[a,b]
+    def pic(p):
+        r=[]
+        for i in range(0,6,2): r.append(np.hstack([out[i],out[i+1]]))
+        v=np.vstack(r); k=v[...,3:]/255.; v=(v[...,:3]*k+np.array([112,102,88])*(1-k)).astype(np.uint8); cv2.imwrite(p,cv2.resize(cv2.cvtColor(v,cv2.COLOR_RGB2BGR),None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST))
+    import sys
+    if len(sys.argv)>1: pic(sys.argv[1])

@@ -13,7 +13,8 @@ Isometric walk test in `tools/walk_test`.
 - Continue only shows a message. The first room can be walked but nothing in it responds yet.
 - Lit door windows with shadows passing behind them.
 
-**Back views:** painted by Claude from the front sprites at KC's request (`tools/make_backs.py`), waiting on KC's look.
+**Back views:** painted by Claude from the front sprites at KC's request (`tools/make_backs.py`). `tools/make_turns.py` builds the sheets the game uses: four true directions, never mirrored, because the
+characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the right and holds the book in the left; Daniel's plumb bob is on his left wrist.
 
 **Next, KC to decide:** whether the first room's call box, keypad, mirror and pill cup come over from the ROM next.
 

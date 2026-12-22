@@ -156,8 +156,8 @@ async function room(sig) {
       if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); foot.style.visibility = 'hidden' }
       g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, ...ROOM); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(art.room, 0, 0, ...ROOM)
       const wide = chosen === 2; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, wide ? 42 : 30, wide ? 17 : 12, 0, 0, 7); g.fill()
-      g.save(); g.translate(me.x, me.y); if (me.right) g.scale(-1, 1); g.imageSmoothingEnabled = false
-      g.drawImage(art[(me.back ? 'back' : 'walk')+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, 0, 144, 128, -FOOT[chosen][0], -FOOT[chosen][1], 144, 128); g.restore()
+      g.imageSmoothingEnabled = false                                        // sheet rows: down-left, down-right, up-left, up-right
+      g.drawImage(art['turn'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
       if (!calm.matches) { const f = Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9); g.fillStyle = `rgba(0,0,0,${f})`; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, ...ROOM); g.globalCompositeOperation = 'source-over' }   // tired fluorescent tube
       p.clearRect(0, 0, 264, 52); p.strokeStyle = '#33d766'; p.lineWidth = 3; beat(p, 264, (t/1.07%1)*300-18, 26, 1.7)
     }, sig).catch(no)
@@ -169,7 +169,7 @@ async function start(h) {
   root = el('div', {id: 'op'}); document.body.append(root); api.active = true
   try {
     loadBits().catch(console.warn)
-    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', walk0: 'walk_mara.png', walk1: 'walk_daniel.png', walk2: 'walk_morgan.png', back0: 'back_mara.png', back1: 'back_daniel.png', back2: 'back_morgan.png'}
+    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png'}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(j => text = j), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig); await room(sig)
