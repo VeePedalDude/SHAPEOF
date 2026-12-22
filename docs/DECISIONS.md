@@ -12,6 +12,7 @@
 | 2026-12-21 | No character sprites on the title screen |
 | 2026-12-21 | New art is made by hand in ChatGPT from prompts written here |
 | 2026-12-22 | Title music is KC's intro played on SHRUB and run through his CompletedFX Daisy pedals |
+| 2026-12-22 | The opening sequence is the SNES ROM's (Build 19), rebuilt in the title screen's browser format |
 
 ## Open
 - What kind of game is it?

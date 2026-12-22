@@ -3,6 +3,7 @@
 <title>The Shape It Wants Us In</title>
 <meta name="claude:search" content="Animated title screen for the retro horror game The Shape It Wants Us In. The camera drifts through a cramped, rusted 3D hospital with impossible geometry: a corridor that rolls onto its walls, a bottomless stairwell, and stairs in every direction, with bleeding walls that pulse to a heartbeat. New Game and Continue menu, 16-bit look.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="opening/opening.css">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -16,7 +17,7 @@ button{font:inherit;color:inherit;background:none;border:0;min-height:44px;paddi
 nav button[aria-current=true]::before{content:"";position:absolute;left:10px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:12px solid #c22a22;border-right:0}
 nav button:not([aria-current=true]){color:#a79c88}
 :focus-visible{outline:1px dashed #c22a22;outline-offset:-4px}
-#snd{position:fixed;right:8px;bottom:8px;font-size:14px;padding:4px 12px;color:#a79c88;pointer-events:auto}
+#snd{position:fixed;z-index:6;right:8px;bottom:8px;font-size:14px;padding:4px 12px;color:#a79c88;pointer-events:auto}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;opacity:0;transition:opacity .5s;pointer-events:none}
 #msg.on{opacity:1}
 </style></head><body>
@@ -26,6 +27,7 @@ nav button:not([aria-current=true]){color:#a79c88}
 <button id="snd" aria-pressed="false">Sound off</button>
 <div id="msg" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="opening/opening.js"></script>
 <script>{
 // ---- values to tweak ----
 const LOOP = 144           // seconds in one full loop: exactly the length of the intro music (192 heartbeats)
@@ -296,6 +298,7 @@ function frame(ms, force) {
 }
 let faults = 0
 const loop = ms => { requestAnimationFrame(loop)          // ask for the next frame first, so one bad frame can never stop the picture
+  if (window.Opening?.active) { prev = ms; return }        // the opening is on screen; rest the 3D
   const d = ms-prev; prev = ms; if (d < 200) slow = slow*.95 + d*.05   // ease the detail down if this machine is struggling
   if (slow > 27 && quality > .2 && ms-start > 1500) { quality *= .75; slow = 16; fit() }
   try { frame(ms) } catch (e) { if (!faults++) console.error(e) } }
@@ -303,26 +306,34 @@ if (!location.hash.startsWith('#hold')) requestAnimationFrame(loop); else window
 
 const opts = [$('new'), $('cont')], mark = b => opts.forEach(o => o.setAttribute('aria-current', o === b))
 opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
-  b.onclick = () => { if (over) return; over = performance.now(); $('ui').style.visibility = 'hidden'
-    setTimeout(() => { $('msg').textContent = b.id === 'new' ? 'The game is not built yet.' : 'There is nothing to continue yet.'; $('msg').classList.add('on') }, 1300)
-    setTimeout(() => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }, 3600) } })
-addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
+  b.onclick = () => { if (over || window.Opening?.active) return; over = performance.now(); $('ui').style.visibility = 'hidden'
+    const say = t => { $('msg').textContent = t; $('msg').classList.add('on') }, home = () => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }
+    if (b.id === 'new' && window.Opening) {
+      const wasOn = !!song; if (song) hushSong(1.2)
+      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, failed: () => say('The next room did not load. Try again.'),
+        done: () => setTimeout(() => { home(); if (wanted) playSong().catch(console.warn) }, $('msg').classList.contains('on') ? 2500 : 0)}), 1300)
+      return
+    }
+    setTimeout(() => say(b.id === 'new' ? 'The opening did not load.' : 'There is nothing to continue yet.'), 1300); setTimeout(home, 3600) } })
+addEventListener('keydown', e => { if (over || window.Opening?.active) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
 // Sound: once on, the music is the clock and the picture follows it
-let ctx, buffer, node, gain, zero = 0
-const label = v => { $('snd').setAttribute('aria-pressed', v); $('snd').textContent = v ? 'Sound on' : 'Sound off' }
+let ctx, buffer, node, gain, zero = 0, wanted = false
+const label = v => { wanted = v; $('snd').setAttribute('aria-pressed', v); $('snd').textContent = v ? 'Sound on' : 'Sound off' }
+const wake = () => { if (!ctx) { try { ctx = new AudioContext({sampleRate: 32000}) } catch { ctx = new AudioContext() } } return ctx.resume() }
+function hushSong(t = .4) { if (!song) return; start = performance.now()-song.at()*1000; song = null; gain.gain.setTargetAtTime(0, ctx.currentTime, t/5); node.stop(ctx.currentTime+t*1.3) }
+async function playSong() {
+  buffer ||= await fetch('title.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
+  if (song || over || window.Opening?.active) return
+  const t = start === null ? 0 : (performance.now()-start)/1000 % LOOP
+  node = ctx.createBufferSource(); gain = ctx.createGain(); node.buffer = buffer; node.loop = true
+  node.loopStart = .5; node.loopEnd = .5+LOOP                 // the file carries a second of overlap at each end
+  node.connect(gain).connect(ctx.destination); gain.gain.value = 0; gain.gain.setTargetAtTime(1, ctx.currentTime, .25)
+  zero = ctx.currentTime - t; node.start(0, t < LOOP-.5 ? t+1 : t+1-LOOP)
+  song = {at: () => Math.max(0, ctx.currentTime-zero-(ctx.outputLatency || 0)) % LOOP}
+}
 $('snd').onclick = async () => {
-  const now = song ? song.at() : start === null ? 0 : (performance.now()-start)/1000 % LOOP
-  if (song) { song = null; start = performance.now()-now*1000; label(false); gain.gain.setTargetAtTime(0, ctx.currentTime, .08); const n = node; setTimeout(() => n.stop(), 500); return }
-  try {
-    if (!ctx) { try { ctx = new AudioContext({sampleRate: 32000}) } catch { ctx = new AudioContext() } }
-    ctx.resume(); $('snd').textContent = 'Loading'
-    buffer ||= await fetch('title.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
-    const t = start === null ? 0 : (performance.now()-start)/1000 % LOOP
-    node = ctx.createBufferSource(); gain = ctx.createGain(); node.buffer = buffer; node.loop = true
-    node.loopStart = .5; node.loopEnd = .5+LOOP                 // the file carries a second of overlap at each end
-    node.connect(gain).connect(ctx.destination); gain.gain.value = 0; gain.gain.setTargetAtTime(1, ctx.currentTime, .25)
-    zero = ctx.currentTime - t; node.start(0, t < LOOP-.5 ? t+1 : t+1-LOOP)
-    song = {at: () => Math.max(0, ctx.currentTime-zero-(ctx.outputLatency || 0)) % LOOP}; label(true)
-  } catch (e) { console.warn(e); label(false) }
+  if (window.Opening?.active) { const v = !wanted; try { if (v) wake(); Opening.sound(v); label(v) } catch (e) { console.warn(e) } return }
+  if (song) { hushSong(); label(false); return }
+  try { wake(); $('snd').textContent = 'Loading'; await playSong(); label(true) } catch (e) { console.warn(e); label(false) }
 }
 }</script></body></html>
