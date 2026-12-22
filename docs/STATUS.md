@@ -3,19 +3,20 @@
 **Done, waiting on KC's final look:** title screen. 12 versions of 3 scenes (corridor, stairwell, maze), 2:24 loop matched
 to KC's intro music, now played on SHRUB through his Daisy pedals (`tools/audio/shrub`). Live page: https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz (private to KC).
 
-**Built, waiting on KC's look and listen:** the opening after New Game, from the ROM (`tools/opening/README.md`). Music for its three screens uses the title's
+**Built, waiting on KC's look and listen:** the first room (call box, keypad, mirror, pill cup, patient chart, door) and the keypad music. The opening after New Game, from the ROM (`tools/opening/README.md`). Music for its three screens uses the title's
 SHRUB sounds and pedals; the plucked sound in the first room is new and KC has not heard it.
 
 **Usable:** Mara, Daniel and Morgan sprites, facing down-left, 3 frames each (`assets/art/characters`, made by `tools/make_sprites.py`).
 Isometric walk test in `tools/walk_test`.
 
 **Placeholders and things Claude added that KC has not approved:**
-- Continue only shows a message. The first room can be walked but nothing in it responds yet.
+- Continue only shows a message. Past the first door there is only a "not built yet" card.
+- The pill cup, wall mirror and open door in the room picture were drawn by Claude to match the art.
 - Lit door windows with shadows passing behind them.
 
 **Back views:** painted by Claude from the front sprites at KC's request (`tools/make_backs.py`). `tools/make_turns.py` builds the sheets the game uses: four true directions, never mirrored, because the
 characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the right and holds the book in the left; Daniel's plumb bob is on his left wrist.
 
-**Next, KC to decide:** whether the first room's call box, keypad, mirror and pill cup come over from the ROM next.
+**Next, KC to decide:** what a fight feels like, and whether South Observation (the ROM's next room) comes over next.
 
 **How KC wants to work:** the biggest risk is generic filler. KC supplies the specific details; ask for them rather than inventing.

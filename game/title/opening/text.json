@@ -88,5 +88,48 @@
    "burden": 5,
    "doubt": 8
   }
- ]
+ ],
+ "call": {
+  "title": "CALL BOX — PROTECTED DIFFERENCE",
+  "pages": [
+   "“Thank you for reaching out. Your willingness to request assistance has been entered as evidence that assistance is appropriate.”",
+   "“You are currently within Protected Difference, where distance from others allows us to honor the particular conditions of your presence.”",
+   "“We recognize that this room may feel restrictive. That feeling belongs to you. The room will remain as provided.”",
+   "“The blanket supports rest without prescribing the shape in which rest must occur.”",
+   "“Your observer has completed the necessary documentation. You may experience their guidance as your own intention. Immediate differentiation is not required.”",
+   "“We understand that you may wish to leave. You do not need to justify that wish.”",
+   "“To support it, we have made a smaller wish available: approach the keypad beside your door.”",
+   "“The keypad will now accept your participation. Please follow its instructions, even where these differ from what you remember being asked.”",
+   "“Completion permits movement into the next available space. We encourage you to experience this as progress.”",
+   "“If you find yourself here again, you will not have failed.”",
+   "“We will simply understand you better.”",
+   "“Take your time. Readiness will be inferred from proceeding.”"
+  ]
+ },
+ "puzzle": {
+  "id": "first_door",
+  "title": "MISSING ENTRY",
+  "sequence": "2, 5, 9, 14, ?",
+  "answer": "20",
+  "introduction": "An absence has been identified. Your participation will make it ordinary.",
+  "rejection": "Your contribution has been retained. Reconciliation remains incomplete.",
+  "success": "The record is complete. You may proceed within the limits of your release."
+ },
+ "pill": {
+  "id": "unlabeled_pill_cup",
+  "numeric_id": 1,
+  "name": "Unlabeled Pill Cup",
+  "description": "A single dose has been prepared for your participation. The intended outcome is not printed.",
+  "category": "Medication",
+  "maximum_stack": 1,
+  "consumable": true,
+  "use_effect": {
+   "type": "vitality_maximum_percent_loss",
+   "percent": 25,
+   "minimum_loss": 1
+  },
+  "sell_value": 0,
+  "contents": "Not recorded.",
+  "directions": "Take the contents."
+ }
 }

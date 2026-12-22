@@ -1,4 +1,4 @@
-// The opening, rebuilt from the SNES ROM (Build 19): heart line, authorization form, signature, patient choice, first room.
+// The opening, rebuilt from the SNES ROM (Build 19): heart line, authorization form, signature, patient choice. The first room is room.js.
 // Words come from text.json and art from the archive, both made by tools/opening/make_art.py.
 window.Opening = (() => {
 // ---- values to tweak ----
@@ -6,9 +6,8 @@ const SWEEP = 2.13, SWEEPS = 2          // seconds for the pulse to cross, and h
 const READ = .94                        // lines per second the contract and the biographies scroll (ROM speed)
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
-const SPEED = 62, STRIDE = 11           // walking, from the walk test
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3}   // seconds in each piece of music
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
 const base = new URL('.', document.currentScript.src), file = n => new URL(n, base).href
@@ -127,52 +126,18 @@ async function pick(sig) {
   })
 }
 
-// First room: walking comes from tools/walk_test (KC tried it 2026-12-21)
-const FOOT = [[78,111],[80,111],[92,111]], WALK = [1, 0, 2, 0], ROOM = [512, 453]
-const FLOOR = [[256,204],[474,302],[256,414],[38,291]], BLOCK = [{x:229,y:215,rx:46,ry:23},{x:290,y:217,rx:28,ry:14}]
-const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
-const free = (x, y) => inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
-async function room(sig) {
-  music('room')
-  const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Locked hospital room. Use the arrow keys to walk.'}), pulse = el('canvas', {width: 264, height: 52}), st = text.stats[chosen], back = el('button', {className: 'back', textContent: 'Return to title'})
-  const foot = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
-  const bar = el('div', {className: 'bar'}); bar.style.backgroundSize = st.current_vitality/st.maximum_vitality*100+'% 100%'
-  const s = await show('room', sig, cv, el('div', {className: 'vit', role: 'img', 'aria-label': `Vitality ${st.current_vitality} of ${st.maximum_vitality}`}, pulse, bar, `${st.current_vitality}/${st.maximum_vitality}`), foot, back), g = cv.getContext('2d'), p = pulse.getContext('2d')
-  const me = {x: 256, y: 320, right: false, back: false}, keys = new Set(); let target, dist = 0, stride = 0, z = 1, size = ''
-  const aim = e => { const b = cv.getBoundingClientRect(); target = [(e.clientX-b.left)*ROOM[0]/b.width, (e.clientY-b.top)*ROOM[1]/b.height] }
-  s.onpointerdown = e => { if (e.target === back) return; s.setPointerCapture(e.pointerId); aim(e) }; s.onpointermove = e => { if (target) aim(e) }; s.onpointerup = s.onpointercancel = () => target = null
-  addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault() } }, {signal: sig}); addEventListener('keyup', e => keys.delete(e.key), {signal: sig}); addEventListener('blur', () => keys.clear(), {signal: sig})
-  window.__room = me
-  await new Promise((ok, no) => {
-    back.onclick = () => { sfx('button_press'); ok() }
-    run((t, dt) => {
-      const d = Math.min(3, devicePixelRatio || 1), k = Math.min(innerWidth/ROOM[0], (innerHeight-(innerHeight < 520 ? 34 : 110))/ROOM[1], 2.4), key = [innerWidth, innerHeight, d].join()
-      if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
-      let dx = keys.has('ArrowRight')-keys.has('ArrowLeft'), dy = keys.has('ArrowDown')-keys.has('ArrowUp'), moving = false
-      if (!dx && !dy && target) { dx = target[0]-me.x; dy = (target[1]-me.y)*2; if (Math.hypot(dx, dy) < 4) dx = dy = 0 }
-      const n = Math.hypot(dx, dy)
-      if (n) { if (Math.abs(dx)/n > .15) me.right = dx > 0; if (Math.abs(dy)/n > .15) me.back = dy < 0
-        const a = Math.atan2(dy, dx), v = SPEED*dt; for (const o of [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; moving = true; break } } }
-      if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); foot.style.visibility = 'hidden' }
-      g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, ...ROOM); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(art.room, 0, 0, ...ROOM)
-      const wide = chosen === 2; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, wide ? 42 : 30, wide ? 17 : 12, 0, 0, 7); g.fill()
-      g.imageSmoothingEnabled = false                                        // sheet rows: down-left, down-right, up-left, up-right
-      g.drawImage(art['turn'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
-      if (!calm.matches) { const f = Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9); g.fillStyle = `rgba(0,0,0,${f})`; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, ...ROOM); g.globalCompositeOperation = 'source-over' }   // tired fluorescent tube
-      p.clearRect(0, 0, 264, 52); p.strokeStyle = '#33d766'; p.lineWidth = 3; beat(p, 264, (t/1.07%1)*300-18, 26, 1.7)
-    }, sig).catch(no)
-  })
-}
-
 async function start(h) {
   host = h; on = h.on; quit = new AbortController(); const sig = quit.signal
   root = el('div', {id: 'op'}); document.body.append(root); api.active = true
   try {
     loadBits().catch(console.warn)
-    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png'}
+    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png',
+      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp',
+      ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(j => text = j), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
-    await form(sig); await sign(sig); await pick(sig); await room(sig)
+    await form(sig); await sign(sig); await pick(sig)
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat})(sig, chosen)
   } catch (e) { if (!sig.aborted) { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }

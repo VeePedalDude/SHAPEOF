@@ -5,11 +5,12 @@ from concurrent.futures import ThreadPoolExecutor as T
 from scipy.signal import resample_poly, butter, sosfiltfilt
 from scipy.io import wavfile
 R=48000; BIN='/home/claude/audio/bin/'; CTL='/home/claude/shapeof/tools/audio/'; W='/home/claude/audio/opening/'; OUT='/home/claude/shapeof/game/title/opening/'
-LAP={'authorization':96.,'selection':48.,'room':76.8}
+LAP={'authorization':96.,'selection':48.,'room':76.8,'keypad':160/3}
 # part: (pedal, settings, dry level, wet level, low cut on the wet)
 PARTS={'authorization':{'strings':('Tesseract','tesseract',-31,-25.5,120),'counterpoint':('GhostDoppler','doppler',-29,-28,150),'musicbox':('PS1VoidReverb','ps1',-41,-38,200),'low':('Menger','menger',-28,-30,45)}}
 PARTS['selection']=PARTS['authorization']
 PARTS['room']={'pizz':('PS1VoidReverb','ps1',-28,-32,160),'counterpoint':('GhostDoppler','doppler',-27.5,-28.5,150),'glass':('Tesseract','tesseract',-35,-32,200),'low':('Menger','menger',-28,-31,45)}
+PARTS['keypad']={'pizz':('PS1VoidReverb','ps1',-27,-33,160),'musicbox':('GhostDoppler','doppler',-31,-32,200),'glass':('Tesseract','tesseract',-33,-31,200),'low':('Menger','menger',-27,-30,45)}
 f=Fraction(160/147/1.0003998).limit_denominator(3000)
 def laps(s,p):
     N=round(LAP[s]*R); raw=np.fromfile(f'/tmp/op_{s}_{p}.raw','<i2').reshape(-1,2).astype(np.float32)/32768; raw=raw[len(raw)-int((LAP[s]+7)*44100)-2205:]
