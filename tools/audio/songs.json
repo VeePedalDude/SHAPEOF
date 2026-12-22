@@ -2,6 +2,7 @@
  "_help": "Each song: a MIDI file, how long one lap is, which sound plays each MIDI channel (drums = channel 9 is the heartbeat), how loud each dry part is, and which parts go through which pedal. Levels are in dB; more negative is quieter. 'then' sends a pedal's output into the next pedal. 'melody' = the main tune, coloured by the grain octaves. Finish settings are explained in finish.py. 'room' = how loud the shared room is under the mix (default -15 dB), 'human' = how loose the playing is (0 = machine, 1 = normal).",
 
  "title": {
+  "finish": {"duck": 0.15},
   "heartbeat": {"longer": 1.7, "tick": 0.5, "pitch": 1.12, "warm": 1.2},
   "midi": "The_Shape_Intro_Music_Box_Heartbeat.mid",
   "lap": 144,
@@ -9,7 +10,7 @@
   "limit": 0.92,
   "kbps": 128,
   "sounds": {"0": "strings", "1": "glass", "2": "counterpoint", "3": "low", "4": "musicbox", "5": "ekg", "9": "heartbeat"},
-  "dry": {"heartbeat": -22.4, "low": -28, "strings": -31, "glass": -28, "counterpoint": -32, "musicbox": -31, "ekg": -44},
+  "dry": {"heartbeat": -30.4, "low": -25.5, "strings": -31, "glass": -28, "counterpoint": -32, "musicbox": -31, "ekg": -44},
   "pedals": [
    {"pedal": "Menger", "knobs": "menger", "from": ["low"], "level": -30, "lowcut": 45},
    {"pedal": "Tesseract", "knobs": "tesseract", "from": ["strings"], "level": -25.5, "lowcut": 120},
