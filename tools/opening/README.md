@@ -12,4 +12,6 @@ Made by scripts, run from the repo root:
 First room rules, from the ROM: the call box must be heard before the keypad works. Opening the keypad costs 1 Vitality. The answer is 20.
 Standing still for a full minute costs 1. The pill costs 25% of maximum Vitality. At zero: "Participation interrupted" and back to the title.
 
-Not carried over yet: everything past the door, the ward survey map, saving, and the chart's Equipment, Abilities, Save and Settings pages.
+Past the door, and the map: `ward.js` holds the plan, draws the ward survey, and draws grey stand-in rooms. `make_map.py` cuts the map's pieces from KC's drawing.
+
+Not carried over yet: the real rooms past the door, containment, people, encounters, saving, and the chart's Equipment, Abilities, Save and Settings pages.

@@ -132,9 +132,9 @@ async function start(h) {
   try {
     loadBits().catch(console.warn)
     const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png',
-      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp',
+      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png',
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
-    const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(j => text = j), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
+    const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig)
     await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat})(sig, chosen)

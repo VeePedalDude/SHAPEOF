@@ -10,14 +10,20 @@ sounds and pedals; the plucked sound in the first room is new and KC has not hea
 Isometric walk test in `tools/walk_test`.
 
 **Placeholders and things Claude added that KC has not approved:**
-- Continue only shows a message. Past the first door there is only a "not built yet" card.
+- Continue only shows a message.
+- **Every room past the first is a grey stand-in** (marked PLACEHOLDER ROOM on screen), drawn by `ward.js` from the ROM's plan so the map and doors can be used. Real rooms replace them one at a time, with KC.
+- Which furniture the map shows in which room, tapping a map room for its name, and the drawer's stand-in picture.
 - The pill cup, wall mirror and open door in the room picture were drawn by Claude to match the art.
 - Lit door windows with shadows passing behind them.
 
 **Back views:** painted by Claude from the front sprites at KC's request (`tools/make_backs.py`). `tools/make_turns.py` builds the sheets the game uses: four true directions, never mirrored, because the
 characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the right and holds the book in the left; Daniel's plumb bob is on his left wrist.
 
-**Next, KC to decide:** what a fight feels like, and whether South Observation (the ROM's next room) comes over next.
+**The map (ward survey), built 2026-12-22:** button at top right, or M. Rules from the ROM: one lone room and "There is nothing beyond the room" until you leave it; then rooms fill in as you walk, locked doors show red, and the drawer in Supply Record holds a directory that
+reveals the plan but not the rooms or locks. Look from KC's ward survey drawing (`tools/opening/make_map.py`). The plan (16 rooms, 21 doors) is at the top of `game/title/opening/ward.js`; change it there and map, doors and stand-ins follow.
+Not carried over from the ROM: containment sealing and resetting doors, light switches, people, encounters, saving. The office's far doors stay shut until the Ward Adjudicant exists, so the staircase can't be reached.
+
+**Next:** the rest of the level, one room at a time. KC wants to be walked through it step by step; he called the first attempt "potato quality". Start with South Observation. Still open: what a fight feels like.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.

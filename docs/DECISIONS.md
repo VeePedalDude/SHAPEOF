@@ -20,6 +20,8 @@
 | 2026-12-22 | The mix has to work in a car as well as on a phone: more bass, more warmth, more glue |
 | 2026-12-22 | The music rig is one standalone tool, usable for any song |
 | 2026-12-22 | The game plays the new mixes, made on our own synth; the SHRUB recordings are retired |
+| 2026-12-22 | The map comes before any new rooms |
+| 2026-12-22 | KC wants step-by-step guidance through the rest of the level; the first attempt's quality wasn't good enough |
 
 ## Open
 - What kind of game is it?
