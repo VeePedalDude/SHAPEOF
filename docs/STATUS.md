@@ -23,7 +23,7 @@ characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the 
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.
 
 **Our own synth** (`tools/synth`, KC's idea 2026-12-22, to stop depending on SHRUB): built, and all five songs remade with it by one command (`tools/audio/README.md`).
-KC asked for grain octaves on the main melodies (NES Grain Shimmer into Ghost Doppler) and a finishing stage for phones (`tools/audio/finish.py`); both built 2026-12-22.
+KC asked for grain octaves on the main melodies (NES Grain Shimmer into Ghost Doppler) and a finishing stage for phones (`tools/audio/finish.py`); both built 2026-12-22. KC played it in his car: not enough bass, too precise, needs glue. Remixed the same day with real low end, a longer heartbeat, looser playing, tape warmth, a whole-mix compressor and one shared room (Grandfather). Waiting for KC to approve it by ear; the game still plays the older music.
 The game still plays the SHRUB versions until KC says to switch.
 
 **How KC wants to work:** the biggest risk is generic filler. KC supplies the specific details; ask for them rather than inventing.
