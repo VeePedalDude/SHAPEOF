@@ -18,6 +18,7 @@
 | 2026-12-22 | We make our own synth so the music tools never depend on someone else's firmware |
 | 2026-12-22 | Main melodies get coloured by grain octaves; the music gets a finishing stage made for phones and headphones |
 | 2026-12-22 | The mix has to work in a car as well as on a phone: more bass, more warmth, more glue |
+| 2026-12-22 | The music rig is one standalone tool, usable for any song |
 
 ## Open
 - What kind of game is it?

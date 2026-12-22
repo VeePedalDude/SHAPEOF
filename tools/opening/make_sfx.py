@@ -2,7 +2,7 @@
 """The ROM's own sound effects (same formulas as its audio.py, at a higher rate) plus the heartbeat. Writes sfx.wav and sfx.json."""
 import json, sys; import numpy as np
 from scipy.io import wavfile
-sys.path.insert(0,'tools/audio/shrub'); from heart import thump,LUB,DUB
+sys.path.insert(0,'tools/music'); from heart import thump,LUB,DUB
 R=24000; O='game/title/opening/'; N=['cursor_click','button_press','rejection','mara_shuffle','daniel_step','morgan_plate','paper_turn','pen_scratch','success','mechanical_unlock']; out=[]; cue={}
 for i,(n,d) in enumerate(zip(N,(.055,.095,.13,.105,.12,.19,.21,.12,.19,.30)),1):
     t=np.arange(int(R*d))/R; r=np.random.default_rng(170+i); z=np.interp(t*8000,np.arange(int(8000*d)+1),r.normal(0,1,int(8000*d)+1)); env=np.sin(np.pi*np.minimum(t/d,1))**.7; low=np.convolve(z,np.ones(39)/39,'same'); s=lambda f:np.sin(2*np.pi*f*t)

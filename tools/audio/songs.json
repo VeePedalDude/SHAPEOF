@@ -4,8 +4,8 @@
  "title": {
   "finish": {"duck": 0.15},
   "heartbeat": {"longer": 1.7, "tick": 0.5, "pitch": 1.12, "warm": 1.2},
-  "midi": "The_Shape_Intro_Music_Box_Heartbeat.mid",
-  "lap": 144,
+  "midi": "../../reference/archive_2026-12-21/05_Audio/The_Shape_Intro_Music_Box_Heartbeat.mid",
+  "overlap": 1, "lap": 144,
   "level": -15.8,
   "limit": 0.92,
   "kbps": 128,
@@ -22,9 +22,9 @@
 
  "authorization": {
   "finish": {"width": 0.3},
-  "midi": "01_Observer_Authorization.mid",
-  "lap": 96,
-  "level": -20,
+  "midi": "../../reference/archive_2026-12-21/05_Audio/01_Observer_Authorization.mid",
+  "overlap": 1, "lap": 96,
+  "level": -20, "kbps": 112,
   "sounds": {"0": "strings", "1": "counterpoint", "2": "musicbox", "3": "low"},
   "dry": {"strings": -31, "counterpoint": -29, "musicbox": -41, "low": -28},
   "pedals": [
@@ -36,13 +36,13 @@
 
  "selection": {
   "like": "authorization",
-  "midi": "02_Patient_Selection.mid",
-  "lap": 48},
+  "midi": "../../reference/archive_2026-12-21/05_Audio/02_Patient_Selection.mid",
+  "overlap": 1, "lap": 48},
 
  "room": {
-  "midi": "03_Protected_Difference_Overworld.mid",
-  "lap": 76.8,
-  "level": -20,
+  "midi": "../../reference/archive_2026-12-21/05_Audio/03_Protected_Difference_Overworld.mid",
+  "overlap": 1, "lap": 76.8,
+  "level": -20, "kbps": 112,
   "sounds": {"0": "pizz", "1": "counterpoint", "2": "glass", "3": "low"},
   "dry": {"pizz": -28, "counterpoint": -27.5, "glass": -35, "low": -28},
   "pedals": [
@@ -53,9 +53,9 @@
    {"pedal": "NESGrainShimmer", "knobs": "grain", "from": ["counterpoint"], "then": [["GhostDoppler", "doppler"]], "level": -29, "lowcut": 170, "note": "melody"}]},
 
  "keypad": {
-  "midi": "Keypad_Frenetic_Inversion.mid",
-  "lap": 53.333333,
-  "level": -20,
+  "midi": "../../reference/archive_2026-12-21/05_Audio/Keypad_Frenetic_Inversion.mid",
+  "overlap": 1, "lap": 53.333333,
+  "level": -20, "kbps": 112,
   "sounds": {"0": "pizz", "1": "musicbox", "2": "glass", "3": "low"},
   "dry": {"pizz": -27, "musicbox": -31, "glass": -33, "low": -27},
   "pedals": [
