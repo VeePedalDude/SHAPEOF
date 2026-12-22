@@ -29,13 +29,20 @@ nav button:not([aria-current=true]){color:#a79c88}
 <script>{
 // ---- values to tweak ----
 const LOOP = 144           // seconds in one full loop: exactly the length of the intro music (192 heartbeats)
-const SHOT = 12            // seconds per camera shot; LOOP must divide evenly by SHOT x number of shots
+const SHOT = 12            // seconds per camera shot; SHOT x the number of scenes in ORDER should equal LOOP
 const DETAIL = 900000      // most pixels drawn per frame: lower = softer and faster (it drops by itself on slow machines)
 const RELIEF = 1           // how deep the surface texture looks, 0 = flat
 const PULSE = 1            // how far the walls swell on each heartbeat, 0 = still
 const BLEED = 1            // how much the walls bleed, 0 = none
 const COLOURS = 90         // shades per channel: 20 is retro, 90 is smooth
-const ORDER = ['roll', 'shaft', 'maze', 'climb']
+const MELT = 1.5           // seconds one scene takes to bleed into the next
+// The running order. Each scene comes back three times, changed:
+//   rev = camera runs backwards, mirror = left/right swapped, invert = upside down,
+//   out = power cut, only the red lamps left, xray = seen as an X-ray film, up = look up the stairwell instead of down
+const ORDER = [
+  {s: 'roll'}, {s: 'shaft'}, {s: 'maze'}, {s: 'climb'},
+  {s: 'roll', rev: 1, invert: 1}, {s: 'shaft', up: 1, mirror: 1}, {s: 'maze', out: 1, mirror: 1}, {s: 'climb', rev: 1, invert: 1},
+  {s: 'roll', xray: 1, mirror: 1}, {s: 'maze', rev: 1, invert: 1}, {s: 'shaft', rev: 1, out: 1}, {s: 'climb', xray: 1, mirror: 1}]
 // -------------------------
 const ART = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = matchMedia('(prefers-reduced-motion:reduce)').matches
 $('logo').src = ART.logo
@@ -46,7 +53,7 @@ for (const n of ['wallA','wallB','doorB','doorR','floor','concrete','wreck','met
 }
 const blank = new T.DataTexture(new Uint8Array([128,128,170,255]), 1, 1); blank.needsUpdate = true
 const white = new T.DataTexture(new Uint8Array([255,255,255,255]), 1, 1); white.needsUpdate = true
-const time = {value: 0}, clk = {value: 0}, age = {value: 0}, gore = {value: 0}, seeded = i => { const x = Math.sin(i*127.1+11.7)*43758.5; return x - Math.floor(x) }
+const time = {value: 0}, clk = {value: 0}, age = {value: 0}, gore = {value: 0}, mains = {value: 1}, seeded = i => { const x = Math.sin(i*127.1+11.7)*43758.5; return x - Math.floor(x) }
 
 // Surfaces are lit from lamps fixed inside each repeated room, so a room keeps its light however it is turned.
 const NOISE = `float h(float n){return fract(sin(n)*43758.5);} float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -65,7 +72,7 @@ void main(){ vP=position; vO=instanceMatrix[3].xyz; vU=uv; float t=floor(time*7.
   vN=normalize(N-(X*(lump(q+w+X*e)*swell-a)+Y*(lump(q+w+Y*e)*swell-a))/e*1.4); vec3 at=position+N*(a+lift);
   vV=(viewMatrix[2][3]==0.&&projectionMatrix[3][3]==1.?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):cameraPosition-instanceMatrix[3].xyz-mat3(instanceMatrix)*at)*mat3(instanceMatrix);
   p=viewMatrix*modelMatrix*instanceMatrix*vec4(at,1.); vZ=-p.z; gl_Position=projectionMatrix*p; }`
-const FRAG = `precision highp float;` + NOISE + `uniform float age,gore,bleed,time; uniform int kind; uniform sampler2D map,rel; uniform vec3 lp[4],lc[4],box,glow,occA[2],occB[2]; uniform float fog,amb,fall,gloss,deep,shade; varying vec3 vP,vN,vV,vO; varying vec2 vU; varying float vZ,vOn,vB;
+const FRAG = `precision highp float;` + NOISE + `uniform float age,gore,bleed,time,mains; uniform int kind; uniform sampler2D map,rel; uniform vec3 lp[4],lc[4],box,glow,occA[2],occB[2]; uniform float fog,amb,fall,gloss,deep,shade; varying vec3 vP,vN,vV,vO; varying vec2 vU; varying float vZ,vOn,vB;
 float runs(float s, float y, float w, float k, float dens){       // blood that finds its own way down; every line starts, wanders and stops differently
   float c=floor(s/w), o=0.; for(int i=-1;i<2;i++){ float id=(c+float(i))*12.9+k, a=h(id), b=h(id+1.7), d=h(id+4.1), e=h(id+8.3); if(a>dens) continue;
     float g=max(0.,age-d*9.), step1=floor(g/.75)*.75+.75*smoothstep(0.,.55,fract(g/.75)), L=step1*(.05+.26*e*e), yy=mix(-.35,1.05,b)-y;
@@ -77,8 +84,8 @@ float cut(vec3 p, vec3 l){                                   // does furniture s
   float s=1.; for(int i=0;i<2;i++){ vec3 d=l-p, a=(occA[i]-p)/d, b=(occB[i]-p)/d, lo=min(a,b), hi=max(a,b);
     float t0=max(max(lo.x,lo.y),lo.z), t1=min(min(hi.x,hi.y),hi.z); if(t1>max(t0,.012)&&t0<.98&&t1>.0) s=0.; } return s; }
 void main(){
-  vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(vV), c; float on=vOn;
-  if(glow.r>0.) c=glow*(glow.g<.3?1.:on);
+  vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(vV), c; float on=vOn*mains, em=1.+(1.-mains)*2.6;
+  if(glow.r>0.) c=glow*(glow.g<.3?1.+(1.-mains)*.6:max(on,.02));
   else {
     on*=1.-.42*min(vB,1.);
     vec3 px=dFdx(vP), py=dFdy(vP); vec2 ux=dFdx(vU), uy=dFdy(vU); float det=ux.x*uy.y-ux.y*uy.x;
@@ -96,10 +103,10 @@ void main(){
       wet=max(wet,smoothstep(0.,.09,f+(.66-hgt)*.75-(1.02-.36*gore*bleed-.05*vB))*.93); }
     if(kind==3&&box.x>0.){ vec3 e=box-at*99.-abs(vP); vec3 g=box-abs(vP)+at*99.; float m=min(g.x,min(g.y,g.z)); vec3 q=vP+vO*1.7;
       wet=smoothstep(0.,.05,(.05+.5*gore*bleed)*smoothstep(.25,.85,n3(q*1.7)*.7+n3(q*5.)*.3)-m+(.66-hgt)*.2); }
-    if(wet>0.){ vec3 a=cross(py,N), b=cross(N,px); float d=dot(px,a); n=normalize(mix(n,N,wet*.75)-(a*dFdx(wet)+b*dFdy(wet))/(abs(d)+1e-7)*sign(d)*.006); } vec3 L=vec3(amb)*(.75+.25*dot(n,N)), S=vec3(0.);
+    if(wet>0.){ vec3 a=cross(py,N), b=cross(N,px); float d=dot(px,a); n=normalize(mix(n,N,wet*.75)-(a*dFdx(wet)+b*dFdy(wet))/(abs(d)+1e-7)*sign(d)*.006); } vec3 L=mix(vec3(amb*3.2,amb*.35,amb*.25),vec3(amb),mains)*(.75+.25*dot(n,N)), S=vec3(0.);
     for(int i=0;i<4;i++){ vec3 d=lp[i]-vP; float r=length(d); vec3 l=d/r;
       float sh=1.; if(shade>0.&&i<2){ sh=0.; for(int j=0;j<5;j++) sh+=cut(vP+N*.01,lp[i]+vec3(float(j-2)*.05,0.,float(j-2)*.13)); sh*=.2; }
-      float k=max(dot(n,l),0.)*.88*sh+.1; vec3 q=lc[i]*(lc[i].g<lc[i].r*.4?1.:on)/(1.+fall*r*r); L+=q*k;
+      float k=max(dot(n,l),0.)*.88*sh+.1; vec3 q=lc[i]*(lc[i].g<lc[i].r*.4?em:on)/(1.+fall*r*r); L+=q*k;
       S+=q*sh*pow(max(dot(n,normalize(l+V)),0.),38.)*step(0.,dot(N,l)); }
     if(box.x>0.){ vec3 e=box-abs(vP); vec3 w=step(vec3(.6),abs(N)); e+=w*9.; float m=min(e.x,min(e.y,e.z)); float ao=mix(.3,1.,smoothstep(0.,.5,m)); L*=ao; S*=ao; }
     vec4 tm=texture2D(map,uv); if(tm.a<.5) discard; vec3 t=mix(pow(tm.rgb,vec3(2.1)),vec3(.21,.006,.005),wet*.95); L+=vec3(.75,.035,.02)*vB*(.12+.3*wet)*(kind>0?1.:.4); L*=mix(1.,smoothstep(.2,.68,hgt)*.6+.45,deep);
@@ -141,7 +148,7 @@ class Shape {
         map: {value: tex[name] || white}, rel: {value: rel[name] || blank}, gloss: {value: {floor: .8, wallA: .4, wallB: .4, doorR: .55, doorB: .4, metal: 1.1, pipe: 1.3, mesh: .8, concrete: .3, wreck: .22, leather: 1.5}[name] ?? .06}, deep: {value: RELIEF*(name === 'mesh' ? .2 : name === 'wreck' ? 1.35 : 1)}, shade: {value: o.occ ? 1 : 0},
         occA: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...v.slice(0,3)))}, occB: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...(v.length > 3 ? v.slice(3) : v)))}, lp: {value: o.lp.map(v => new T.Vector3(...v))}, lc: {value: o.lc.map(v => new T.Vector3(...v))},
         box: {value: new T.Vector3(...(o.box || [0,0,0]))}, glow: {value: new T.Vector3(...(glow || [0,0,0]))},
-        time, clk, age, gore, pulse: {value: PULSE}, lift: {value: /door/.test(name) ? o.lift || 0 : 0}, bleed: {value: BLEED}, kind: {value: /wall|wreck/.test(name) ? 1 : /door/.test(name) ? 2 : name === 'floor' ? 3 : 0}, fog: {value: o.fog}, amb: {value: o.amb}, fall: {value: o.fall}}})
+        time, clk, age, gore, mains, pulse: {value: PULSE}, lift: {value: /door/.test(name) ? o.lift || 0 : 0}, bleed: {value: BLEED}, kind: {value: /wall|wreck/.test(name) ? 1 : /door/.test(name) ? 2 : name === 'floor' ? 3 : 0}, fog: {value: o.fog}, amb: {value: o.amb}, fall: {value: o.fall}}})
       const mesh = new T.InstancedMesh(b, mat, places.length); mesh.frustumCulled = false
       places.forEach((m, i) => mesh.setMatrixAt(i, m)); scene.add(mesh)
     }
@@ -212,9 +219,9 @@ shots.shaft = (() => {
   g.box('lamp', -.45,.55,-h,.45,.63,-h+.06); g.box('lamp', -.45,-.75,h-.06,.45,-.67,h); g.box('red', h-.06,.1,-.06,h,.2,.06)
   const at = [...Array(18)].map((_, k) => M(0,-H*k,0, k%2 ? P : 0, 0, 0))
   g.build(s, at, {box:[h,99,h], lp:[[0,.6,-1.1],[0,-.7,1.1],[1.1,.15,0],[0,0,0]], lc:[WARM,WARM,RED,OFF], fog:.1, amb:.03, fall:1.5, dead:.25, lit:2, lift:.03})
-  return {s, c, at(t) {
-    fov(c, 78, 88); c.position.set(.12*Math.sin(t*.4), .9-t*.95, .12*Math.cos(t*.4)); c.rotation.set(0,0,0)
-    c.rotateX(-P/2); c.rotateZ(.5+t*.13); c.rotateX(.2*Math.sin(.6+t*.23)); c.rotateY(.16*Math.cos(t*.2))
+  return {s, c, at(t, o) {
+    fov(c, 78, 88); c.position.set(.12*Math.sin(t*.4), (o.up ? -31 : .9)-t*.95, .12*Math.cos(t*.4)); c.rotation.set(0,0,0)
+    c.rotateX(o.up ? P/2 : -P/2); c.rotateZ(.5+t*.13); c.rotateX(.2*Math.sin(.6+t*.23)); c.rotateY(.16*Math.cos(t*.2))
   }}
 })()
 // 3. Stairs and doors packed in every direction, with three different ideas of down
@@ -257,23 +264,25 @@ shots.climb = (() => {
     const d = new T.Vector3(Math.cos(el)/Math.SQRT2, Math.sin(el), Math.cos(el)/Math.SQRT2), mid = new T.Vector3(3, t*.16-.4, 3)
     c.position.copy(mid).addScaledVector(d, 25); c.lookAt(mid)
     for (const {f, lv, o} of walkers) {
-      const p = (o + t*.75) % N, i = Math.floor(p), [x, z, dx, dz] = cells[i], u = p-i, back = dx+dz < 0
+      const p = (((o + t*.75) % N) + N) % N, i = Math.floor(p), [x, z, dx, dz] = cells[i], u = p-i, back = dx+dz < 0
       f.position.set(x+dx*u, (i + (u > .5 ? 1 : 0))*r + lv*gap, z+dz*u).addScaledVector(d, .62)
       f.quaternion.copy(c.quaternion); f.scale.x = Math.abs(f.scale.x)*((dx > 0 || dz < 0) ? -1 : 1)
-      f.material.uniforms.f.value = [1,0,2,0][Math.floor((o+t*.75)*2)%4]; f.material.uniforms.k.value = back ? .03 : .42
+      f.material.uniforms.f.value = [1,0,2,0][Math.floor(p*2)%4]; f.material.uniforms.k.value = back ? .03 : .42
     }
   }}
 })()
 
 // Film look: low resolution, limited shades, grain, vignette
 const rt = new T.WebGLRenderTarget(4, 4, {minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType)}), post = new T.Scene(), flat = new T.OrthographicCamera(-1,1,1,-1,0,1)
-const film = {map: {value: rt.texture}, dep: {value: rt.depthTexture}, cam: {value: new T.Vector4()}, res: {value: new T.Vector2()}, time, exp: {value: 0}, red: {value: 0}, n: {value: COLOURS}}
+const film = {map: {value: rt.texture}, dep: {value: rt.depthTexture}, cam: {value: new T.Vector4()}, res: {value: new T.Vector2()}, time, exp: {value: 0}, red: {value: 0}, n: {value: COLOURS}, flip: {value: new T.Vector2(1,1)}, xray: {value: 0}, old: {value: null}, melt: {value: 1}, seed: {value: 0}}
+const snap = new T.WebGLRenderTarget(4, 4, {minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false})
 post.add(new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniforms: film, vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;
-  uniform sampler2D map,dep; uniform vec2 res; uniform vec4 cam; uniform float time,exp,red,n; varying vec2 u;
+  uniform sampler2D map,dep,old; uniform vec2 res,flip; uniform float xray,melt,seed; uniform vec4 cam; uniform float time,exp,red,n; varying vec2 u;
   float Z(vec2 q){float d=texture2D(dep,q).r; return cam.w>.5?cam.x+d*(cam.y-cam.x):cam.x*cam.y/(cam.y-d*(cam.y-cam.x));}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);} float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
-  void main(){ vec2 px=floor(u*res), q=(px+.5)/res, v=q-.5; float e=dot(v,v);
+  void main(){ vec2 px=floor(u*res), q=(px+.5)/res, v=q-.5, scr=q; q=(q-.5)*flip+.5; float e=dot(v,v);
     vec2 o=vec2(.6/res.x+e*.004,0.); vec3 c=vec3(texture2D(map,q+o).r,texture2D(map,q).g,texture2D(map,q-o).b);
     
     vec2 p=1./res; float lm=dot(c,vec3(.3,.6,.1)); vec3 a1=texture2D(map,q+vec2(p.x,p.y)*.75).rgb,a2=texture2D(map,q-vec2(p.x,p.y)*.75).rgb,a3=texture2D(map,q+vec2(-p.x,p.y)*.75).rgb,a4=texture2D(map,q+vec2(p.x,-p.y)*.75).rgb;
@@ -284,33 +293,49 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2), new T.ShaderMaterial({uniforms: fi
     vec3 g=vec3(0.); for(int i=0;i<8;i++){float a=float(i)*.785; g+=max(texture2D(map,q+vec2(cos(a),sin(a))*7./res).rgb-.55,0.);} c+=g*.1;
     c*=exp*1.55*(1.-1.35*e); c=c/(1.+c*.55); c=pow(c,vec3(1./2.1));
     float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l)*vec3(1.02,1.,.93),c,.86); c=mix(c,vec3(l*1.5,l*.12,l*.1),red);
+    if(xray>0.){ float k=1.-dot(c,vec3(.34,.5,.16))*1.12; k=smoothstep(.12,1.02,k); k=k*k*.95; c=mix(c,vec3(k)*vec3(.70,.88,1.)+vec3(.012,.022,.035),xray); }
     c+=(h(px+floor(time*12.))-.5)*.03;
-    c=floor(c*n+b4(px))/n; gl_FragColor=vec4(c,1.); }`})))
-let W = 0, H = 0, quality = 1, slow = 0, prev = 0
+    c=floor(c*n+b4(px))/n;
+    if(melt<1.){ vec2 a=scr*vec2(res.x/res.y,1.)*vec2(5.,2.6)+seed*17.; a.y+=vn(a*vec2(2.6,.5))*1.1;      // the last scene drains away in runs, never through black
+      float f=vn(a)*.6+vn(a*2.7)*.27+vn(a*7.)*.13+(scr.y-.5)*.35, k=melt*1.5-.25, m=smoothstep(k+.02,k-.02,f), rim=smoothstep(.11,0.,abs(f-k));
+      vec3 o=texture2D(old,scr).rgb; c=mix(o,c,m); c=mix(c,vec3(.34,.012,.01)*(.45+dot(c,vec3(.6))),rim*.9*smoothstep(0.,.1,melt)*smoothstep(1.,.85,melt)); }
+    gl_FragColor=vec4(c,1.); }`})))
+$('v').addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 400) })   // phones can drop the graphics; start again rather than stay black
+let W = 0, H = 0, quality = 1, slow = 0, prev = 0, held = -1
 function fit() {
   const w = innerWidth, h = innerHeight, d = devicePixelRatio || 1, k = Math.max(1, Math.sqrt(w*h*d*d/(DETAIL*quality)))
-  W = Math.ceil(w*d/k); H = Math.ceil(h*d/k); ren.setSize(W, H, false); rt.setSize(W, H); film.res.value.set(W, H)
+  W = Math.ceil(w*d/k); H = Math.ceil(h*d/k); ren.setSize(W, H, false); rt.setSize(W, H); snap.setSize(W, H); held = -1; film.res.value.set(W, H)
   for (const s of Object.values(shots)) if (s.c.isPerspectiveCamera) s.c.aspect = w/h
 }
 addEventListener('resize', fit); fit()
 
 let start = null, over = 0, song = null
-const CUT = [[.0,0],[.12,0],[.2,.55],[.34,.15],[.55,1]]        // lights stutter on at the start of each shot
-function frame(ms, force) {
-  start ??= ms; const t = (force ?? (song ? song.at() : (ms-start)/1000)) % LOOP;       // everything below depends only on t, so lap two is lap one time.value = still ? 0 : t
-  const i = still ? 2 : Math.floor(t/SHOT) % ORDER.length, u = still ? 4 : t % SHOT
-  let e = 1; if (u < .55) for (const [a, b] of CUT) { if (u >= a) e = b }
-  if (u > SHOT-.35) e = u > SHOT-.2 ? 0 : .35
-  if (over) { const o = (ms-over)/1000; film.red.value = Math.min(1, o*3); e = Math.max(0, 1.2-o*.8) } else film.red.value = 0
-  film.exp.value = still && !over ? 1 : e
-  clk.value = still ? .5 : t
-  // half the loop it bleeds, half the loop it takes the blood back
-  const back = t >= LOOP/2; age.value = 2 + (back ? SHOT-u : u); gore.value = still ? .6 : .56 + .44*Math.sin(P*t/LOOP)**2
-  const s = shots[ORDER[i]]; s.at(u); film.cam.value.set(s.c.near, s.c.far, s.c.isPerspectiveCamera ? .5/Math.tan(s.c.fov*P/360)/s.c.aspect : s.c.zoom/(s.c.right-s.c.left), s.c.isPerspectiveCamera ? 0 : 1); ren.setRenderTarget(rt); ren.render(s.s, s.c); ren.setRenderTarget(null); ren.render(post, flat)
+// Draw one moment of the loop. Everything depends only on t, so lap two is lap one.
+function moment(t, target, melt) {
+  const i = Math.floor(t/SHOT) % ORDER.length, o = ORDER[i], u = t - Math.floor(t/SHOT)*SHOT, back = t >= LOOP/2, s = shots[o.s]
+  time.value = clk.value = still ? .5 : t
+  age.value = 2 + (back ? SHOT-u : u); gore.value = still ? .6 : .56 + .44*Math.sin(P*t/LOOP)**2      // half the loop it bleeds, half it takes the blood back
+  mains.value = o.out ? .03 : 1; film.xray.value = o.xray || 0; film.flip.value.set(o.mirror ? -1 : 1, o.invert ? -1 : 1)
+  s.at(o.rev ? SHOT-u : u, o)
+  film.cam.value.set(s.c.near, s.c.far, s.c.isPerspectiveCamera ? .5/Math.tan(s.c.fov*P/360)/s.c.aspect : s.c.zoom/(s.c.right-s.c.left), s.c.isPerspectiveCamera ? 0 : 1)
+  film.melt.value = melt; film.old.value = melt < 1 ? snap.texture : null; film.seed.value = i+1
+  ren.setRenderTarget(rt); ren.render(s.s, s.c); ren.setRenderTarget(target); ren.render(post, flat)
 }
-const loop = ms => { const d = ms-prev; prev = ms; if (d < 200) slow = slow*.95 + d*.05   // ease the detail down if this machine is struggling
+function frame(ms, force) {
+  start ??= ms; const run = force ?? (song ? song.at() : (ms-start)/1000), t = still ? 28 : run % LOOP
+  const n = Math.floor(t/SHOT), u = t-n*SHOT, first = !still && !song && run < SHOT
+  if (over) { const o = (ms-over)/1000; film.red.value = Math.min(1, o*3); film.exp.value = Math.max(0, 1.2-o*.8) }
+  else { film.red.value = 0; film.exp.value = first ? Math.min(1, u/1.2) : 1 }                       // black only once, when the page opens
+  const melt = first || still ? 1 : Math.min(1, u/MELT)
+  if (melt < 1 && held !== n) { moment((n*SHOT-.02+LOOP) % LOOP, snap, 1); held = n }               // keep the last picture of the scene before
+  if (melt >= 1) held = -1
+  moment(t, null, melt)
+}
+let faults = 0
+const loop = ms => { requestAnimationFrame(loop)          // ask for the next frame first, so one bad frame can never stop the picture
+  const d = ms-prev; prev = ms; if (d < 200) slow = slow*.95 + d*.05   // ease the detail down if this machine is struggling
   if (slow > 27 && quality > .2 && ms-start > 1500) { quality *= .75; slow = 16; fit() }
-  frame(ms); requestAnimationFrame(loop) }
+  try { frame(ms) } catch (e) { if (!faults++) console.error(e) } }
 if (!location.hash.startsWith('#hold')) requestAnimationFrame(loop); else window.__frame = t => frame(0, t)
 
 const opts = [$('new'), $('cont')], mark = b => opts.forEach(o => o.setAttribute('aria-current', o === b))
