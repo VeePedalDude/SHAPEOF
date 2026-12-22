@@ -23,6 +23,8 @@ characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the 
 reveals the plan but not the rooms or locks. Look from KC's ward survey drawing (`tools/opening/make_map.py`). The plan (16 rooms, 21 doors) is at the top of `game/title/opening/ward.js`; change it there and map, doors and stand-ins follow.
 Not carried over from the ROM: containment sealing and resetting doors, light switches, people, encounters, saving. The office's far doors stay shut until the Ward Adjudicant exists, so the staircase can't be reached.
 
+**Layout not decided:** KC asked on 2026-12-22 to move away from walking room to room and wanted a sample of each option. `tools/layout_samples` has three playable ones made from his art: connected ward (his Ward 03 picture), travel by map, and first person with no walking (his lobby and roof). Waiting for his pick before any more rooms.
+
 **Next:** the rest of the level, one room at a time. KC wants to be walked through it step by step; he called the first attempt "potato quality". Start with South Observation. Still open: what a fight feels like.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,

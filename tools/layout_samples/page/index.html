@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Three ways through the ward</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#e0ddc5;--dim:#b9b095;--red:#d0493a;--rule:#9e2f25}*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050505;color:var(--ink);font:20px/1.2 VT323,ui-monospace,monospace;overflow:hidden}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #f3cd92;outline-offset:-3px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--rule)}nav button{min-height:52px;padding:6px 4px;font:400 clamp(11px,3.1vw,16px)/1.15 Silkscreen,monospace;text-transform:uppercase;color:var(--dim);border-left:1px solid #3a1713}nav button:first-child{border-left:0}nav button[aria-pressed=true]{background:#5b1812;color:#fff3d8}
+main{position:relative;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+.view{position:absolute;inset:0;opacity:1;transition:opacity .25s}.view.out{opacity:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;border:2px solid var(--rule);background:#050505e0;padding:4px 14px;font-size:24px;text-transform:uppercase;pointer-events:none}.hud b{font-weight:400;color:var(--red)}
+.tip{position:absolute;left:50%;transform:translateX(-50%);top:10px;margin:0;width:max-content;max-width:94%;text-align:center;color:#fff3d8;background:#050505d9;pointer-events:none;padding:4px 14px}
+.map{display:grid;place-items:center;background:#0b0a09}.map div{position:relative;aspect-ratio:1330/900;width:min(100%,calc((100dvh - 150px)*1.478))}.map img{width:100%;display:block}
+.map button{position:absolute;border:3px solid var(--red);background:#d0493a26;min-width:44px;min-height:44px;animation:p 1.6s infinite}.map button span{position:absolute;left:50%;top:100%;transform:translate(-50%,3px);white-space:nowrap;background:#050505;border:1px solid var(--rule);padding:1px 8px}@keyframes p{50%{background:#d0493a66}}
+.leave{position:absolute;left:10px;bottom:10px;border:2px solid var(--rule);background:#050505e0;min-height:46px;padding:0 16px}
+.scene{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab}.scene::-webkit-scrollbar{display:none}.scene>div{position:relative;height:100%;margin:auto}.scene img{height:100%;width:100%;display:block;pointer-events:none}
+.spot{position:absolute;min-width:44px;min-height:44px}.spot::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:3px solid #fff3d8;background:var(--red);transform:rotate(45deg);animation:b 1.4s infinite}@keyframes b{50%{opacity:.35}}.spot.go::after{border-radius:0;transform:none;width:20px;height:20px;margin:-10px}
+.say{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:min(94%,560px);min-height:50px;border:2px solid var(--rule);background:#050505ee;padding:12px 16px;text-align:center;font-size:23px;pointer-events:none}
+footer{padding:9px 14px 11px;border-top:2px solid var(--rule);min-height:84px}footer p{margin:0 auto;max-width:900px}footer p+p{color:var(--dim);font-size:18px}
+@media(max-height:480px){footer{min-height:0;padding:4px 14px}footer p+p{display:none}nav button{min-height:40px}.map div{width:min(100%,calc((100dvh - 80px)*1.478))}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav aria-label="Samples"><button>1 Connected ward</button><button>2 Travel by map</button><button>3 No walking</button></nav>
+<main id="stage"></main><footer><p id="what"></p><p id="cost"></p></footer>
+<script>
+// Three layout samples for The Shape It Wants Us In. Test page only, nothing here is in the game.
+const $ = s => document.querySelector(s), stage = $('#stage'), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); if (p.style) e.style.cssText = p.style; e.append(...k); return e }
+const pic = n => { const i = new Image(); i.src = n; return i }, mara = pic('mara.png'); let stop = () => {}
+// Walkable floor, as outlines on each picture. size = how big Mara is drawn. wide = how much of the picture you see at once.
+const PLACES = {
+  ward: {img: 'ward.webp', w: 1341, h: 1066, at: [690,650], size: 1.22, wide: 700, speed: 165, floor: [
+    [[1195,192],[1280,240],[1172,292],[1030,350],[1030,372],[795,488],[790,570],[905,632],[935,600],[1150,704],[1072,742],[945,684],[745,772],[598,846],[598,640],[470,572],[362,506],[470,462],[515,498],[575,530],[628,540],[655,528],[655,468],[880,362],[945,330],[985,312]],
+    [[598,735],[745,772],[392,958],[300,896],[380,858],[462,816],[500,790],[590,806]], [[372,520],[470,462],[438,448],[358,484],[282,514],[222,520],[268,546]]], block: [[852,592,66,34]]},
+  room: {img: 'room.webp', w: 1333, h: 1180, at: [666,833], size: 2.6, wide: 1420, speed: 170, floor: [[[666,560],[1234,786],[666,1078],[99,758]]], block: [[596,560,120,60],[755,565,73,36]]},
+  supply: {img: 'supply.webp', w: 497, h: 430, at: [250,322], size: 1.02, wide: 560, speed: 70, floor: [[[238,236],[300,268],[400,318],[322,360],[258,402],[40,300],[100,276]]], block: [[132,325,70,30],[352,362,42,26]]},
+}
+function walk(host, name) {
+  const P = PLACES[name], im = pic(P.img), cv = el('canvas', {tabIndex: 0, ariaLabel: 'Hold a finger on the floor, or use the arrow keys, to walk'}), g = cv.getContext('2d'), keys = new Set(), me = {x: P.at[0], y: P.at[1], r: 0, b: 0}, cam = {x: me.x, y: me.y}; let to = null, dist = 0, last = 0, on = true, z = 1, ox = 0, oy = 0
+  host.append(cv); cv.focus({preventScroll: true})
+  const inside = (q, x, y) => { let k = false; for (let i = 0, j = q.length-1; i < q.length; j = i++) { const [a, b] = q[i], [c, d] = q[j]; if ((b > y) !== (d > y) && x < (c-a)*(y-b)/(d-b)+a) k = !k } return k }
+  const free = (x, y) => P.floor.some(q => inside(q, x, y)) && P.block.every(([a, b, u, v]) => ((x-a)/u)**2+((y-b)/v)**2 >= 1)
+  const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX-r.left-ox)/z, (e.clientY-r.top-oy)/z] }
+  cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId) } catch {} to = spot(e); cv.held = e }; cv.onpointermove = e => { if (cv.held) { cv.held = e; to = spot(e) } }; cv.onpointerup = cv.onpointercancel = () => { cv.held = null }
+  const kd = e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); to = null; e.preventDefault() } }, ku = e => keys.delete(e.key); addEventListener('keydown', kd); addEventListener('keyup', ku)
+  function frame(t) {
+    if (!on) return; requestAnimationFrame(frame); const dt = Math.min(.05, (t-last)/1000); last = t; const W = cv.clientWidth, H = cv.clientHeight, D = Math.min(3, devicePixelRatio || 1); if (!W || !im.complete) return
+    if (cv.width !== Math.round(W*D) || cv.height !== Math.round(H*D)) { cv.width = Math.round(W*D); cv.height = Math.round(H*D) }
+    if (cv.held) to = spot(cv.held)
+    let dx = keys.has('ArrowRight')-keys.has('ArrowLeft'), dy = keys.has('ArrowDown')-keys.has('ArrowUp'), go = false
+    if (!dx && !dy && to) { dx = to[0]-me.x; dy = (to[1]-me.y)*2; if (Math.hypot(dx, dy) < 6) { dx = dy = 0; if (!cv.held) to = null } }
+    const n = Math.hypot(dx, dy)
+    if (n) { if (Math.abs(dx)/n > .15) me.r = +(dx > 0); if (Math.abs(dy)/n > .15) me.b = +(dy < 0); const a = Math.atan2(dy, dx), v = P.speed*dt
+      for (const o of [0, .5, -.5, 1, -1, 1.35, -1.35]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v/P.size; go = true; break } } if (!go && !cv.held) to = null }
+    z = name === 'ward' ? Math.sqrt(W*H/(P.wide*P.wide)) : Math.min(W/P.w, H/P.h)*.96; const k = 1-Math.exp(-dt*4); cam.x += (me.x-cam.x)*k; cam.y += (me.y-30-cam.y)*k
+    const hold = (c, view, all) => all*z <= view ? (view-all*z)/2 : Math.max(view-all*z, Math.min(0, view/2-c*z)); ox = hold(cam.x, W, P.w); oy = hold(cam.y, H, P.h)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(z*D, 0, 0, z*D, ox*D, oy*D); g.imageSmoothingEnabled = z*D < 2; g.drawImage(im, 0, 0, P.w, P.h)
+    const s = P.size; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, 28*s, 11*s, 0, 0, 7); g.fill(); g.imageSmoothingEnabled = z*D*s < 1
+    g.drawImage(mara, (go ? [1,0,2,0][Math.floor(dist/11)%4] : 0)*144, (me.b*2+me.r)*128, 144, 128, me.x-(me.r ? 65 : 78)*s, me.y-111*s, 144*s, 128*s)
+    g.fillStyle = `rgba(0,0,0,${matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.sin(t/590)*Math.sin(t/244+1) > .93 ? .16 : .02})`; g.fillRect(0, 0, P.w, P.h)
+  }
+  requestAnimationFrame(frame); window.__me = me; window.__free = free
+  return () => { on = false; removeEventListener('keydown', kd); removeEventListener('keyup', ku) }
+}
+const view = c => { const v = el('div', {className: 'view out '+c}); return v }, swap = v => { stop(); stop = () => {}; const old = [...stage.children]; stage.append(v); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('out'))); old.forEach(o => { o.classList.add('out'); o.inert = true; setTimeout(() => o.remove(), 260) }) }
+const tip = t => el('p', {className: 'tip', textContent: t})
+function ward() { const v = view(''); swap(v); stop = walk(v, 'ward'); v.append(tip(matchMedia('(pointer:coarse)').matches ? 'Hold a finger on the floor to walk' : 'Hold the mouse on the floor, or use the arrow keys'), el('div', {className: 'hud'}, 'Mara', el('span', {textContent: 'Ward 03'}), el('span', {}, 'Fit ', el('b', {textContent: '24%'})))) }
+function map() {
+  const v = view('map'), box = el('div', {}, el('img', {src: 'survey.webp', alt: 'Ward survey map'})), at = (x, y, w, h, n, f) => box.append(el('button', {style: `left:${(x*1448/1400-90)/13.3}%;top:${(y*1448/1400-60)/9}%;width:${w*1.034/13.3}%;height:${h*1.034/9}%`, onclick: f, ariaLabel: n}, el('span', {textContent: n})))
+  at(682, 634, 100, 108, 'Locked room', () => enter('room')); at(462, 262, 100, 98, 'Supply', () => enter('supply')); v.append(box, tip('Pick a marked room')); swap(v)
+}
+function enter(n) { const v = view(''); swap(v); stop = walk(v, n); v.append(el('button', {className: 'leave', textContent: 'Back to the map', onclick: map})) }
+const SCENES = {
+  lobby: {ratio: 1536/504, start: .5, spots: [[37.5,26,21,45,'go','roof','The exit'],[18,34,5.5,18,'','','Notice board'],[74,22,25,31,'','','Reception window'],[63.5,40,7,7,'','','Sign: Discharge'],[1,56,15,30,'','','Waiting chairs']]},
+  roof: {ratio: 1536/508, start: .1, spots: [[6,34,9.5,36,'go','lobby','Back inside'],[59.5,2,14,50,'','','Tower'],[57,66,17,16,'','','Covered bridge']]}}
+function scene(n) {
+  const S = SCENES[n], v = view('scene'), box = el('div'), say = el('div', {className: 'say', textContent: 'Drag to look around. Tap a marker.', role: 'status'}), wrap = view(''); box.append(el('img', {src: n+'.webp', alt: n}))
+  for (const [x, y, w, h, c, to, t] of S.spots) box.append(el('button', {className: 'spot '+c, ariaLabel: t, style: `left:${x}%;top:${y}%;width:${w}%;height:${h}%`, onclick: () => { if (moved > 8) return; to ? scene(to) : say.textContent = t }}))
+  let down = null, moved = 0; v.classList.remove('out'); v.append(box); wrap.append(v, say); swap(wrap)
+  const fit = () => { const H = stage.clientHeight, W = stage.clientWidth, w = Math.max(W, H*S.ratio); box.style.width = w+'px'; box.style.height = w/S.ratio+'px'; v.style.alignContent = 'center' }; fit(); v.scrollLeft = (v.scrollWidth-v.clientWidth)*S.start; addEventListener('resize', fit); stop = () => removeEventListener('resize', fit)
+  v.onpointerdown = e => { moved = 0; if (e.pointerType === 'mouse') down = [e.clientX, v.scrollLeft] }; v.onpointermove = e => { if (down) { const d = e.clientX-down[0]; moved = Math.max(moved, Math.abs(d)); v.scrollLeft = down[1]-d } }; v.onpointerup = v.onpointerleave = () => { down = null }
+}
+const tabs = [...document.querySelectorAll('nav button')], INFO = [
+  ['One joined place. The camera follows, and you see rooms before you reach them.', 'To paint: large ward pictures like this one, a few rooms at a time. This is your own Ward 03 picture.'],
+  ['The map is how you move. Rooms stay separate, and you walk around inside each one.', 'To paint: one picture per room, like your main room.'],
+  ['You are the patient. No character on screen; you look around and tap things.', 'To paint: one wide first-person picture per place. These are your lobby and roof.']]
+function pick(i) { tabs.forEach((b, j) => b.setAttribute('aria-pressed', i === j)); $('#what').textContent = INFO[i][0]; $('#cost').textContent = INFO[i][1]; [ward, map, () => scene('lobby')][i]() }
+tabs.forEach((b, i) => b.onclick = () => pick(i)); pick(0)
+</script></body></html>
