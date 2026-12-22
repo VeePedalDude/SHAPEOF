@@ -32,11 +32,11 @@
 | 2026-12-22 | A small red dot shows the correct path in the challenge run |
 | 2026-12-22 | Escaping is meant to be fairly easy. The hard part is the special item: a whole level-up, hidden off the beaten path |
 | 2026-12-22 | The player can only have the procedure twice. After that: "Referral not accepted. Must return to provider." (Which isn't possible) |
+| 2026-12-22 | The two procedures are per level. The level-up can only be won once on each level; after that the procedure is locked out with a procedure error message |
+| 2026-12-22 | The game will have a whole RPG level system. Not designed yet; KC will get to it |
 
 ## Open
-- The level-up: what the object looks like, and whether it can be won twice. Stand-in rule in the sample: you lose it if you don't get out
-- Two procedures per treatment room, or two in the whole game?
-- What a level gives you (there is no levelling in the game yet)
+- The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
 - Challenge rooms: how long the timer is, where the way out is, what failing costs, what winning gives, whether anything hunts you
 - Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
