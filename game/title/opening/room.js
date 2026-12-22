@@ -43,22 +43,29 @@ async function interrupted() { await say('Continuity / Interruption', ['Particip
 async function layer(cls, build) {
   busy++; keys.clear(); target = want = null; const old = document.activeElement
   const o = el('div', {className: 'over '+cls, role: 'dialog', 'aria-modal': 'true'}); s.append(o); [...s.children].forEach(c => c !== o && (c.inert = true))
-  try { return await new Promise((ok, no) => { sig.addEventListener('abort', () => no(sig.reason), {once: true}); build(o, ok) }) }
-  finally { o.remove(); const top = s.querySelector('.over:last-of-type'); [...s.children].forEach(c => c.inert = top ? c !== top : false); busy--; idle = 0; (old?.isConnected && !old.inert ? old : cv).focus({preventScroll: true}) }
+  const gone = new AbortController()
+  try { return await new Promise((ok, no) => {
+    sig.addEventListener('abort', () => no(sig.reason), {once: true}); const close = build(o, ok)                 // build gives back what the X should do
+    o.append(el('button', {className: 'shut', 'aria-label': 'Close', textContent: '\u2715', onclick: close}))
+    if (cls !== 'talk') o.addEventListener('click', e => { if (e.target === o) close() })                         // a tap beside the menu closes it too
+    addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close() } }, {signal: gone.signal})
+  }) }
+  finally { gone.abort(); o.remove(); const top = s.querySelector('.over:last-of-type'); [...s.children].forEach(c => c.inert = top ? c !== top : false); busy--; idle = 0; (old?.isConnected && !old.inert ? old : cv).focus({preventScroll: true}) }
 }
 const sheet = (...kids) => el('div', {className: 'clipboard'}, el('img', {src: art.clip.src, alt: ''}), ...kids)
 const say = (title, pages, turn) => layer('talk', (o, ok) => {
-  let i = 0; const head = el('strong', {textContent: title}), body = el('p'), b = el('button', {}, sheet(head, body))
-  const put = () => { body.textContent = pages[i]; turn?.(i) }
-  b.onclick = () => { sfx('paper_turn', .8); if (++i < pages.length) put(); else ok() }
+  let i = 0; const head = el('strong', {textContent: title}), body = el('p'), count = el('small'), b = el('button', {}, sheet(head, body, count))
+  const put = () => { count.textContent = pages.length > 1 ? `${i+1}/${pages.length}` : ''; body.textContent = pages[i]; turn?.(i) }
+  b.onclick = () => { sfx('paper_turn', .8); if (++i < pages.length) put(); else ok(true) }
   o.append(b); put(); b.setAttribute('aria-live', 'polite'); b.focus({preventScroll: true})
+  return () => { sfx('paper_turn', .8); ok(false) }
 })
 
 // ---- things in the room ----
 const use = {
   async call() {
     sfx('button_press'); await say(text.call.title, text.call.pages, i => { if (i === text.call.pages.length-1) { my.lamp = true; sfx('success') } })
-    my.called = true
+    if (my.lamp) my.called = true                      // closed early: it can be picked up again
   },
   async cup() {
     my.cup = false; my.pills = 1; sfx('plastic', 1.4); await say('Medications / Receipt', [`${text.pill.name} added to Medications.`])
@@ -68,7 +75,8 @@ const use = {
     const go = d => { const n = Math.max(-1, Math.min(1, lean+d)); if (n !== lean) { lean = n; sfx('cursor_click') } face.style.transform = `translateX(${-lean*2.6}%)`; frame.style.setProperty('--shine', [.72, 1, .86][lean+1]) }
     const L = el('button', {textContent: 'Lean left', onclick: () => go(-1)}), R = el('button', {textContent: 'Lean right', onclick: () => go(1)}), B = el('button', {textContent: 'Return', onclick: () => { sfx('cursor_click'); ok() }})
     o.append(frame, el('div', {className: 'row'}, L, B, R)); B.focus()
-    o.onkeydown = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'Escape' || e.key === 'b') B.click() }
+    o.onkeydown = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'b') B.click() }
+    return () => B.click()
   }),
   async keypad() {
     if (!await health(-KEYPAD_COST)) return interrupted()
@@ -91,15 +99,16 @@ const use = {
       const quit = el('button', {textContent: 'Step back', onclick: () => { if (!done) sfx('rejection'); ok(done) }})
       o.style.setProperty('--wall', `url(${art.wall.src})`); o.append(plate, el('div', {className: 'note'}, sheet(words), quit)); draw(); const k = [...plate.querySelectorAll('button')]; k[4].focus()
       o.onkeydown = e => {
-        if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') { e.preventDefault(); press('CLR') } else if (e.key === 'Escape' || e.key === 'b') quit.click()
+        if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') { e.preventDefault(); press('CLR') } else if (e.key === 'b') quit.click()
         const i = k.indexOf(document.activeElement), d = {ArrowLeft: i%3 ? -1 : 2, ArrowRight: i%3 < 2 ? 1 : -2, ArrowUp: -3, ArrowDown: 3}[e.key]
         if (d && i >= 0) { e.preventDefault(); sfx('cursor_click', .6); k[(i+d+12)%12].focus() }
       }
+      return () => quit.click()
     })
     music('room')
   },
   door: () => { sfx('button_press'); return layer('edge', (o, ok) => {
-    o.append(el('h2', {textContent: 'SOUTH OBSERVATION'}), el('p', {textContent: 'The next room is not built yet.'}), el('div', {className: 'row'}, el('button', {textContent: 'Back to the room', onclick: () => ok()}), el('button', {textContent: 'Return to title', onclick: () => { ok(); leave() }}))); o.querySelector('button').focus()
+    o.append(el('h2', {textContent: 'SOUTH OBSERVATION'}), el('p', {textContent: 'The next room is not built yet.'}), el('div', {className: 'row'}, el('button', {textContent: 'Back to the room', onclick: () => ok()}), el('button', {textContent: 'Return to title', onclick: () => { ok(); leave() }}))); o.querySelector('button').focus(); return () => ok()
   }) },
 }
 
@@ -118,7 +127,8 @@ async function chart() {
     const label = () => { turn('Medications', title(text.pill.name), line('Contents: '+text.pill.contents), line('Directions: '+text.pill.directions), line(text.pill.description), opt('Back', pages.Medications)); body.querySelector('button').focus() }
     const confirm = () => { turn('Medications', title('Administer this dose?'), opt('Cancel', pages.Medications), opt('Administer', () => { sfx('admin', 1.5); ok(true) })); body.querySelector('button').focus() }
     o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('h2', {textContent: 'PATIENT CHART'}), el('figure', {}, el('img', {src: art['intake_'+low].src, alt: `${NAME} at intake`}), el('figcaption', {textContent: NAME})), nav, body))
-    pages.Status(); nav.firstChild.focus(); o.onkeydown = e => { if (e.key === 'Escape' || e.key === 'c') pages.Return() }
+    pages.Status(); nav.firstChild.focus(); o.onkeydown = e => { if (e.key === 'c') { e.stopPropagation(); pages.Return() } }
+    return pages.Return
   })
   if (!dose) return
   my.pills--; busy++; await wait(.3, sig); const e = text.pill.use_effect, alive = await health(-Math.max(e.minimum_loss, Math.floor(my.maximum_vitality*e.percent/100))); busy--

@@ -10,7 +10,7 @@ const VOL = {music: .9, sfx: .5}
 const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3}   // seconds in each piece of music
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
-const base = new URL('.', document.currentScript.src), file = n => new URL(n, base).href
+const base = new URL('.', document.currentScript.src), stamp = new URL(document.currentScript.src).search, file = n => new URL(n, base).href+stamp   // the stamp changes with every build, so no device keeps old files
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e && k !== 'role' ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e }
 const wait = (s, sig) => new Promise((ok, no) => { const t = setTimeout(ok, s*1000); sig.addEventListener('abort', () => { clearTimeout(t); no(sig.reason) }) })
 // Runs f(seconds, dt) every frame until it returns true
@@ -30,7 +30,7 @@ async function music(n) {
 }
 function hush(t = .6) { if (!now) return; const {s, g} = now; now = null; g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, host.ctx().currentTime, t/4); s.stop(host.ctx().currentTime+t*2) }
 async function loadBits() { if (bits || !on) return; const [b, c] = await Promise.all([fetch(file('sfx.wav')).then(r => r.arrayBuffer()), fetch(file('sfx.json')).then(r => r.json())]); cues = c; bits = await host.ctx().decodeAudioData(b) }
-function sfx(n, v = 1) { if (!on || !bits) return; const c = host.ctx(), s = c.createBufferSource(), g = c.createGain(); s.buffer = bits; g.gain.value = v*VOL.sfx; s.connect(g).connect(c.destination); s.start(0, ...cues[n]) }
+function sfx(n, v = 1) { if (!on || !bits || !cues[n]) return; const c = host.ctx(), s = c.createBufferSource(), g = c.createGain(); s.buffer = bits; g.gain.value = v*VOL.sfx; s.connect(g).connect(c.destination); s.start(0, ...cues[n]) }
 
 // ---- scenes ----
 const show = async (cls, sig, ...kids) => { const old = [...root.querySelectorAll('.scene')], s = el('section', {className: 'scene '+cls}, ...kids); old.forEach(o => o.classList.remove('on')); if (old.length) await wait(.25, sig); old.forEach(o => o.remove()); root.append(s); s.offsetWidth; s.classList.add('on'); return s }
