@@ -12,6 +12,6 @@
 | Cinzel | Title screen menu font | Google Fonts | SIL OFL 1.1 |
 | VT323 | Walk test and opening text | Google Fonts | SIL OFL 1.1 |
 | fabric_leather_01 (1K) | Title screen: mattress | https://polyhaven.com/a/fabric_leather_01 | CC0 1.0 |
-| SHRUB (Xfer Inc.) | Title music: played as an instrument and recorded. Firmware is not in the repo or the game | https://xferrecords.com | All rights reserved, free to use; not open source |
+| SHRUB (Xfer Inc.) | No longer used. Earlier title music was played on it and recorded; firmware was never in the repo or the game | https://xferrecords.com | All rights reserved, free to use; not open source |
 | fm1-emu | Ran SHRUB for the recordings; not in the repo | https://github.com/joakimeriksson/fm1-emu | MIT |
 | Silkscreen | Opening: form headings | Google Fonts | SIL OFL 1.1 |
