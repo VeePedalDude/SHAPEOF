@@ -138,7 +138,7 @@ async function room(sig) {
   const foot = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
   const bar = el('div', {className: 'bar'}); bar.style.backgroundSize = st.current_vitality/st.maximum_vitality*100+'% 100%'
   const s = await show('room', sig, cv, el('div', {className: 'vit', role: 'img', 'aria-label': `Vitality ${st.current_vitality} of ${st.maximum_vitality}`}, pulse, bar, `${st.current_vitality}/${st.maximum_vitality}`), foot, back), g = cv.getContext('2d'), p = pulse.getContext('2d')
-  const me = {x: 256, y: 320, right: false}, keys = new Set(); let target, dist = 0, stride = 0, z = 1, size = ''
+  const me = {x: 256, y: 320, right: false, back: false}, keys = new Set(); let target, dist = 0, stride = 0, z = 1, size = ''
   const aim = e => { const b = cv.getBoundingClientRect(); target = [(e.clientX-b.left)*ROOM[0]/b.width, (e.clientY-b.top)*ROOM[1]/b.height] }
   s.onpointerdown = e => { if (e.target === back) return; s.setPointerCapture(e.pointerId); aim(e) }; s.onpointermove = e => { if (target) aim(e) }; s.onpointerup = s.onpointercancel = () => target = null
   addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault() } }, {signal: sig}); addEventListener('keyup', e => keys.delete(e.key), {signal: sig}); addEventListener('blur', () => keys.clear(), {signal: sig})
@@ -151,13 +151,13 @@ async function room(sig) {
       let dx = keys.has('ArrowRight')-keys.has('ArrowLeft'), dy = keys.has('ArrowDown')-keys.has('ArrowUp'), moving = false
       if (!dx && !dy && target) { dx = target[0]-me.x; dy = (target[1]-me.y)*2; if (Math.hypot(dx, dy) < 4) dx = dy = 0 }
       const n = Math.hypot(dx, dy)
-      if (n) { if (Math.abs(dx)/n > .15) me.right = dx > 0
+      if (n) { if (Math.abs(dx)/n > .15) me.right = dx > 0; if (Math.abs(dy)/n > .15) me.back = dy < 0
         const a = Math.atan2(dy, dx), v = SPEED*dt; for (const o of [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; moving = true; break } } }
       if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); foot.style.visibility = 'hidden' }
       g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, ...ROOM); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(art.room, 0, 0, ...ROOM)
       const wide = chosen === 2; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, wide ? 42 : 30, wide ? 17 : 12, 0, 0, 7); g.fill()
       g.save(); g.translate(me.x, me.y); if (me.right) g.scale(-1, 1); g.imageSmoothingEnabled = false
-      g.drawImage(art['walk'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, 0, 144, 128, -FOOT[chosen][0], -FOOT[chosen][1], 144, 128); g.restore()
+      g.drawImage(art[(me.back ? 'back' : 'walk')+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, 0, 144, 128, -FOOT[chosen][0], -FOOT[chosen][1], 144, 128); g.restore()
       if (!calm.matches) { const f = Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9); g.fillStyle = `rgba(0,0,0,${f})`; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, ...ROOM); g.globalCompositeOperation = 'source-over' }   // tired fluorescent tube
       p.clearRect(0, 0, 264, 52); p.strokeStyle = '#33d766'; p.lineWidth = 3; beat(p, 264, (t/1.07%1)*300-18, 26, 1.7)
     }, sig).catch(no)
@@ -169,7 +169,7 @@ async function start(h) {
   root = el('div', {id: 'op'}); document.body.append(root); api.active = true
   try {
     loadBits().catch(console.warn)
-    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', walk0: 'walk_mara.png', walk1: 'walk_daniel.png', walk2: 'walk_morgan.png'}
+    const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', walk0: 'walk_mara.png', walk1: 'walk_daniel.png', walk2: 'walk_morgan.png', back0: 'back_mara.png', back1: 'back_daniel.png', back2: 'back_morgan.png'}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(j => text = j), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig); await room(sig)

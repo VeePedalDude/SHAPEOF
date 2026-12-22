@@ -13,6 +13,8 @@
 | 2026-12-21 | New art is made by hand in ChatGPT from prompts written here |
 | 2026-12-22 | Title music is KC's intro played on SHRUB and run through his CompletedFX Daisy pedals |
 | 2026-12-22 | The opening sequence is the SNES ROM's (Build 19), rebuilt in the title screen's browser format |
+| 2026-12-22 | KC approved the rebuilt opening as the right shape for the game |
+| 2026-12-22 | Back views of the characters are Claude's interpretation; they need no specific detail |
 
 ## Open
 - What kind of game is it?

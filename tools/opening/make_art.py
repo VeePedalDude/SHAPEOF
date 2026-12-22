@@ -35,7 +35,7 @@ save('lines.webp',s[895:1086],80)
 
 # --- first room, and the walking sprites ---
 save('room.webp',read('Locked hospital room with floor blanket.png'),88)
-for n in('mara','daniel','morgan'): cv2.imwrite(str(O/f'walk_{n}.png'),cv2.imread(f'assets/art/characters/{n}/{n}_sheet.png',-1))
+for n in('mara','daniel','morgan'): cv2.imwrite(str(O/f'walk_{n}.png'),cv2.imread(f'assets/art/characters/{n}/{n}_sheet.png',-1)); cv2.imwrite(str(O/f'back_{n}.png'),cv2.imread(f'assets/art/characters/{n}/{n}_back_sheet.png',-1))
 
 # --- the ROM's words, unchanged ---
 z=zipfile.ZipFile(R/'02_Source/hospital_title_source.zip'); T=lambda f:z.read(next(n for n in z.namelist() if n.endswith('hospital_title/'+f))).decode('utf-8').strip()
