@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head><body>
 <canvas id="view" tabindex="0" aria-label="First-person view of the ward"></canvas>
 <div id="hud" hidden><i></i><span>REC</span><div id="bar"><b></b></div><span id="clock">2:00</span><span id="got" aria-label="Special item">◇</span></div><div id="say" role="status" hidden></div><div id="stick" hidden><b></b></div>
-<div id="card"><h1 id="head">Treatment room</h1><p id="text">Get out before the time runs out. You will see the map once, for a moment. Something is hidden in there too.</p><button id="go">Begin treatment</button><p id="how"></p></div><button id="mute">Sound on</button>
+<div id="card"><h1 id="head">Treatment room</h1><p id="text">Get out before the time runs out. You will see the map once, for a moment. After that, follow the red light. Something is hidden in there too.</p><button id="go">Begin treatment</button><p id="how"></p></div><button id="mute">Sound on</button>
 <script>
 // Challenge room sample for The Shape It Wants Us In: the patient is strapped in, the picture breaks down, and they run the ward through a bad camera.
 // ---- values to tweak ----
@@ -25,6 +25,7 @@ const LOCK_EVERY = [11, 19]                      // a door somewhere locks this 
 const LONGEST = 6                                // at the start, the shortest way out passes through at least this many rooms
 const MAP = 3.5                                  // seconds the map flashes before the run. 0 = no map at all
 const ITEM_AWAY = 2                              // the item is at least this many rooms off the shortest way out
+const RED_DOT = .055                             // size of the red light over the right way out, in metres. 0 = none
 const GRAIN = .26, TEAR = .5                     // how noisy the camera is, and how often the picture slips
 const DOTS = 200                                 // dots across the short side of the screen: fewer = coarser
 const START = 12, EXIT = 0                       // Treatment Room, and the room with the way out (stand-in choice)
@@ -39,8 +40,8 @@ const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-mo
 const ren = new T.WebGLRenderer({canvas: cv, antialias: false}), load = new T.TextureLoader(), tex = n => { const t = load.load(n+'.webp'); t.wrapS = t.wrapT = T.RepeatWrapping; return t }
 const cam = new T.PerspectiveCamera(74, 1, .05, 60), scene = new T.Scene(), rt = new T.WebGLRenderTarget(64, 64); rt.texture.minFilter = rt.texture.magFilter = T.LinearFilter; cam.rotation.order = 'YXZ'; scene.background = new T.Color(0)
 // ---- the camera's eye: dots, grain, slips ----
-const post = new T.ShaderMaterial({depthTest: false, uniforms: {pic: {value: null}, res: {value: new T.Vector2()}, cell: {value: 4}, amt: {value: 0}, t: {value: 0}, crop: {value: new T.Vector4(.5, .5, 1, 1)}, red: {value: 0}, slip: {value: 0}, grain: {value: GRAIN}, shut: {value: 0}, flash: {value: 0}},
-  vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;uniform sampler2D pic;uniform vec2 res;uniform float cell,amt,t,red,slip,grain,shut,flash;uniform vec4 crop;
+const post = new T.ShaderMaterial({depthTest: false, uniforms: {pic: {value: null}, res: {value: new T.Vector2()}, cell: {value: 4}, amt: {value: 0}, t: {value: 0}, crop: {value: new T.Vector4(.5, .5, 1, 1)}, red: {value: 0}, slip: {value: 0}, grain: {value: GRAIN}, led: {value: 0}, shut: {value: 0}, flash: {value: 0}},
+  vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;uniform sampler2D pic;uniform vec2 res;uniform float cell,amt,t,red,slip,grain,shut,flash,led;uniform vec4 crop;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float bayer(vec2 p){p=mod(floor(p),4.);float x=p.x,y=p.y,r;vec2 a=mod(p,2.),b=floor(p/2.);float m=a.x<.5?(a.y<.5?0.:3.):(a.y<.5?2.:1.),n=b.x<.5?(b.y<.5?0.:3.):(b.y<.5?2.:1.);return (4.*m+n+.5)/16.;}
 vec3 look(vec2 q){return texture2D(pic,crop.xy+(q-.5)*crop.zw).rgb;}
@@ -50,7 +51,7 @@ l=clamp(l,0.,1.);l=mix(l,l*l*(3.-2.*l),.6)*1.14-.05*amt;float roll=fract(uv.y*.7
 float n=h(c+mod(floor(t*15.),97.)*vec2(17.,31.));l+=(n-.5)*grain*(.35+l)+step(.9965,n)*.7*grain/.3;vec2 v=uv-.5;l*=1.-dot(v,v)*.75;l+=flash;
 float on=step(bayer(c),l);vec2 g=abs(fract(uv*res/cell)-.5);on*=cell>2.9?smoothstep(.5,.4,max(g.x,g.y)):1.;
 vec3 dark=mix(vec3(.105,.09,.165),vec3(.33,.07,.07),clamp(red*.75+.55*smoothstep(.55,1.25,uv.x*.6+uv.y*.62),0.,1.))*(.75+.5*n*.4),lit=mix(vec3(.87,.92,.93),vec3(1.,.72,.66),red*.6);
-vec3 o=mix(full,mix(dark,lit,on),smoothstep(0.,1.,amt));float e=abs(uv.y-.5)*2.;o*=smoothstep(0.,.04,(1.-shut)*1.05-e+.0);gl_FragColor=vec4(o,1.);}`})
+vec3 o=mix(full,mix(dark,lit,on),smoothstep(0.,1.,amt));vec3 q1=look(m+z),q2=look(m-z),q3=look(m+vec2(z.x,-z.y)),q4=look(m+vec2(-z.x,z.y));float rd=max(max(q1.r-q1.g,q2.r-q2.g),max(q3.r-q3.g,q4.r-q4.g));o=mix(o,vec3(1.,.13,.08),led*step(.35,rd));float e=abs(uv.y-.5)*2.;o*=smoothstep(0.,.04,(1.-shut)*1.05-e+.0);gl_FragColor=vec4(o,1.);}`})
 const flat = new T.Scene(), eye = new T.Camera(); flat.add(new T.Mesh(new T.PlaneGeometry(2, 2), post))
 // ---- surfaces: lit by the camera itself and by whatever lamps still work ----
 const ready = c => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t }
@@ -65,7 +66,7 @@ const beat = {value: 0}, skin = (t, gain = 1) => new T.ShaderMaterial({side: T.D
   extensions: {derivatives: true}, fragmentShader: 'uniform sampler2D map;uniform float gain,t;varying vec2 u;varying vec3 p;varying float l,k;void main(){float d=length(p);vec3 n=normalize(cross(dFdx(p),dFdy(p)));float a=abs(dot(n,p/d)),f=.25+.75*a;float w=sin(t*(3.+k*5.)+k*40.)*sin(t*7.3+k*17.)>.6*k+.35?.25:1.;float c=texture2D(map,u).r;c=clamp((c-.36)*1.75+.42,0.,1.);gl_FragColor=vec4(vec3(c*gain*(min(1.05,f*1.5/(1.+d*d*.05))+l*w*.5)*smoothstep(24.,7.,d)),1.);}'})
 const SKIN = {wallA: skin(blocksOf(3, 6, .5, .95, .12, .74, 1), 1), floor: skin(blocksOf(2, 2, 0, .1, .2, .62, 0), .9), concrete: skin('concrete', .3), metal: skin('metal', 1.9), sheet: skin('sheet', 1.25), doorR: skin('doorR', 1.7)}
 const glow = new T.MeshBasicMaterial({color: 0xffffff, side: T.DoubleSide})
-let grid, blocks, doors, world, lamps, spots, item, plan
+let grid, blocks, doors, world, lamps, spots, item, plan, leds, led, ledT = 0
 const LINE = new T.ShaderMaterial({vertexShader: 'varying float d;void main(){vec4 q=modelViewMatrix*vec4(position,1.);d=length(q.xyz);q.xyz*=.996;gl_Position=projectionMatrix*q;}', fragmentShader: 'varying float d;void main(){gl_FragColor=vec4(vec3(1.5/(1.+d*d*.012)),1.);}'})
 let edges = []; const rim = (x, y, z, w, h, d) => { const X = x+w, Y = y+h, Z = z+d; for (const [a, b] of [[[x,Y,z],[X,Y,z]],[[x,Y,Z],[X,Y,Z]],[[x,Y,z],[x,Y,Z]],[[X,Y,z],[X,Y,Z]],[[x,y,z],[x,Y,z]],[[X,y,z],[X,Y,z]],[[x,y,Z],[x,Y,Z]],[[X,y,Z],[X,Y,Z]],[[x,y,z],[X,y,z]],[[x,y,Z],[X,y,Z]],[[x,y,z],[x,y,Z]],[[X,y,z],[X,y,Z]]]) edges.push(...a, ...b) }
 const at = (x, y) => x >= 0 && y >= 0 && x < GW && y < GH ? grid[y*GW+x] : 0, mid = i => { const [c, r, w, h] = ROOMS[i]; return {x0: c*P+Math.floor((P-w)/2), y0: r*P+Math.floor((P-h)/2), w, h, cx: c*P+6, cy: r*P+6} }
@@ -109,6 +110,8 @@ function build() {
   const e = mid(EXIT), X = (e.cx+.5)*CELL, Z = (e.y0+e.h)*CELL-.04, sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const g = sign.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 96); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 84); g.font = '84px VT323,monospace'; g.textAlign = 'center'; g.fillText('EXIT', 128, 74)
   const s = new T.Mesh(new T.PlaneGeometry(1.5, .56), new T.MeshBasicMaterial({map: new T.CanvasTexture(sign), side: T.DoubleSide})); s.rotation.y = Math.PI; s.position.set(X, 2.6, Z-.1); world.add(s); for (const k of [-.62, .62]) { const m = new T.Mesh(new T.PlaneGeometry(1.12, 2.2), glow); m.position.set(X+k, 1.1, Z); world.add(m) } box('metal', X-.06, 0, Z-.06, .12, 2.2, .08); box('metal', X-1.3, 1, Z-.08, 2.6, .1, .08); box('metal', X-1.35, 2.2, Z-.08, 2.7, .1, .1); spots = {x: X, z: Z}
   const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(edges, 3)); world.add(new T.LineSegments(eg, LINE))
+  // the red light: one over the opening you should take, one over the door beyond it
+  leds = [0, 1].map(() => { const m = new T.Mesh(new T.SphereGeometry(RED_DOT, 10, 8), new T.MeshBasicMaterial({color: 0xff0000})); m.visible = false; world.add(m); return m }); led = -1
   // the special item, a stand-in shape: always reachable, never on the shortest way out
   { const s = new Set(doors.filter(d => d.locked).map(d => d.i)), from = reach(START, s), to = reach(EXIT, s), extra = i => from[i]+to[i]-from[EXIT], ok = ROOMS.map((_, i) => i).filter(i => from[i] > 0 && i !== EXIT); let can = ok.filter(i => extra(i) >= ITEM_AWAY); if (!can.length) { const m = Math.max(...ok.map(extra)); can = ok.filter(i => extra(i) === m) }
     const room = can[Math.floor(rnd()*can.length)], m = mid(room); let x, z; for (let k = 0; k < 80; k++) { x = (m.x0+.8+rnd()*(m.w-1.6))*CELL; z = (m.y0+.8+rnd()*(m.h-1.6))*CELL; if (free(x, z) && free(x+.5, z) && free(x-.5, z) && free(x, z+.5) && free(x, z-.5)) break }
@@ -137,6 +140,14 @@ const near = () => { const r = roomAt(me.x, me.z); if (r >= 0) return r; let b =
 function free(x, z) { const R = .32; for (const [a, b] of [[-R,-R],[R,-R],[-R,R],[R,R]]) { const cx = Math.floor((x+a)/CELL), cz = Math.floor((z+b)/CELL); if (!at(cx, cz)) return false } for (const d of doors) if (d.locked) { const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL; if (Math.abs((d.across ? x-X : z-Z)) < .42 && Math.abs(d.across ? z-Z : x-X) < CELL) return false } return !blocks.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) }
 function begin() { build(); mode = 'shots'; shot = 0; shotT = 0; left = TIME; $('#card').hidden = true; $('#card').className = ''; post.uniforms.red.value = 0; const m = mid(START); me.x = (m.cx+.5)*CELL; me.z = (m.cy+.5)*CELL+.4; me.yaw = 0; me.pitch = 0; me.dist = 0; hold = null; keys.clear(); nextLock = LOCK_EVERY[0]+rnd()*(LOCK_EVERY[1]-LOCK_EVERY[0]); cv.focus({preventScroll: true}) }
 function end(won) { mode = 'over'; quiet(); $('#hud').hidden = true; $('#stick').hidden = true; $('#card').className = won ? 'good' : 'bad'; $('#head').textContent = won ? 'Participation retained.' : 'Participation terminated.'; $('#text').textContent = won ? `Out with ${Math.ceil(left)} seconds left, ${item.got ? 'and you found the item.' : 'without the item.'}` : item.got ? 'You had the item, but not the way out.' : 'You did not find the way out.'; $('#go').textContent = 'Again'; $('#how').textContent = ''; $('#card').hidden = false; $('#go').focus(); if (ac) cue(won ? 'ok' : 'zap', 1.4, won ? 1 : .5) }
+function rightWay() {                            // which door leads out from here, as things stand now
+  const r = near(), d = reach(EXIT, new Set(doors.filter(q => q.locked).map(q => q.i))); return r === EXIT ? null : doors.find(q => !q.locked && (q.a === r || q.b === r) && d[q.a === r ? q.b : q.a] === d[r]-1)
+}
+function light() {
+  const d = rightWay(), r = near(); led = d ? d.i : -1; leds[0].visible = leds[1].visible = !!d && RED_DOT > 0; if (!d) return
+  const m = mid(r), k = d.across ? Math.sign(d.x-m.cx) : Math.sign(d.y-m.cy), edge = d.across ? (k > 0 ? m.x0+m.w : m.x0)*CELL-k*.12 : (k > 0 ? m.y0+m.h : m.y0)*CELL-k*.12
+  leds[0].position.set(d.across ? edge : (d.x+.5)*CELL, 2.42, d.across ? (d.y+.5)*CELL : edge); leds[1].position.set((d.x+.5)*CELL-(d.across ? k*.2 : 0), 2.42, (d.y+.5)*CELL-(d.across ? 0 : k*.2))
+}
 function launch() { shut = 1; slip = 1; $('#hud').hidden = false; $('#got').textContent = '\u25C7'; if (ac && hiss) { loop(hiss, .05, 2600); loop(song, .5, 1500, .5, .5+160/3) } }
 function lockOne() {                             // never the door you're at, and never one that would leave no way out
   const here = near(), can = doors.filter(d => !d.locked && Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z) > 4), shutNow = new Set(doors.filter(d => d.locked).map(d => d.i))
@@ -149,6 +160,7 @@ function frame(ms) {
 function size() { const W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1); ren.setPixelRatio(D); ren.setSize(W, H, false); const c = Math.max(2, Math.round(Math.min(W, H)*D/DOTS)); post.uniforms.cell.value = c; post.uniforms.res.value.set(cv.width, cv.height); rt.setSize(Math.ceil(cv.width/c)*2, Math.ceil(cv.height/c)*2); cam.aspect = W/H; cam.fov = W > H ? 68 : 84; cam.updateProjectionMatrix() }
 function tick(dt) {
   clock += dt; const u = post.uniforms; u.t.value = clock%600; beat.value = clock%600; slip = Math.max(0, slip-dt*1.6); if (!calm.matches && mode === 'run' && rnd() < dt*TEAR) slip = Math.max(slip, .6+rnd()*.4); u.slip.value = calm.matches ? 0 : Math.min(1, slip*1.5); flash = Math.max(0, flash-dt*1.5); u.flash.value = flash; u.shut.value = shut
+  if (mode !== 'run') u.led.value = 0
   if (mode === 'card' || mode === 'shots') {
     const q = SHOTS[mode === 'card' ? 0 : shot], [n, a, b, secs, k0, k1, words] = q, k = mode === 'card' ? 0 : Math.min(1, shotT/secs), e = k*k*(3-2*k), z = a[2]*Math.pow(b[2]/a[2], e), im = pics[n].image, W = cv.width/cv.height, I = im ? im.width/im.height : 1, cap = 1-.16*e, w = Math.min(z, cap*W/I, 1), h = w*I/W, f = (v, s) => Math.max(s/2, Math.min(1-s/2, v))
     u.pic.value = pics[n]; u.crop.value.set(f(a[0]+(b[0]-a[0])*e, w), 1-f(a[1]+(b[1]-a[1])*e, h), w, h); u.amt.value = k0+(k1-k0)*k; u.grain.value = GRAIN; ren.render(flat, eye)
@@ -168,6 +180,7 @@ function tick(dt) {
     nextLock -= dt; if (nextLock <= 0) { lockOne(); nextLock = LOCK_EVERY[0]+rnd()*(LOCK_EVERY[1]-LOCK_EVERY[0]) }
     const p = left/TIME, gap = .42+.55*p; heart -= dt; if (heart <= 0) { heart = gap; if (ac) { cue('lub', 1.5); setTimeout(() => mode === 'run' && cue('dub', 1.2), gap*280) } }
     u.red.value = Math.max(0, 1-left/45)*.9; u.grain.value = GRAIN*(1+Math.max(0, 1-left/30)); $('#bar b').style.transform = `scaleX(${Math.max(0, p)})`; $('#clock').textContent = Math.floor(Math.max(0, left)/60)+':'+String(Math.floor(Math.max(0, left)%60)).padStart(2, '0')
+    for (const m of leds) m.scale.setScalar(Math.max(.25, Math.min(1, Math.hypot(m.position.x-me.x, m.position.z-me.z)/4))); ledT -= dt; if (ledT <= 0) { ledT = .2; light() } u.led.value = 1
     item.o.rotation.y += dt*2.4; if (!item.got && Math.hypot(me.x-item.x, me.z-item.z) < 1) { item.got = true; item.o.visible = item.post.visible = false; flash = .5; $('#got').textContent = '\u25C6'; if (ac) cue('ok', 1.6, .8) }
     if (Math.hypot(me.x-spots.x, me.z-spots.z) < 1.25) { flash = 1; end(true) } else if (left <= 0) end(false)
   }
@@ -183,5 +196,5 @@ cv.onpointerup = cv.onpointercancel = e => { if (hold?.id === e.pointerId) { hol
 const key = e => e.key.length === 1 ? e.key.toLowerCase() : e.key; addEventListener('keydown', e => { if (mode !== 'run' || e.ctrlKey || e.metaKey) return; keys.add(key(e)); if (e.key.startsWith('Arrow')) e.preventDefault() }); addEventListener('keyup', e => keys.delete(key(e))); addEventListener('blur', () => { keys.clear(); hold = null; $('#stick').hidden = true })
 $('#go').onclick = () => { audio(); begin() }; $('#mute').onclick = () => { sound = !sound; $('#mute').textContent = sound ? 'Sound on' : 'Sound off'; if (vol) vol.gain.setTargetAtTime(sound ? 1 : 0, ac.currentTime, .05) }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume() }); addEventListener('resize', size); size(); if (!location.hash.includes('test')) requestAnimationFrame(frame)
-window.__c = {me, tick, begin, get item() { return item }, lockOne, reach, free, get doors() { return doors }, get mode() { return mode }, set mode(m) { mode = m }, get left() { return left }, set left(v) { left = v }, near, mid, keys, START, EXIT, LINKS, CELL, get spots() { return spots }, set shut(v) { shut = v }}
+window.__c = {me, tick, begin, get item() { return item }, get led() { return led }, rightWay, light, lockOne, reach, free, get doors() { return doors }, get mode() { return mode }, set mode(m) { mode = m }, get left() { return left }, set left(v) { left = v }, near, mid, keys, START, EXIT, LINKS, CELL, get spots() { return spots }, set shut(v) { shut = v }}
 </script></body></html>
