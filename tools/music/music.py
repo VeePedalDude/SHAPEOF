@@ -23,7 +23,10 @@ def fetch(n):
     url,ver=REPOS[n]; d=W/f'{n}-{ver}'
     if d.exists(): return d
     W.mkdir(parents=True,exist_ok=True); t=W/f'{n}-{ver}.part'; shutil.rmtree(t,ignore_errors=True)
-    if (H/'bundled'/n).exists(): shutil.copytree(H/'bundled'/n,t)
+    if (H/'bundled'/n).exists():
+        shutil.copytree(H/'bundled'/n,t); lib=t/'DaisyDuino.json'
+        if lib.exists():                                         # the library's 187 small files travel as one; put them back
+            for p,text in json.loads(lib.read_text()).items(): q=t/'third_party/DaisyDuino'/p; q.parent.mkdir(parents=True,exist_ok=True); q.write_text(text)
     else: subprocess.run(['git','clone','-q',url,t],check=True); subprocess.run(['git','-C',t,'checkout','-q',ver],check=True)
     t.rename(d); return d
 def pedals(): return {p.stem:p.parent for p in sorted(fetch('completedfx').rglob('*.ino'))}
