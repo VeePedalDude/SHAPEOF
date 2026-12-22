@@ -27,6 +27,18 @@ pack("concrete", "Concrete036", [.50, .485, .44], 1.5, .7, 2.2, .9)
 pack("wreck", "Concrete042C", [.545, .50, .435], 1.15, 1.1, .25, .6, .95)
 pack("metal", "Metal053C", [.27, .185, .14], .85, .95, 3., 1.2, smooth=1.1)
 pack("pipe", "Metal062C", [.40, .385, .34], 1.1, .8, 2., 1.4, smooth=1.1)
+# mattress leather (Poly Haven); its slope map is an .exr
+L = packs / "leather" / "textures"
+c = np.asarray(Image.open(L / "fabric_leather_01_diff_1k.jpg").convert("RGB")).astype(np.float32)/255
+ro = np.asarray(Image.open(L / "fabric_leather_01_rough_1k.jpg").convert("L")).astype(np.float32)/255
+d = cv2.imread(str(L / "fabric_leather_01_disp_1k.png"), cv2.IMREAD_UNCHANGED)[..., 0].astype(np.float32)/65535
+import OpenEXR
+nm = np.asarray(OpenEXR.File(str(L / "fabric_leather_01_nor_gl_1k.exr"), separate_channels=False).parts[0].channels["RGB"].pixels).astype(np.float32)[..., :3]*2-1
+nm[..., :2] -= nm[..., :2].mean((0, 1))              # level it, or the whole bed looks tilted to the light
+c, ro, nm = (cv2.resize(x, (640, 640), interpolation=cv2.INTER_AREA) for x in (c, ro, nm))
+g = c.mean(2); crack = np.clip((g - cv2.GaussianBlur(g, (0, 0), 6))*2.2, -.3, .15)
+save("leather", tint(c, [.335, .19, .145], 1.35, .85))
+save("leather_n", np.dstack([nm[..., 0]*.9+.5, nm[..., 1]*.9+.5, .667+crack, np.clip((1-ro)*2.4, .15, 1)]), 86)
 # wire mesh, enlarged so single links can be read
 c, o, d = rd("Chainmail003", "Color"), rd("Chainmail003", "Opacity"), rd("Chainmail003", "Displacement")
 print("mesh solid", round(float(o.mean()), 2)); z = 256

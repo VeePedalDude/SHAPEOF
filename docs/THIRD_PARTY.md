@@ -11,3 +11,4 @@
 | three.js r128 | Title screen 3D | https://github.com/mrdoob/three.js (loaded from cdnjs) | MIT |
 | Cinzel | Title screen menu font | Google Fonts | SIL OFL 1.1 |
 | VT323 | Walk test font | Google Fonts | SIL OFL 1.1 |
+| fabric_leather_01 (1K) | Title screen: mattress | https://polyhaven.com/a/fabric_leather_01 | CC0 1.0 |

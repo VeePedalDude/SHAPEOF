@@ -38,7 +38,7 @@ const ART = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = mat
 $('logo').src = ART.logo
 const ren = new T.WebGLRenderer({canvas: $('v'), antialias: false}); ren.setPixelRatio(1); ren.autoClear = true
 const tl = new T.TextureLoader(), tex = {}, rel = {}
-for (const n of ['wallA','wallB','doorB','doorR','floor','concrete','wreck','metal','pipe','mesh','sheet']) {
+for (const n of ['wallA','wallB','doorB','doorR','floor','concrete','wreck','metal','pipe','mesh','sheet','leather']) {
   for (const [o, k] of [[tex, n], [rel, n+'_n']]) { const x = o[n] = tl.load(ART[k]); x.wrapS = x.wrapT = T.RepeatWrapping; x.anisotropy = 8 }
 }
 const blank = new T.DataTexture(new Uint8Array([128,128,170,255]), 1, 1); blank.needsUpdate = true
@@ -98,7 +98,7 @@ class Shape {
       A('position','p',3); A('normal','n',3); A('uv','u',2); b.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 1))
       const glow = {lamp: [3.2,3,2.4], red: [3.2,.12,.07]}[name]
       const mat = new T.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, extensions: {derivatives: true}, uniforms: {
-        map: {value: tex[name] || white}, rel: {value: rel[name] || blank}, gloss: {value: {floor: .8, wallA: .4, wallB: .4, doorR: .55, doorB: .4, metal: 1.1, pipe: 1.3, mesh: .8, concrete: .3, wreck: .22}[name] ?? .06}, deep: {value: RELIEF*(name === 'mesh' ? .2 : name === 'wreck' ? 1.35 : 1)}, shade: {value: o.occ ? 1 : 0},
+        map: {value: tex[name] || white}, rel: {value: rel[name] || blank}, gloss: {value: {floor: .8, wallA: .4, wallB: .4, doorR: .55, doorB: .4, metal: 1.1, pipe: 1.3, mesh: .8, concrete: .3, wreck: .22, leather: 1.5}[name] ?? .06}, deep: {value: RELIEF*(name === 'mesh' ? .2 : name === 'wreck' ? 1.35 : 1)}, shade: {value: o.occ ? 1 : 0},
         occA: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...v.slice(0,3)))}, occB: {value: (o.occ || [[9,9,9],[9,9,9]]).map(v => new T.Vector3(...(v.length > 3 ? v.slice(3) : v)))}, lp: {value: o.lp.map(v => new T.Vector3(...v))}, lc: {value: o.lc.map(v => new T.Vector3(...v))},
         box: {value: new T.Vector3(...(o.box || [0,0,0]))}, glow: {value: new T.Vector3(...(glow || [0,0,0]))},
         time, fog: {value: o.fog}, amb: {value: o.amb}, fall: {value: o.fall}}})
@@ -108,10 +108,10 @@ class Shape {
   }
 }
 // a cushion: box with sloped edges
-function pad(g, x0, y0, z0, x1, y1, z1, e) {
-  g.box('sheet', x0,y0,z0,x1,y1-e,z1,.7); const a = y1-e, i = [[x0,z1],[x1,z1],[x1,z0],[x0,z0]], j = [[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e],[x0+e,z0+e]]
-  i.forEach(([x, z], k) => { const m = (k+1)%4; g.quad('sheet', [x,a,z],[i[m][0],a,i[m][1]],[j[m][0],y1,j[m][1]],[j[k][0],y1,j[k][1]], [0,0,.5,.06]) })
-  g.quad('sheet', [j[0][0],y1,j[0][1]],[j[1][0],y1,j[1][1]],[j[2][0],y1,j[2][1]],[j[3][0],y1,j[3][1]], [0,0,.6,1])
+function pad(g, m0, x0, y0, z0, x1, y1, z1, e) {
+  g.box(m0, x0,y0,z0,x1,y1-e,z1,1.1); const a = y1-e, i = [[x0,z1],[x1,z1],[x1,z0],[x0,z0]], j = [[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e],[x0+e,z0+e]]
+  i.forEach(([x, z], k) => { const m = (k+1)%4; g.quad(m0, [x,a,z],[i[m][0],a,i[m][1]],[j[m][0],y1,j[m][1]],[j[k][0],y1,j[k][1]], [0,0,.5,.06]) })
+  g.quad(m0, [j[0][0],y1,j[0][1]],[j[1][0],y1,j[1][1]],[j[2][0],y1,j[2][1]],[j[3][0],y1,j[3][1]], m0 === 'leather' ? [0,0,.8,2.4] : [0,0,.6,1])
 }
 function pipe(g, x, y, r) { for (let k = 0; k < 8; k++) { const a = k*Math.PI/4, b = a+Math.PI/4, p = q => [x+r*Math.cos(q), y+r*Math.sin(q)]
   g.quad('pipe', [...p(a),2.5],[...p(b),2.5],[...p(b),-2.5],[...p(a),-2.5], [k*.06,0,k*.06+.06,3.5]) } }
@@ -141,7 +141,7 @@ shots.roll = (() => {
   g.box('lamp', -.11,h-.07,-1.1,.11,h-.03,.5); g.box('metal', -.17,h-.04,-1.2,.17,h,.6)
   g.box('red', -h,.8,.96,-h+.06,.88,1.1)
   for (const x of [-.72,-.58,.68]) { pipe(g, x,h-.1,.038); for (const w of [-1.6,-.1,1.4]) g.box('metal', x-.055,h-.15,w,x+.055,h,w+.05,.9) }
-  pad(g, .28,-.4,-2.0,.86,-.25,-.3,.05); pad(g, .33,-.27,-1.95,.81,-.15,-1.6,.06); g.box('metal', .26,-.46,-2.04,.88,-.4,-.26,.9)
+  pad(g, 'leather', .28,-.4,-2.0,.86,-.25,-.3,.05); pad(g, 'sheet', .33,-.27,-1.95,.81,-.15,-1.6,.06); g.box('metal', .26,-.46,-2.04,.88,-.4,-.26,.9)
   for (const [x, w] of [[.27,-2.02],[.83,-2.02],[.27,-.32],[.83,-.32]]) g.box('metal', x,-h,w,x+.045,-.02,w+.045,.9)
   for (const w of [-2.02,-.32]) for (const y of [-.05,-.16]) g.box('metal', .27,y,w,.875,y+.035,w+.035,.9)
   const at = [...Array(16)].map((_, k) => M(0,0,-L*(k-1),0,0,k*P/2))
