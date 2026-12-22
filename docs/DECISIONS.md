@@ -22,8 +22,12 @@
 | 2026-12-22 | The game plays the new mixes, made on our own synth; the SHRUB recordings are retired |
 | 2026-12-22 | The map comes before any new rooms |
 | 2026-12-22 | KC wants step-by-step guidance through the rest of the level; the first attempt's quality wasn't good enough |
+| 2026-12-22 | The ward is one connected place, walked with a following camera, and expansive: travel and discovery like old RPGs |
+| 2026-12-22 | Challenge rooms use a modified first-person view |
 
 ## Open
+- How do challenge rooms work? (KC has an idea)
+- Are fights the first-person, answer-a-question kind in KC's battle pictures?
 - What kind of game is it?
-- Does it run in a browser?
+- Does the finished game stay in the browser?
 - Which engine? (Depends on the two above.)

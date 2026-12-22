@@ -23,7 +23,7 @@ characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the 
 reveals the plan but not the rooms or locks. Look from KC's ward survey drawing (`tools/opening/make_map.py`). The plan (16 rooms, 21 doors) is at the top of `game/title/opening/ward.js`; change it there and map, doors and stand-ins follow.
 Not carried over from the ROM: containment sealing and resetting doors, light switches, people, encounters, saving. The office's far doors stay shut until the Ward Adjudicant exists, so the staircase can't be reached.
 
-**Layout not decided:** KC asked on 2026-12-22 to move away from walking room to room and wanted a sample of each option. `tools/layout_samples` has three playable ones made from his art: connected ward (his Ward 03 picture), travel by map, and first person with no walking (his lobby and roof). Waiting for his pick before any more rooms.
+**Layout, KC's pick 2026-12-22:** samples 1 and 3 from `tools/layout_samples`. The ward is one connected place the patient walks, but much bigger than the sample, for a sense of travel and discovery like old RPGs. Challenge rooms use a modified version of the first-person view; KC has an idea for them and hasn't described it yet, so ask. The grey stand-in rooms and room-to-room fades in the game are the old layout, to be replaced.
 
 **Next:** the rest of the level, one room at a time. KC wants to be walked through it step by step; he called the first attempt "potato quality". Start with South Observation. Still open: what a fight feels like.
 
