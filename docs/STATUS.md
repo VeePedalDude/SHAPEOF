@@ -11,7 +11,7 @@ Isometric walk test in `tools/walk_test`.
 
 **Placeholders and things Claude added that KC has not approved:**
 - Continue only shows a message.
-- **Every room past the first is a grey stand-in** (marked PLACEHOLDER ROOM on screen), drawn by `ward.js` from the ROM's plan so the map and doors can be used. Real rooms replace them one at a time, with KC.
+- **The rooms beyond Ward 03 are grey stand-ins** (marked PLACEHOLDER ROOM on screen), drawn by `ward.js` from the ROM's plan. Real rooms replace them one at a time, with KC.
 - Which furniture the map shows in which room, tapping a map room for its name, and the drawer's stand-in picture.
 - The pill cup, wall mirror and open door in the room picture were drawn by Claude to match the art.
 - Lit door windows with shadows passing behind them.
@@ -20,10 +20,15 @@ Isometric walk test in `tools/walk_test`.
 characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the right and holds the book in the left; Daniel's plumb bob is on his left wrist.
 
 **The map (ward survey), built 2026-12-22:** button at top right, or M. Rules from the ROM: one lone room and "There is nothing beyond the room" until you leave it; then rooms fill in as you walk, locked doors show red, and the drawer in Supply Record holds a directory that
-reveals the plan but not the rooms or locks. Look from KC's ward survey drawing (`tools/opening/make_map.py`). The plan (16 rooms, 21 doors) is at the top of `game/title/opening/ward.js`; change it there and map, doors and stand-ins follow.
-Not carried over from the ROM: containment sealing and resetting doors, light switches, people, encounters, saving. The office's far doors stay shut until the Ward Adjudicant exists, so the staircase can't be reached.
+reveals the plan but not the rooms or locks. Look from KC's ward survey drawing (`tools/opening/make_map.py`). The plan (16 rooms, 20 doors) is at the top of `game/title/opening/ward.js`; change it there and map, doors and stand-ins follow.
+Not carried over from the ROM: containment sealing, light switches, people, encounters, saving. The office's far doors stay shut until the Ward Adjudicant exists, so the staircase can't be reached.
 
-**Layout, KC's pick 2026-12-22:** samples 1 and 3 from `tools/layout_samples`. The ward is one connected place the patient walks, but much bigger than the sample, for a sense of travel and discovery like old RPGs. Challenge rooms use a modified version of the first-person view; KC described them on 2026-12-22 (see DECISIONS); `tools/challenge_sample` is a playable sample waiting for his look. Its 2:00 timer, exit in the first room, shut doors random locking, the 3.5 second map (shows shut doors and the exit, not the item) and the diamond-shaped optional item are Claude's stand-ins, and the end lines come from his Pattern Reconciliation storyboard. The grey stand-in rooms and room-to-room fades in the game are the old layout, to be replaced.
+**Layout, KC's pick 2026-12-22:** samples 1 and 3 from `tools/layout_samples`. The ward is one connected place the patient walks, but much bigger than the sample, for a sense of travel and discovery like old RPGs. Challenge rooms use a modified version of the first-person view; KC described them on 2026-12-22 (see DECISIONS); `tools/challenge_sample` is a playable sample waiting for his look. Its 2:00 timer, exit in the first room, shut doors random locking, the 3.5 second map (shows shut doors and the exit, not the item) and the diamond-shaped optional item are Claude's stand-ins, and the end lines come from his Pattern Reconciliation storyboard. 
+
+**Everything joined up, 2026-12-22 (KC: "build up what we have so far"):** title, opening, first room, then KC's painted Ward 03 walked with a following camera (it covers four rooms of the plan: South Observation, Nurses Station, both Patient Room 01), then grey rooms, the key, the treatment room escape (`challenge.js`), and the Charge Nurse's office.
+One whole path: cell keypad, Ward 03, far door keypad, Containment A, Maintenance Passage (key), back to Containment A, Treatment Room, office. Claude's stand-in choices: where the key is and that it opens the office, which doors lock at random (every 35 to 80 s, X doors, never the ones in sight; keypads always reopen them), which plan door each painted door is, the grey treatment frame and desk.
+Two procedures a level, one level-up a level; Level shows in the chart but does nothing yet. The nurse shows KC's credentials picture and "The fight is not built yet." Nothing is saved between visits. One plan door (Containment A to Nurses Station) was removed because the painting has four doors.
+`tools/layout_samples` and `tools/challenge_sample` are the earlier test pages; the game has its own copy of the escape.
 
 **Next:** the rest of the level, one room at a time. KC wants to be walked through it step by step; he called the first attempt "potato quality". Start with South Observation. Still open: what a fight feels like.
 

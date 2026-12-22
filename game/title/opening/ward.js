@@ -23,11 +23,12 @@ const ROOMS = [
   {name: 'Elevator Landing',     at: [1,0], size: [7,6], things: [['unit',.86,.32]]},
 ]
 // from, to, side of the first room (0 north, 1 east, 2 south, 3 west), kind, locked at the start.
-// P stays open once solved. R locks again behind you. X can be locked again by containment (containment is not built yet). S opens with the story.
+// P stays open once solved. K needs the key. R locks again behind you. X locks again at random while you walk (room.js, LOCK_EVERY). S opens with the story.
 const DOORS = [
   [0,1,0,'P',true], [1,2,0,'P'], [2,3,3,'P'], [3,4,0,'P',true], [4,5,0,'P'], [4,6,1,'R',true], [6,2,2,'X',true], [1,7,1,'P'], [7,8,1,'P'], [7,10,0,'X',true],
-  [9,10,3,'P'], [10,2,3,'X',true], [10,12,0,'P'], [9,11,0,'P'], [11,12,3,'R',true], [12,6,3,'X',true], [12,13,0,'P'], [13,14,1,'S',true], [6,15,0,'P'], [15,5,3,'X',true], [15,13,1,'S',true],
+  [9,10,3,'P'], [10,12,0,'P'], [9,11,0,'P'], [11,12,3,'R',true], [12,6,3,'X',true], [12,13,0,'K',true], [13,14,1,'S',true], [6,15,0,'P'], [15,5,3,'X',true], [15,13,1,'S',true],
 ]
+const KEY = 9, TREATMENT = 12, BOSS = 13               // the room with the key, the room with the treatment frame, the Charge Nurse's office (stand-in choices)
 const DIRECTORY = 5                                      // the room whose drawer holds the ward directory
 const PITCH = 190, UNIT = 17, WALL = 11, HALL = 20       // map drawing: room spacing, one tile, wall thickness, half a passage
 const TALL = 150, TILE = 31, RISE = 14.5                 // stand-in rooms: wall height, and one tile across and down
@@ -43,6 +44,15 @@ const start = () => ({here: 0, left: false, seen: ROOMS.map((_, i) => i === 0), 
 const side = (d, room) => d.a === room ? d.side : (d.side+2)%4, other = (d, room) => d.a === room ? d.b : d.a
 const of = (w, room) => w.doors.filter(d => d.a === room || d.b === room)
 
+// ---- the painted ward: KC's Ward 03 picture covers four rooms of the plan, walked as one place with a following camera ----
+// Everything here is measured on the picture, 1341 x 1066. size = how much bigger than the first room's Mara the figures are drawn.
+const PAINTED = {name: 'Ward 03', rooms: [1, 2, 7, 8], w: 1341, h: 1066, size: 1.22, wide: 700, speed: 118,
+  floor: [[[1195,192],[1280,240],[1172,292],[1030,350],[1030,372],[795,488],[790,570],[905,632],[935,600],[1150,704],[1072,742],[945,684],[745,772],[598,846],[598,640],[470,572],[362,506],[470,462],[515,498],[575,530],[628,540],[655,528],[655,468],[880,362],[945,330],[985,312]],
+    [[598,735],[745,772],[392,958],[300,896],[380,858],[462,816],[500,790],[590,806]], [[372,520],[470,462],[438,448],[358,484],[282,514],[222,520],[268,546]]], block: [[852,592,66,34]],
+  // plan door: what you tap, where you stand to use it, its little lamp
+  doors: {0: {hit: [496,628,566,800], go: [548,822], lamp: [580,742]}, 2: {hit: [506,336,586,520], go: [560,536], lamp: [600,432]}, 6: {hit: [872,204,948,362], go: [925,358], lamp: [960,262]}, 9: {hit: [1176,66,1244,210], go: [1212,222], lamp: [1258,152]}},
+  stairs: {hit: [750,690,960,900], go: [770,752]},
+  zone: (x, y) => x < 480 && y < 580 ? 8 : x > 985 && y < 400 ? 7 : y > 735 || (x < 700 && y > 640) ? 1 : 2}
 // ---- the survey ----
 const box = i => { const {at: [c, r], size: [u, v]} = ROOMS[i], w = u*UNIT, h = v*UNIT; return {x: c*PITCH+(PITCH-w)/2, y: r*PITCH+(PITCH-h)/2, w, h} }
 const EDGE = b => [[b.x+b.w/2, b.y], [b.x+b.w, b.y+b.h/2], [b.x+b.w/2, b.y+b.h], [b.x, b.y+b.h/2]], STEP = [[0,-1],[1,0],[0,1],[-1,0]]
@@ -110,7 +120,7 @@ function standIn(i, w) {                                 // PLACEHOLDER picture:
     if (k === 0 || k === 3) { poly([up(q[0], 96), up(q[1], 96), q[1], q[0]], d.locked ? '#6b6a64' : '#0b0b0a', '#141311'); const [x, y] = up(q[1], 62); g.fillStyle = '#141311'; g.fillRect(x+4, y-3, 12, 14); g.fillStyle = hue; g.fillRect(x+7, y, 6, 6) }
     else { const o = k === 1 ? P(.7, 0) : P(0, .7), z = P(0, 0), e = [o[0]-z[0], o[1]-z[1]]; poly([q[0], q[1], [q[1][0]+e[0], q[1][1]+e[1]], [q[0][0]+e[0], q[0][1]+e[1]]], '#77746a', '#141311'); poly(q.concat([up(q[1], -5), up(q[0], -5)]), hue) }
   }
-  g.textAlign = 'center'; g.fillStyle = '#b9b095'; g.font = '19px VT323,monospace'; g.globalAlpha = .7; g.fillText('PLACEHOLDER ROOM', 256, P(u, v)[1]+42); return c
+  g.textAlign = 'center'; g.fillStyle = '#b9b095'; g.font = '19px VT323,monospace'; g.globalAlpha = .7; g.fillText('PLACEHOLDER ROOM', 256, Math.min(446, P(u, v)[1]+34)); return c
 }
-return {ROOMS, DIRECTORY, start, of, side, other, survey, found, shape, standIn}
+return {ROOMS, DIRECTORY, KEY, TREATMENT, BOSS, PAINTED, start, of, side, other, survey, found, shape, standIn}
 })()

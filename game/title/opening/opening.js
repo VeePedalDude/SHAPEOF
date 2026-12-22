@@ -21,7 +21,7 @@ let root, host, text, quit, art = {}, chosen = 0, name = ''
 // ---- sound ----
 let on = false, now = null, want = null, bits, cues; const songs = {}
 async function music(n) {
-  want = n; if (!on) return
+  want = n; if (!n) return hush(); if (!on) return
   const c = host.ctx(); songs[n] ||= fetch(file(n+'.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))
   let buf; try { buf = await songs[n] } catch (e) { delete songs[n]; return console.warn(e) }
   if (!on || want !== n || now?.n === n) return
@@ -132,12 +132,12 @@ async function start(h) {
   try {
     loadBits().catch(console.warn)
     const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png',
-      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png',
+      door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png', ward: 'ward.webp', nurse_eye: 'nurse_eye.webp', nurse_card: 'nurse_card.webp',
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig)
-    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat})(sig, chosen)
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, escape: parent => Challenge({parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen)
   } catch (e) { if (!sig.aborted) { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }

@@ -115,3 +115,8 @@
 @media(max-height:520px){#op .survey{padding:4px 66px}#op .where{top:8px;padding:0 180px}#op .plan{width:min(100%,600px);--h:calc(100dvh - 58px);grid-template:auto auto auto 1fr auto/minmax(0,1fr) 210px;column-gap:14px;border-width:18px 24px}#op .plan h2,#op .plan h3,#op .plan .note-line,#op .legend,#op .plan>button{grid-column:2;justify-self:start}#op .plan .note-line{text-align:left}#op .plan canvas{grid-column:1;grid-row:1/6}#op .legend{align-content:start;flex-direction:column}#op .plan h2{font-size:28px}#op .plan h3{font-size:19px}}
 @media(min-width:900px) and (min-height:521px){#op .plan{width:max-content;min-width:420px}}
 @media(prefers-reduced-motion:reduce){#op .room>canvas{transition:none}}
+/* Ward 03, and the Charge Nurse */
+#op .room.wide>canvas{left:0;top:0;transform:none}#op .room.wide .vit,#op .room.wide .open-chart,#op .room.wide .back,#op .room.wide .foot,#op .room.wide .where{text-shadow:0 0 4px #000,0 0 10px #000,0 0 16px #000}
+#op .room.wide .vit::before{content:"";position:absolute;inset:-8px;z-index:-1;background:#000a;filter:blur(8px)}#op .room.wide .open-chart{background:#000a}
+#op .nurse{background:#050505;display:grid;place-content:center;justify-items:center;gap:14px;padding:62px 10px 20px;text-align:center}#op .nurse p{margin:0;color:#b9b095}#op .nurse>button:not(.shut){border:2px solid var(--rule);min-height:46px;padding:0 20px}
+#op .badge{display:grid;grid-template-columns:1fr 1fr;border:2px solid #b08e6c;max-width:min(100%,900px)}#op .badge img{display:block;width:100%;height:100%;object-fit:cover}@media(max-aspect-ratio:1/1){#op .badge{grid-template-columns:1fr;width:min(100%,(100dvh - 190px)*.5)}}@media(max-height:480px){#op .nurse{padding:8px 66px;gap:6px}#op .badge{width:min(100%,(100dvh - 100px)*2.1)}}
