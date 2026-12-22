@@ -100,3 +100,4 @@
 @media(max-height:520px){#op .foot{bottom:14px;padding:0 170px;font-size:18px}}
 @media(max-height:560px) and (min-width:600px){#op .act{bottom:42px}#op .keypad{flex-direction:row;gap:20px;padding:6px 66px 34px}#op .plate{height:100%}#op .chart{padding:8px 66px 40px}#op .mirror{padding-top:12px}#op .note{width:min(46%,420px)}#op .mirror{flex-direction:row;padding:12px 66px 10px}#op .frame{width:calc((100dvh - 26px)*.745)}#op .mirror .row{flex-direction:column}#op .talk .clipboard{min-height:150px}#op .paper{width:min(100%,740px);grid-template:auto 1fr/110px 150px 1fr}#op .paper h2{display:none}#op .page{grid-column:3;min-height:0}}
 @media(prefers-reduced-motion:reduce){#op *,#op *::after{animation:none!important;transition:none!important}}
+#op .open-chart[inert]{visibility:hidden}
