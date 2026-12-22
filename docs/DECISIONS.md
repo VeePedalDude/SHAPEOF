@@ -30,9 +30,13 @@
 | 2026-12-22 | Challenge room: the character is strapped in for a bizarre procedure (KC's treatment room art), then it cuts to first person. Timed escape through the whole level, no map, seen as ultra-grainy CCTV like KC's dotted reference photo |
 | 2026-12-22 | Before a challenge run the map of the level flashes for a few seconds, and there is a special item to find in it |
 | 2026-12-22 | A small red dot shows the correct path in the challenge run |
+| 2026-12-22 | Escaping is meant to be fairly easy. The hard part is the special item: a whole level-up, hidden off the beaten path |
+| 2026-12-22 | The player can only have the procedure twice. After that: "Referral not accepted. Must return to provider." (Which isn't possible) |
 
 ## Open
-- What the special item is, and whether it is a bonus or needed to get out
+- The level-up: what the object looks like, and whether it can be won twice. Stand-in rule in the sample: you lose it if you don't get out
+- Two procedures per treatment room, or two in the whole game?
+- What a level gives you (there is no levelling in the game yet)
 - Challenge rooms: how long the timer is, where the way out is, what failing costs, what winning gives, whether anything hunts you
 - Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
