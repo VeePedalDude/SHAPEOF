@@ -6,6 +6,7 @@
 Needs python3 with numpy, scipy and mido, plus g++, git and ffmpeg. Leave the song name off to see the list. `--dry` skips the pedals.
 
 - `songs.json`: every song. Which MIDI, which sound plays each part, how loud, through which pedal.
+- `finish.py`: the last step, for phone speakers and headphones. Overtones that stand in for bass a phone can't play, warmth, width, evenness, loudness. `--plain` skips it.
 - `../synth/`: our synth and its sounds. `*.ctl`: pedal knob settings, one file for each ear.
 - `shrub/`: the older way, played on the SHRUB firmware (not included). `shrub/heart.py` makes the heartbeat and is still used.
 
