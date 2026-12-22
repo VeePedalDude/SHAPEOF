@@ -1,0 +1,10 @@
+wave_a        sine
+wave_b        square
+morph         0.9796
+cutoff        1650
+res           0.3891
+attack        0.001008
+decay         0.1562
+sustain       0.001614
+release       0.714
+volume        0.2259

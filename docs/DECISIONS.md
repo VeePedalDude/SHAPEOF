@@ -15,6 +15,7 @@
 | 2026-12-22 | The opening sequence is the SNES ROM's (Build 19), rebuilt in the title screen's browser format |
 | 2026-12-22 | KC approved the rebuilt opening as the right shape for the game |
 | 2026-12-22 | Back views of the characters are Claude's interpretation; they need no specific detail |
+| 2026-12-22 | We make our own synth so the music tools never depend on someone else's firmware |
 
 ## Open
 - What kind of game is it?

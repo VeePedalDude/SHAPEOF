@@ -22,4 +22,7 @@ characters are lopsided. Mara's tentacle is her left arm; Morgan drags with the 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.
 
+**Our own synth** (`tools/synth`, KC's idea 2026-12-22, to stop depending on SHRUB): built, and all five songs remade with it by one command (`tools/audio/README.md`).
+The game still plays the SHRUB versions until KC has compared them.
+
 **How KC wants to work:** the biggest risk is generic filler. KC supplies the specific details; ask for them rather than inventing.

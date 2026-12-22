@@ -1,0 +1,38 @@
+{
+ "_help": "Each song: a MIDI file, how long one lap is, which sound plays each MIDI channel (drums = channel 9 is the heartbeat), how loud each dry part is, and which parts go through which pedal. Levels are in dB; more negative is quieter.",
+ "title": {"midi": "The_Shape_Intro_Music_Box_Heartbeat.mid", "lap": 144, "level": -15.8, "limit": 0.92, "kbps": 128,
+  "sounds": {"0": "strings", "1": "glass", "2": "counterpoint", "3": "low", "4": "musicbox", "5": "ekg", "9": "heartbeat"},
+  "dry": {"heartbeat": -23.5, "low": -28, "strings": -31, "glass": -28, "counterpoint": -32, "musicbox": -31, "ekg": -44},
+  "pedals": [
+   {"pedal": "Menger", "knobs": "menger", "from": ["low"], "level": -30, "lowcut": 45},
+   {"pedal": "Tesseract", "knobs": "tesseract", "from": ["strings"], "level": -25.5, "lowcut": 120},
+   {"pedal": "GhostDoppler", "knobs": "doppler", "from": ["glass"], "level": -27.5, "lowcut": 150},
+   {"pedal": "PS1VoidReverb", "knobs": "ps1", "from": ["counterpoint", "musicbox"], "level": -30.5, "lowcut": 200},
+   {"pedal": "NumbersStation", "knobs": "station", "from": ["ekg"], "level": -37, "lowcut": 250},
+   {"pedal": "GhostBox", "knobs": "ghost", "from": ["strings", "glass"], "level": -33, "lowcut": 220, "swell": true}]},
+ "authorization": {"midi": "01_Observer_Authorization.mid", "lap": 96, "level": -20,
+  "sounds": {"0": "strings", "1": "counterpoint", "2": "musicbox", "3": "low"},
+  "dry": {"strings": -31, "counterpoint": -29, "musicbox": -41, "low": -28},
+  "pedals": [
+   {"pedal": "Tesseract", "knobs": "tesseract", "from": ["strings"], "level": -25.5, "lowcut": 120},
+   {"pedal": "GhostDoppler", "knobs": "doppler", "from": ["counterpoint"], "level": -28, "lowcut": 150},
+   {"pedal": "PS1VoidReverb", "knobs": "ps1", "from": ["musicbox"], "level": -38, "lowcut": 200},
+   {"pedal": "Menger", "knobs": "menger", "from": ["low"], "level": -30, "lowcut": 45}]},
+ "selection": {"like": "authorization", "midi": "02_Patient_Selection.mid", "lap": 48},
+ "room": {"midi": "03_Protected_Difference_Overworld.mid", "lap": 76.8, "level": -20,
+  "sounds": {"0": "pizz", "1": "counterpoint", "2": "glass", "3": "low"},
+  "dry": {"pizz": -28, "counterpoint": -27.5, "glass": -35, "low": -28},
+  "pedals": [
+   {"pedal": "PS1VoidReverb", "knobs": "ps1", "from": ["pizz"], "level": -32, "lowcut": 160},
+   {"pedal": "GhostDoppler", "knobs": "doppler", "from": ["counterpoint"], "level": -28.5, "lowcut": 150},
+   {"pedal": "Tesseract", "knobs": "tesseract", "from": ["glass"], "level": -32, "lowcut": 200},
+   {"pedal": "Menger", "knobs": "menger", "from": ["low"], "level": -31, "lowcut": 45}]},
+ "keypad": {"midi": "Keypad_Frenetic_Inversion.mid", "lap": 53.333333, "level": -20,
+  "sounds": {"0": "pizz", "1": "musicbox", "2": "glass", "3": "low"},
+  "dry": {"pizz": -27, "musicbox": -31, "glass": -33, "low": -27},
+  "pedals": [
+   {"pedal": "PS1VoidReverb", "knobs": "ps1", "from": ["pizz"], "level": -33, "lowcut": 160},
+   {"pedal": "GhostDoppler", "knobs": "doppler", "from": ["musicbox"], "level": -32, "lowcut": 200},
+   {"pedal": "Tesseract", "knobs": "tesseract", "from": ["glass"], "level": -31, "lowcut": 200},
+   {"pedal": "Menger", "knobs": "menger", "from": ["low"], "level": -30, "lowcut": 45}]}
+}

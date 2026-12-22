@@ -13,3 +13,5 @@ Thumbs.db
 *.fwsc
 *.fwsc.txt
 *.raw
+build/
+__pycache__/

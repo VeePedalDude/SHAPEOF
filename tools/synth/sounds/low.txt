@@ -1,0 +1,15 @@
+wave_a        saw
+wave_b        hollow
+morph         0.8538
+sub           0.9891
+cutoff        477.7
+res           0.06276
+slope         2
+sweep         0.206
+sweep_attack  0.08974
+sweep_decay   0.7132
+attack        0.9827
+decay         0.06616
+sustain       0.9054
+release       1.023
+volume        0.6926

@@ -1,0 +1,14 @@
+wave_a        sine
+wave_b        sine
+fm            0.1307
+fm_ratio      3
+fm_decay      1.759
+noise         0.2422
+noise_decay   0.05732
+cutoff        1606
+res           0.009199
+attack        0.001622
+decay         0.09372
+sustain       0
+release       0.1485
+volume        0.3796
