@@ -7,7 +7,7 @@ description: "KC's music rig: turns MIDI into finished music through his own syn
 
 MIDI -> our synth -> KC's Daisy pedals (his real CompletedFX code, run on the computer by his daisyrig) -> one shared room (his Grandfather) -> finishing stage -> WAV and MP3.
 
-Everything is in this folder, nothing to download: the synth and its sounds, and `bundled.zip` with all the pedals (code and READMEs) and the runner. The tool unpacks that by itself into `~/.cache/kc-music-rig`. It needs python3 with numpy, scipy and mido, plus g++ and ffmpeg (`pip install mido --break-system-packages` if missing).
+Everything is in this folder, nothing to download: the synth and its sounds, all the pedals with their READMEs (`bundled/completedfx`), and the runner. It needs python3 with numpy, scipy and mido, plus g++ and ffmpeg (`pip install mido --break-system-packages` if missing).
 
 ## Making a song
 
@@ -35,7 +35,7 @@ KC writes the music. If there's no MIDI, ask for it, or ask whether he wants som
 - `finish`: any setting from the top of `finish.py`.
 - `like`: in a file with several songs, start from another one.
 
-Sounds are in `sounds/*.txt`, one setting per line, with every setting explained at the top of `synth/synth.hpp`. Knob settings are `knobs/NAMEL.ctl` and `NAMER.ctl`: one file per ear, slightly different, which is what makes a mono pedal stereo. Read the pedal's README in `~/.cache/kc-music-rig/completedfx-*/` before writing new ones. Your own `.txt` and `.ctl` files next to Song.json win over the ones here, so new sounds never need this folder changed.
+Sounds are in `sounds/*.txt`, one setting per line, with every setting explained at the top of `synth/synth.hpp`. Knob settings are `knobs/NAMEL.ctl` and `NAMER.ctl`: one file per ear, slightly different, which is what makes a mono pedal stereo. Read the pedal's README or control list before writing new ones. Your own `.txt` and `.ctl` files next to Song.json win over the ones here, so new sounds never need this folder changed.
 
 ## When KC says...
 

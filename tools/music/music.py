@@ -11,7 +11,7 @@
   music.py list                         every sound, pedal, knob setting and finishing setting
 
 --once = a song with an ending. Without it, the song loops: the WAV repeats with no gap."""
-import hashlib, json, os, shutil, subprocess, sys, zipfile; import numpy as np, mido; from pathlib import Path; from concurrent.futures import ThreadPoolExecutor
+import hashlib, json, os, shutil, subprocess, sys; import numpy as np, mido; from pathlib import Path; from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import butter, sosfiltfilt; from scipy.io import wavfile
 H=Path(__file__).resolve().parent; W=Path(os.environ.setdefault('MUSIC_BUILD',str(Path.home()/'.cache/kc-music-rig'))); sys.path[:0]=[str(H),str(H/'synth')]
 REPOS={'completedfx':('https://github.com/VeePedalDude/CompletedFX','e2677cf'),'rig':('https://github.com/VeePedalDude/EARTHLING-','a1e6564')}   # the exact versions the mixes were made with
@@ -23,10 +23,8 @@ def fetch(n):
     url,ver=REPOS[n]; d=W/f'{n}-{ver}'
     if d.exists(): return d
     W.mkdir(parents=True,exist_ok=True); t=W/f'{n}-{ver}.part'; shutil.rmtree(t,ignore_errors=True)
-    if (H/'bundled.zip').exists():
-        with zipfile.ZipFile(H/'bundled.zip') as z: z.extractall(t,[q for q in z.namelist() if q.startswith(n+'/')])
-        (t/n).rename(d); shutil.rmtree(t); return d
-    subprocess.run(['git','clone','-q',url,t],check=True); subprocess.run(['git','-C',t,'checkout','-q',ver],check=True)
+    if (H/'bundled'/n).exists(): shutil.copytree(H/'bundled'/n,t)
+    else: subprocess.run(['git','clone','-q',url,t],check=True); subprocess.run(['git','-C',t,'checkout','-q',ver],check=True)
     t.rename(d); return d
 def pedals(): return {p.stem:p.parent for p in sorted(fetch('completedfx').rglob('*.ino'))}
 def daisyrig(*a): return subprocess.run([sys.executable,fetch('rig')/'daisyrig',*a],check=True,capture_output=True)
