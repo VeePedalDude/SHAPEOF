@@ -1,7 +1,7 @@
-# Where things stand (2026-12-21)
+# Where things stand (2026-12-22)
 
 **Done, waiting on KC's final look:** title screen. 12 versions of 3 scenes (corridor, stairwell, maze), 2:24 loop matched
-to KC's intro music. Live page: https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz (private to KC).
+to KC's intro music, now played on SHRUB through his Daisy pedals (`tools/audio/shrub`). Live page: https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz (private to KC).
 
 **Usable:** Mara, Daniel and Morgan sprites, facing down-left, 3 frames each (`assets/art/characters`, made by `tools/make_sprites.py`).
 Isometric walk test in `tools/walk_test`.

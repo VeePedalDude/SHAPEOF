@@ -314,7 +314,7 @@ $('snd').onclick = async () => {
   const now = song ? song.at() : start === null ? 0 : (performance.now()-start)/1000 % LOOP
   if (song) { song = null; start = performance.now()-now*1000; label(false); gain.gain.setTargetAtTime(0, ctx.currentTime, .08); const n = node; setTimeout(() => n.stop(), 500); return }
   try {
-    if (!ctx) { try { ctx = new AudioContext({sampleRate: 22050}) } catch { ctx = new AudioContext() } }
+    if (!ctx) { try { ctx = new AudioContext({sampleRate: 32000}) } catch { ctx = new AudioContext() } }
     ctx.resume(); $('snd').textContent = 'Loading'
     buffer ||= await fetch('title.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
     const t = start === null ? 0 : (performance.now()-start)/1000 % LOOP

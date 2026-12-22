@@ -11,6 +11,7 @@
 | 2026-12-21 | Title screen loops seamlessly; scenes are reused reversed and inverted for variety |
 | 2026-12-21 | No character sprites on the title screen |
 | 2026-12-21 | New art is made by hand in ChatGPT from prompts written here |
+| 2026-12-22 | Title music is KC's intro played on SHRUB and run through his CompletedFX Daisy pedals |
 
 ## Open
 - What kind of game is it?
