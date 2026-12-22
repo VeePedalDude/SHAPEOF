@@ -24,9 +24,15 @@
 | 2026-12-22 | KC wants step-by-step guidance through the rest of the level; the first attempt's quality wasn't good enough |
 | 2026-12-22 | The ward is one connected place, walked with a following camera, and expansive: travel and discovery like old RPGs |
 | 2026-12-22 | Challenge rooms use a modified first-person view |
+| 2026-12-22 | Every level has doors, keys and door puzzles. Keys open some doors; some keys are found, others are carried by special enemies |
+| 2026-12-22 | Some doors stay open once opened; some lock again at random |
+| 2026-12-22 | There is a boss room |
 
 ## Open
-- How do challenge rooms work? (KC has an idea)
+- How do challenge rooms work? KC has an idea and said to wait for it (2026-12-22). Don't design or ask ahead.
+- Different styles and themes for the different layers: KC is leaning yes ("we could probably"). Are the layers the six wings in his picture?
+- One boss room for the game, or one per level? Is the first the Charge Nurse?
+- Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
 - Are fights the first-person, answer-a-question kind in KC's battle pictures?
 - What kind of game is it?
 - Does the finished game stay in the browser?
