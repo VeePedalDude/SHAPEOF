@@ -54,6 +54,7 @@
 | 2026-12-23 | KC liked the lighting. Added next, from a list of suggestions: room sound, things that move, and the small touches (bloody footprints, locked doors that shake, short fades between areas) |
 | 2026-12-23 | Next detail work, picked from the list: character animation, and wall and floor detail |
 | 2026-12-23 | The repo has a master doc (`docs/MASTER.md`) that works as memory for Claude. KC plans to split the work into several chats |
+| 2026-12-23 | Fights need a lot more movement; the fight music needs more aggressive synth sounds; the music rig gets a drum machine for the missing drums |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -65,7 +66,7 @@
 - What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
 - Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
 - What the other forces are that drag the player to 100% FIT
-- Suggested, not picked yet: things found only in one room (needs KC's ideas), the ward reacting to FIT, fights matching the lighting
+- Suggested, not picked yet: things found only in one room (needs KC's ideas), the ward reacting to FIT, fights taking on the colour of the room you are in
 - What is on each room's walls and floors (`tools/level/detail.py`) is Claude's pick, waiting on KC. The worn red line in the halls leads nowhere in particular yet
 - The light in level 1 (room colours, which lamps fail, how dark it is) is Claude's first pass, waiting on KC
 - After losing, you wake in the first room at half health with your items (Claude's choice, using KC's call box words)

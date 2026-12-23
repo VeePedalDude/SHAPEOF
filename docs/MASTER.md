@@ -19,16 +19,17 @@ For any chat (or person) picking this game up cold. Read this first, then `DECIS
 - He says "tool loaded" while he waits. It means carry on.
 
 ## Where it stands
-Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail.
+Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail; moving fights and the new fight music.
 
-**Not built:** saving, endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors, snare and hi-hat sounds in the music rig.
-**Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights matching the room's light, seeing enemies coming, phone vibration.
+**Not built:** saving, endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors.
+**Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights taking on the room's colour, seeing enemies coming, phone vibration.
 
 ## Run it
     sh tools/setup.sh               once per machine (about 3 minutes; makes .work/, not in git)
     sh tools/build.sh               after any change in game/title/opening or tools/title/template.html
     sh tools/build.sh level         after any change in tools/level
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
+    python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
 Always build before testing or committing: it stamps file names so phones don't keep old files.
 
@@ -42,6 +43,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Shadows, dust, how dark, floor shine (live) | top of `opening/light.js` |
 | Enemies, items, statuses, numbers, FIT amounts, debt prices, fight lines | `opening/battle/combat.json` |
 | How a fight runs | `opening/battle.js` |
+| How a fight looks and moves: enemy parts, attacks, hands, effects | top of `opening/stage.js` |
 | Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
 | Geometry and the map | `opening/ward.js` |
 | Treatment escape (first person) | `opening/challenge.js` |
@@ -49,6 +51,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Ward sounds: volumes and timing / the sounds themselves | `opening/ambience.js` / `tools/opening/make_ambience.py` |
 | Menu and button sounds | `tools/opening/make_sfx.py` |
 | Songs | `tools/audio/songs.json`, played by `tools/music` (see its `SKILL.md`) |
+| Drums: kits and patterns | `tools/music/drums.py`, `tools/music/kits/` |
 | Characters: poses, turns, motion | `tools/make_sprites.py`, `make_backs.py`, `make_turns.py`, `make_motion.py`, in that order |
 | Pictures cut from KC's art | `tools/opening/make_*.py` |
 | Title screen | `tools/title/template.html` |
@@ -69,6 +72,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 - `kit.py` and `build_level.py` use a fixed random order. An extra `rng` call moves every stain and lamp after it. New random things get their own generator.
 - Names on the page are shared: `.go`, `.ask`, `.now` clashed once. Check `opening.css` before adding a class.
 - The test browser has no graphics card. New Game takes about 17 seconds there; at double pixel density it times out. That is the machine, not the game.
+- `#op .room canvas` in `opening.css` centres every canvas in the ward. A new canvas inside an overlay needs its own rule, or it lands off to one side.
 - `combat.json` totals matter: level 1 must hold exactly 25% FIT.
 - Reduced-motion phones: every new movement needs a still version (`calm.matches`).
 - Nobody has tested on a real phone but KC, and no test can hear.

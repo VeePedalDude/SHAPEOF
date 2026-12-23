@@ -341,69 +341,60 @@
  "battle": {
   "midi": "../../reference/archive_2026-12-21/05_Audio/Protected_Difference_Encounter_Metal_V2.mid",
   "lap": 44.651136,
-  "level": -20,
+  "level": -18,
   "sounds": {
-   "0": "musicbox",
-   "1": "low",
-   "2": "glass",
-   "3": "pizz",
-   "4": "pizz#2",
-   "5": "pizz#3",
-   "9": "heartbeat"
+   "0": "squarelead",
+   "1": "pickbass",
+   "2": "dread",
+   "3": "chug",
+   "4": "stab",
+   "5": "pulse",
+   "9": "drums"
   },
   "dry": {
-   "musicbox": -31,
-   "low": -27.9,
-   "glass": -34.3,
-   "pizz": -28.4,
-   "pizz#2": -37,
-   "pizz#3": -28,
-   "heartbeat": -30.4
+   "squarelead": -26.5,
+   "pickbass": -27.5,
+   "dread": -31,
+   "chug": -25,
+   "stab": -29.5,
+   "pulse": -33,
+   "drums": -20.6
   },
   "pedals": [
+   {
+    "pedal": "NeuronFuzz",
+    "knobs": "neuron",
+    "from": [
+     "chug"
+    ],
+    "level": -30.5,
+    "lowcut": 130
+   },
+   {
+    "pedal": "ParasiteDistortion",
+    "knobs": "parasite",
+    "from": [
+     "squarelead"
+    ],
+    "level": -34,
+    "lowcut": 300,
+    "note": "KC's gated square fuzz, doubling the lead"
+   },
    {
     "pedal": "GhostDoppler",
     "knobs": "doppler",
     "from": [
-     "musicbox"
+     "squarelead",
+     "stab"
     ],
-    "level": -32,
-    "lowcut": 200
-   },
-   {
-    "pedal": "Menger",
-    "knobs": "menger",
-    "from": [
-     "low"
-    ],
-    "level": -30.9,
-    "lowcut": 45
-   },
-   {
-    "pedal": "Tesseract",
-    "knobs": "tesseract",
-    "from": [
-     "glass"
-    ],
-    "level": -33.3,
-    "lowcut": 200
-   },
-   {
-    "pedal": "PS1VoidReverb",
-    "knobs": "ps1",
-    "from": [
-     "pizz",
-     "pizz#2",
-     "pizz#3"
-    ],
-    "level": -32,
-    "lowcut": 160
+    "level": -37,
+    "lowcut": 260
    },
    {
     "pedal": "NESGrainShimmer",
     "knobs": "grain",
     "from": [
-     "musicbox"
+     "pulse"
     ],
     "then": [
      [
@@ -411,24 +402,27 @@
       "doppler"
      ]
     ],
-    "level": -33,
-    "lowcut": 170,
-    "note": "grain octaves on the main melody"
+    "level": -39,
+    "lowcut": 300,
+    "note": "grain octaves, pushed back"
    }
   ],
-  "heartbeat": {
-   "longer": 1.7,
-   "tick": 0.5,
-   "pitch": 1.12,
-   "warm": 1.2
-  },
-  "room": -19,
-  "human": 0.5,
+  "room": -24,
+  "human": 0.35,
   "finish": {
-   "glue": 2.5,
-   "bass": 1
+   "glue": 2.2,
+   "bass": 1.0,
+   "bass_warm": 1.2,
+   "duck": 0.42,
+   "air": 0.8,
+   "tape": 0.5,
+   "body": 0.2,
+   "loud": -14.5
   },
   "overlap": 1,
-  "kbps": 112
+  "kbps": 112,
+  "drums": {
+   "kit": "metal"
+  }
  }
 }

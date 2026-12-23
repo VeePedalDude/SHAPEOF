@@ -1,0 +1,10 @@
+# An example. python3 drums.py beat patterns/thrash.txt thrash.wav
+tempo 172
+steps 4
+kit metal
+kick   x.x...x. x.x...x. x.x...x. x.xxx.xx
+snare  ....X... ....X... ....X... ....X.oX
+hat    x.o.x.o. x.o.x.o. x.o.x.o. x.o.x...
+crash  X....... ........ ........ ........
+tom1   ........ ........ ........ .....x..
+tom3   ........ ........ ........ ......x.

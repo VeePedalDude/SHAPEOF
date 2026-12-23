@@ -1,0 +1,25 @@
+# ward: soft and wrong. A dull thud, cloth, a tin tray, breath for hats. For quiet scenes
+kick.tune 41
+kick.punch 92
+kick.length .42
+kick.click .10
+kick.beater .12
+kick.drive 1.0
+snare.tune 142
+snare.crack .18
+snare.wires .45
+snare.wire_hz 2600
+snare.length .26
+snare.drive 1.0
+hat.bright 4800
+hat.sizzle 1.0
+hat.length .07
+metal.tune 263
+metal.length .8
+metal.drive 1.0
+tom.tune .74
+tom.length .55
+tom.stick .1
+bus.squeeze .15
+bus.drive 0
+bus.room .30

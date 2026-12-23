@@ -26,7 +26,7 @@ async function music(n) {
   let buf; try { buf = await songs[n] } catch (e) { delete songs[n]; return console.warn(e) }
   if (!on || want !== n || now?.n === n) return
   hush(1.2); const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.loopStart = .5;   // a second of overlap at each end
-  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, c.currentTime, .4); s.start(0, 1); now = {n, s, g}
+  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, c.currentTime, .4); s.start(0, 1); now = {n, s, g, t: c.currentTime}
 }
 function hush(t = .6) { if (!now) return; const {s, g} = now; now = null; g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, host.ctx().currentTime, t/4); s.stop(host.ctx().currentTime+t*2) }
 async function loadBits() { if (bits || !on) return; const [b, c] = await Promise.all([fetch(file('sfx.wav')).then(r => r.arrayBuffer()), fetch(file('sfx.json')).then(r => r.json())]); cues = c; bits = await host.ctx().decodeAudioData(b) }
@@ -138,7 +138,7 @@ async function start(h) {
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); j.combat = await fetch(file('battle/combat.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig)
-    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file}, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen)
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n === 'battle' ? host.ctx().currentTime-now.t : null}, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen)
   } catch (e) { if (!sig.aborted) { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }

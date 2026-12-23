@@ -21,7 +21,7 @@ python3 music.py list                      # sounds, pedals, knob settings, fini
 
 Work on a copy of the user's MIDI in a folder of its own. The first run of each pedal takes some seconds to build. After that a song takes a few minutes, and a remix that only changes levels or finishing is much faster, because pedal passes are remembered. Run one song per command and use a long timeout. Memory grows with length: a 2:24 loop needs about 3 GB, so for anything over about 4 minutes, use `--once` or split it.
 
-`new` gives a sensible first cast, not a finished mix. Read what it printed, tell KC which sound and pedal each part got, and pass on any NOTE. Snare, hats and other drums have no sounds yet: only kicks play, as the heartbeat.
+`new` gives a sensible first cast, not a finished mix. Read what it printed, tell KC which sound and pedal each part got, and pass on any NOTE. A drum track goes to the drum machine; one with only kicks plays as the heartbeat.
 
 KC writes the music. If there's no MIDI, ask for it, or ask whether he wants something composed first.
 
@@ -37,6 +37,22 @@ KC writes the music. If there's no MIDI, ask for it, or ask whether he wants som
 
 Sounds are in `sounds/*.txt`, one setting per line, with every setting explained at the top of `synth/synth.hpp`. Knob settings are `knobs/NAMEL.ctl` and `NAMER.ctl`: one file per ear, slightly different, which is what makes a mono pedal stereo. Read the pedal's README or control list before writing new ones. Your own `.txt` and `.ctl` files next to Song.json win over the ones here, so new sounds never need this folder changed.
 
+## The drum machine
+
+`drums.py` makes every drum from tones and noise. All the General MIDI drum notes work: kick, snare, rim, clap, hats (closing one stops the open one), toms, crash, china, ride, metal, shaker.
+
+```
+python3 drums.py kits                          # metal, ward, machine
+python3 drums.py play metal                    # hear every drum in a kit
+python3 drums.py beat patterns/thrash.txt      # a step pattern: x hit, X hard, o soft, . nothing. --mid FILE.mid also writes MIDI
+```
+
+In a song: `"sounds": {"9": "drums"}`, `"drums": {"kit": "metal"}`, `"dry": {"drums": -20.6}`. The rest of the mix ducks under its kick (`finish.duck`). A kit is a text file of `drum.setting value` lines in `kits/`, or next to Song.json; every setting and its default is at the top of `drums.py`. Hits vary a little, but the same way every lap, so loops still join.
+
+## Aggressive sounds
+
+`chug` (palm-muted guitar), `squarelead`, `pickbass`, `stab` (orchestra hit), `dread` (driven strings) and `pulse`. They use the amp in `synth/shape.py`: any sound file can set `amp_drive`, `amp_tight`, `amp_mid`, `amp_top`, `amp_low`, `amp_double` and `amp_mix`, explained there. KC's NeuronFuzz (`neuron`) and ParasiteDistortion (`parasite`) knob settings go well on top.
+
 ## When KC says...
 
 | He says | Change |
@@ -48,7 +64,10 @@ Sounds are in `sounds/*.txt`, one setting per line, with every setting explained
 | squashed, pumping | `finish.glue` down, `finish.duck` down |
 | muddy | `finish.bass_warm` and `finish.body` down, pedal `lowcut` up |
 | harsh | `finish.air` down, `finish.tape` up |
-| percussion too loud | `dry.heartbeat` down; see below |
+| percussion too loud | `dry.heartbeat` or `dry.drums` down; see below |
+| more aggressive, heavier | swap soft sounds for the aggressive ones; `amp_drive` up; `amp_tight` up if it gets muddy |
+| drums don't cut through | `dry.drums` up 1 to 2, `finish.glue` down, `finish.duck` up |
+| snare or kick too much | `snare.level` or `kick.level` in the kit |
 | melody needs colour | the NESGrainShimmer -> GhostDoppler chain, which adds octaves in grains |
 
 Change one thing he asked for at a time, and keep the last version so he can compare.

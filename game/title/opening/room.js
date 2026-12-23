@@ -28,7 +28,7 @@ const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup:
 my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
-const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm}); let roam = 0, rolled = 0
+const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm, beat: sound.beat}); let roam = 0, rolled = 0
 const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k]).map(k => { const [name, price] = C.debt.prices[k], n = Math.floor(my.log[k]); return {name, n, sum: Math.ceil(n*price)} }), owed = () => charges().reduce((a, q) => a+q.sum, 0)          // owed() is what the ending will ask for
 
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
@@ -420,7 +420,7 @@ function walk(dt) {
   for (const o of ward ? [0, .5, -.5, 1, -1, 1.35, -1.35] : [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; return true } }
   return false
 }
-readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (!busy) { sfx('button_press'); ok() } }
   run((t, dt) => {

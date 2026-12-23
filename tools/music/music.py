@@ -75,9 +75,11 @@ def read(f):
         for q in (str(c),f't{i}'): out.setdefault(q,[]).append((t,max(.02,T-t),n,v))
         info.setdefault('tracks',{}).setdefault(c,set()).add(i); info['end']=last; info['end_s']=T
     bar=m.ticks_per_beat*4*sig[0]/sig[1]; info['lap']=info.get('end_s',0)+mido.tick2second(int(max(1,np.ceil(info.get('end',0)/bar-.02))*bar)-info.get('end',0),m.ticks_per_beat,tempo); return out,info
-def part(name,sound,notes,lap,laps,times,human,heart,extra,folder):
+def part(name,sound,notes,lap,laps,times,human,heart,extra,folder,kit=None):
     """Two laps in one take when it loops, so the tail of the first is already ringing when the second starts."""
     n=int(laps*lap*R)
+    if sound=='drums':                                       # the drum machine: the whole kit in stereo, and the kick alone for the mix to lean on
+        import drums; y,k=drums.play([(t+q*lap,d,m,v) for q in range(times) for t,d,m,v in notes if t+q*lap<n/R],n/R,(kit or {}).get('kit','metal'),folder,lap); return np.concatenate([y,k[:,None]],1)
     if sound=='heartbeat':
         from heart import thump,LUB,DUB; y=np.zeros(n+R); L,F,K,D=(heart.get(k,v) for k,v in (('longer',1),('tick',1),('pitch',1),('warm',0))); warm=lambda h,c:h if not D else np.tanh(h/c['level']*D)/np.tanh(D)*c['level']; hit={q:warm(thump(**{**c,'hold':c['hold']*L,'fade':c['fade']*L,'tick':c['tick']*F,'mid':c['mid']*K,'end':c['end']*K}),c) for q,c in ((36,LUB),(35,DUB))}
         for k in range(times):
@@ -100,8 +102,11 @@ def make(name,s,folder,out,wet=True,fin=True,tweak=None):
         if not loops: z=np.zeros((N,2),np.float32); z[:min(N,len(y))]=y[:N]; z[-4*R:]*=np.cos(np.linspace(0,np.pi/2,4*R))[:,None].astype(np.float32)**2; return z
         z=y[N:2*N].astype(np.float32); k=np.sin(np.linspace(0,np.pi/2,X))[:,None].astype(np.float32)**2; z[-X:]=z[-X:]*(1-k)+y[N-X:N]*k; return z
     missing=[c for c in s['sounds'] if c not in mid]; assert not missing,f"{s['midi']} has no notes on {missing}. It has: {sorted(mid)}"
-    dry={p:part(p,p.split('#')[0],mid[c],lap,laps,times,0 if not fin else s.get('human',1),s.get('heartbeat',{}),s.get('tune',{}).get(p),folder) for c,p in s['sounds'].items()}
-    at=lambda z,l:z*np.float32(db(l)/max(1e-9,z.std(dtype=float))); d={p:at(turn(dry[p]),l) for p,l in s['dry'].items()}; heart=d.pop('heartbeat',None); m=sum(d.values(),np.zeros((N,2),np.float32))
+    dry={p:part(p,p.split('#')[0],mid[c],lap,laps,times,0 if not fin else s.get('human',1),s.get('heartbeat',{}),s.get('tune',{}).get(p),folder,s.get('drums')) for c,p in s['sounds'].items()}
+    kick=None
+    if 'drums' in dry: z=dry.pop('drums'); kick=z[:,2]; dry['drums']=z[:,:2]
+    at=lambda z,l:z*np.float32(db(l)/max(1e-9,z.std(dtype=float))); d={p:at(turn(dry[p]),l) for p,l in s['dry'].items()}; heart=d.pop('heartbeat',None); kit=d.pop('drums',None); m=sum(d.values(),np.zeros((N,2),np.float32))
+    if kit is not None: q=turn(np.stack([kick]*2,1))[:,0]; kick=q*np.float32(db(s['dry']['drums'])/max(1e-9,turn(dry['drums']).std(dtype=float)))
     def knobs(k): f=folder/f'{k}.ctl'; return f if f.exists() else H/'knobs'/f'{k}.ctl'
     def around(z,cut):
         E=2*R; return sosfiltfilt(butter(2,cut,'high',fs=R,output='sos'),np.vstack([z[-E:],z,z[:E]]),axis=0)[E:E+N].astype(np.float32)
@@ -118,15 +123,17 @@ def make(name,s,folder,out,wet=True,fin=True,tweak=None):
         with ThreadPoolExecutor(2) as T:
             for z in T.map(pedal,s['pedals']): m+=z
     if wet and fin and s.get('room',-15):                        # everything shares one small room: KC's Grandfather
-        q=m.mean(1,dtype=float)+(0 if heart is None else heart.mean(1,dtype=float)*.5); q=np.concatenate([q,q,q[:R]]) if loops else q
+        q=m.mean(1,dtype=float)+(0 if heart is None else heart.mean(1,dtype=float)*.5)+(0 if kit is None else kit.mean(1,dtype=float)*.35); q=np.concatenate([q,q,q[:R]]) if loops else q
         z=around(turn(np.stack([stomp(q,'Grandfather',knobs('room'+e)) for e in 'LR'],1)),140); m+=at(z,20*np.log10(m.std())+s.get('room',-15))
     opt={**s.get('finish',{}),**(tweak or {})}
     if heart is not None:
         from finish import beat,DEFAULT; m=m*(1-(opt.get('duck',DEFAULT['duck']) if fin else 0)*beat(heart.mean(1)))[:,None]+heart
-    low=[d[p] for p in d if p.split('#')[0]=='low']; dry.clear(); d.clear()
+    if kit is not None:                                      # everything makes room for the kick, and the drums stay on top
+        from finish import beat,DEFAULT; m=m*(1-(opt.get('duck',DEFAULT['duck']) if fin else 0)*beat(kick))[:,None]+kit
+    low=[d[p] for p in d if p.split('#')[0] in('low','pickbass')]; dry.clear(); d.clear()
     k=db(s.get('level',-20))/m.std(); m=np.tanh(m*k/.9)*.9; c=min(1,s.get('limit',.9)/np.abs(m).max()); m*=c
     if fin:
-        from finish import finish; m=finish(m,opt,([] if heart is None else [(heart.mean(1)*k*c,8.0)])+[(q.mean(1)*k*c,1.1) for q in low])
+        from finish import finish; m=finish(m,opt,([] if heart is None else [(heart.mean(1)*k*c,8.0)])+([] if kit is None else [(kick*k*c,2.0)])+[(q.mean(1)*k*c,1.1) for q in low])
     out.mkdir(parents=True,exist_ok=True); o=round(s.get('overlap',0)*R)    # overlap = extra seconds repeated at each end, for a player that crossfades the loop itself
     x=np.vstack([m[-o:],m,m[:o]]) if o else m; raw=x.astype(np.float32).tobytes(); F=['ffmpeg','-v','error','-y','-f','f32le','-ar',str(R),'-ac','2','-i','-']
     subprocess.run([*F,'-b:a',f"{s.get('kbps',256)}k",out/f'{name}.mp3'],input=raw,check=True)
@@ -151,9 +158,8 @@ def new(f,once):
     s={'midi':os.path.relpath(f,Path(f).parent),'lap':round(info['lap'],6),'loop':not once,'level':-20,'sounds':{},'dry':{},'pedals':[]}; by={}
     for k,v in st.items():
         if v is None:
-            h=[n for n in mid[k] if n[2] in(35,36)]; other=len(mid[k])-len(h)
-            if other: notices.append(f'{other} drum notes (snare, hats and so on) have no sound here yet and will be silent. Kicks (35, 36) play as the heartbeat.')
-            if h: s['sounds'][k]='heartbeat'; s['dry']['heartbeat']=-30.4; s['heartbeat']={'longer':1.7,'tick':.5,'pitch':1.12,'warm':1.2}
+            if all(n[2] in(35,36) for n in mid[k]): s['sounds'][k]='heartbeat'; s['dry']['heartbeat']=-30.4; s['heartbeat']={'longer':1.7,'tick':.5,'pitch':1.12,'warm':1.2}
+            else: s['sounds'][k]='drums'; s['dry']['drums']=-25; s['drums']={'kit':'metal'}; print(f"  {k:>4} {len(mid[k]):5} drum notes -> the drum machine, kit metal")
             continue
         w='low' if k==bass or (v['prog'] is not None and 32<=v['prog']<40) else 'strings' if v['chords']>=1.6 and v['length']>.6 else ('counterpoint' if v['length']>.3 else 'musicbox') if k==tune else ('musicbox' if v['pitch']>=76 else 'pizz') if v['length']<.3 else 'glass'
         seen[w]=seen.get(w,0)+1; p=w if seen[w]==1 else f'{w}#{seen[w]}'; s['sounds'][k]=p; quiet=max(-9,min(0,10*np.log10(max(.03,v['busy'])/.7)))   # a part that plays rarely would come out far too loud otherwise
@@ -179,6 +185,6 @@ def main(a):
         for n in a[1:] or S: assert n in S,f'No song {n}. There is: {list(S)}'; make(n,S[n],f.parent,Path(out[0]) if out else f.parent,not dry,not plain,tw)
     elif what in('check','compare'): import check; check.check(a) if what=='check' else check.compare(a[0],a[1],float(when[0]) if when else None,Path(out[0]) if out else Path('.'))
     elif what=='list':
-        print('Sounds: ',', '.join(sorted(p.stem for p in (H/'sounds').glob('*.txt'))),', heartbeat (kicks only)',sep=''); print('Knob settings:',', '.join(sorted({p.stem[:-1] for p in (H/'knobs').glob('*.ctl')}))); print('Pedals:',', '.join(pedals())); s=(H/'finish.py').read_text(); print('Finishing settings:\n'+s[s.index('DEFAULT=dict(')+14:s.index('\nlo=')])
+        print('Sounds: ',', '.join(sorted(p.stem for p in (H/'sounds').glob('*.txt'))),', heartbeat (kicks only), drums',sep=''); print('Drum kits:',', '.join(sorted(p.stem for p in (H/'kits').glob('*.txt')))); print('Knob settings:',', '.join(sorted({p.stem[:-1] for p in (H/'knobs').glob('*.ctl')}))); print('Pedals:',', '.join(pedals())); s=(H/'finish.py').read_text(); print('Finishing settings:\n'+s[s.index('DEFAULT=dict(')+14:s.index('\nlo=')])
     else: print(__doc__); sys.exit(2)
 if __name__=='__main__': main(sys.argv[1:])

@@ -80,6 +80,11 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - `tools/level/detail.py` paints walls and floors by room kind: pipes and valves in Maintenance, steel plates, scratches and tallies in Containment, tile and a floor drain in Treatment, wallpaper, panelling and an eye laid in the floor in the office, a ring round the chair in Assessment, loose sheets in Supply, a handrail and a worn red line in the halls, and so on. Pictures only, no words. Ward 03's painting is untouched.
 - Tests and setup moved into the repo (`tools/setup.sh`, `tools/build.sh`, `tools/tests/`).
 - Checked: every room by eye, the playthrough for all three patients. Not checked: a real phone.
+**Moving fights, aggressive music, drum machine, 2026-12-23 (KC: "the battle scenes are too static"):**
+- `opening/stage.js` shows the fight on one canvas. Each enemy picture has moving parts, its own two attacks and a death (lists at the top). Patients attack in their own way: Mara lashes, Daniel throws figures and drops the plumb bob, Morgan calls down light. Shake, sparks, a slipping picture when afflicted, a red heartbeat when Vitality is low, and the room leans on the music's beat. No art was redrawn. Reduced motion keeps only fades.
+- The fight song now uses the sounds KC's MIDI asks for by name: square lead, picked bass, palm-muted guitar, orchestra hits, driven strings, pulse. The synth has an amp (`tools/music/synth/shape.py`), and his NeuronFuzz and ParasiteDistortion are in the mix.
+- Drum machine: `tools/music/drums.py`, three kits, step patterns.
+- Checked: all nine enemies, real fights in three screen shapes, the playthrough, and the mix by measurement (close to KC's own demo of the song). Not checked: a real phone, or by ear.
 **Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
