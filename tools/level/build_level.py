@@ -20,7 +20,9 @@ KIND={'unlisted':(.62,.60,.78),'far':(.52,.66,.62),'boss':(.40,.40,.66),'lift':(
 for i,s in enumerate(SP):
     if s.get('kind') in KIND: f[own==i+1]*=np.array(KIND[s['kind']],np.float32)
 img[floor]=f[floor]; PN[floor]=0
+STAINS=[]; STANDS=[]; CLOTHS=[]; TAPS=[]; SCREENS=[]
 def splat(a,b,size,wet=1.):
+    if size>.65: STAINS.append([round(float(a),2),round(float(b),2),round(float(.9*size),2)])          # you can tread in it
     for _ in range(int(26*size)):
         x,y=pt(a+rng.normal(0,.42*size),b+rng.normal(0,.42*size)); q=int(x),int(y); w=rng.integers(1,2+int(3*size)); r=slice(max(0,q[1]),q[1]+max(1,w//2)),slice(max(0,q[0]),q[0]+w); m=own[r]>0; img[r][m]=img[r][m]*(1-.62*wet)+np.array([26,28,104])*.62*wet
 for i,s in enumerate(SP):
@@ -115,7 +117,11 @@ def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
     def go():
         x,y=pt(a,b); h,w=p.shape[:2]
         ao=np.exp(-(((xx-x)/(rad[0]*13))**2+((yy-y)/(rad[0]*6.5))**2)**1.4)*(.5 if shadow else .3); ao[PN!=0]=0; img[:]*=1-ao[...,None]          # where it touches the floor
-        put(p,int(x-w*foot[0]),int(y-h*foot[1]),idx,(a,b,y))
+        x0,y0=int(x-w*foot[0]),int(y-h*foot[1]); put(p,x0,y0,idx,(a,b,y)); sec=next((s['secret'] for s in SP if s.get('secret') and s['rect'][0]<a<s['rect'][2] and s['rect'][1]<b<s['rect'][3]),None); m_=lambda q:w-1-q if mirror else q
+        if name=='stand': STANDS.append([x0+m_(9),y0+15,y0+27,sec])                                # the line under the bag
+        if name in('sink','basin'): TAPS.append([x0+8,y0+4,y0+8,sec])
+        if name=='monitor': SCREENS.append([x0,y0,sec])
+        if name=='curtain_front': CLOTHS.append(dict(plane=idx,poly=[[x0+m_(q),y0+z] for q,z in((5,7),(30,19),(30,50),(5,38))],secret=sec))
     draw.append((a+b,go)); blocks.append([a,b,rad[0],rad[1]]); PROPS.append((idx,a,b,min(rad)*.72+(.35 if rad[0]>1.5 else 0),p.shape[0]*foot[1]*(.8 if rad[0]>1.5 else .92) if foot[1]<1.5 else 0))
     if name in('sink','basin'): BASINS.append([round(a,2),round(b,2)])
 # walls and their doors
@@ -142,12 +148,12 @@ prop('chair',*C('assess',.36,.38),(.56,.8),(1.3,1.1)); prop('cabinet',*C('assess
 for v in(.2,.45,.7): prop('machine',*C('maint',.1,v),(.5,.8),(.7,.7))
 for u in(.35,.6,.85): prop('cabinet',*C('maint',u,.1),(.5,.85),(.7,.7))
 prop('box6',*C('maint',.5,.7),(.5,.7),(.6,.6))
-prop('nurse',*C('boss',.5,.34),(.5,.97),(1.6,1.3)); NURSE=[len(planes)-1,len(blocks)-1]
+prop('nurse',*C('boss',.5,.34),(.5,.97),(1.6,1.3)); NURSE=[len(planes)-1,len(blocks)-1]; PROPS.pop(); cv2.imwrite(str(O/'nurse.png'),D['nurse'])          # she is drawn live: she breathes
 AFTER={}                                                                        # the same spot once she is beaten: no nurse standing, KC's picture of her lying still
 def nurse_down(old=draw[-1][1]):
     x,y=(int(v) for v in pt(*C('boss',.5,.34))); box=(slice(y-100,y+24),slice(x-46,x+46)); keep_=img[box].copy(); keep_h=hid[box].copy()
     duty=cv2.imread(str(kit.A/'Manic Charge Nurse -  Duty Concluded.png'))[455:,974:]; body=kit.cut(duty,[(v//2,w//2) for v,w in((985,640),(1050,600),(1110,540),(1180,486),(1240,520),(1310,556),(1396,575),(1398,650),(1385,700),(1398,770),(1330,806),(1200,775),(1140,800),(1080,770),(1000,730))],.36)
-    img[box]*=1; h,w=body.shape[:2]; put(body,x-w//2,y-h//2-6,None); AFTER.update(box=box,img=img[box].copy(),at=[x-46,y-100]); img[box]=keep_; hid[box]=keep_h; old()
+    img[box]*=1; h,w=body.shape[:2]; put(body,x-w//2,y-h//2-6,None); AFTER.update(box=box,img=img[box].copy(),at=[x-46,y-100]); img[box]=keep_; hid[box]=keep_h
 draw[-1]=(draw[-1][0],nurse_down)
 for u in(.08,.2,.8,.92): prop('cabinet',*C('boss',u,.06),(.5,.85),(.7,.7))
 for v in(.25,.45,.7): prop('machine',*C('boss',.05,v),(.5,.8),(.7,.7))
@@ -222,7 +228,7 @@ for a,b,how in E['ways']:
         else:
             x0,y0,x1,y1=map(int,box); across=(d['wall']=='a') if d else True; mid=int(np.floor(d['at'][1 if across else 0])) if d else (y0+1); cells=[[c,mid] for c in range(x0,x1)] if across else [[mid,c] for c in range(y0,y1)]; x,y=cells[-1] if d else cells[1]
     ways.append(dict(a=names.index(a),b=names.index(b),x=x+ox,y=y+oy,across=bool(across),door=door,cells=[[c+ox,e+oy] for c,e in cells]))
-data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
+data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
 print('walls and pieces',len(planes)-1,{p.name:p.stat().st_size//1024 for p in O.iterdir()})

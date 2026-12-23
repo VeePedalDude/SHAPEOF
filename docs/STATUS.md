@@ -69,7 +69,12 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - First room: `cell()` in `room.js`, one tube, with the call box and keypad glowing red.
 - Phones set to reduce motion get steady light and still dust.
 - Checked: every room, both hidden rooms, the elevator, the Examiner and guard scenes, one full run with Daniel. About 60 frames a second in a test browser. Not checked: a real phone.
-- Known: the Charge Nurse's standing shadow stays faintly on the floor behind her body after the fight.
+**Sound, movement and small touches, 2026-12-23 (KC: "Lets add 2,3 and 7"):**
+- `tools/opening/make_ambience.py` makes 19 sounds from tones and noise (`ambience.wav`); `opening/ambience.js` places them left/right, near/far, dull through walls. Volumes are at the top. Lamp hum follows the nearest lamps, failing lamps click and strike, taps and IV lines drip, floors change the footstep, and every 14 to 34 seconds something is heard in another room. Half as loud in menus, silent in fights and the treatment.
+- `room.js`, "small movement": curtains, IV drips, taps, the Treatment monitor (it shows the player's own heartbeat), the Charge Nurse breathing and turning her head, The Examiner leaning. The Charge Nurse is no longer painted into `level.png`; she is `nurse.png`, drawn live.
+- Footprints after stepping in a stain (they fade over about 2.5 minutes; Morgan leaves drag marks), locked doors rattle, and the light dips for a moment when you enter another area.
+- Reduced motion stops the movement and the dip.
+- Checked: every sound starts where it should, ward sound sits about 12 dB under the music, prints for all three, a full run with Mara. Not checked: a real phone, or by ear.
 **Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,

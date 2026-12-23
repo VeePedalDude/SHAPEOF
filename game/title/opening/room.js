@@ -1,7 +1,7 @@
 // Walking the ward, from the SNES ROM (Build 19). The first room is finished: call box, keypad, mirror, pill cup, door. Past it is the whole level, walked as one connected place around KC's painted Ward 03 (plan: tools/level/plan.json, code: ward.js).
 // The patient chart and the ward survey (map) open from anywhere.
 // opening.js hands this its tools (sound, screens, art). Words and numbers come from text.json.
-window.FirstRoom = ({el, show, run, wait, sfx, music, art, text, calm, beat, escape}) => async function room(sig, chosen) {
+window.FirstRoom = ({el, show, run, wait, sfx, music, art, text, calm, beat, sound, escape}) => async function room(sig, chosen) {
 // ---- values to tweak ----
 const PROCEDURES = 2                          // treatments the patient can have on each level
 const LOCK_EVERY = [35, 80]                   // seconds between doors locking on their own (only the X doors in plan.json)
@@ -34,7 +34,7 @@ const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k]).map(k =>
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
 const bar = el('div', {className: 'bar'}), num = el('span'), vit = el('div', {className: 'vit', role: 'img'}, pulse, bar, num), act = el('button', {className: 'act'}), hint = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
 const back = el('button', {className: 'back', textContent: 'Return to title'}), chartB = el('button', {className: 'open-chart', textContent: 'Patient chart'}), mapB = el('button', {className: 'open-chart open-map', textContent: 'Ward survey'}), sign = el('p', {className: 'where', role: 'status'})
-let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []
+let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []; const amb = Ambience({...sound, sig}); let away = false
 music('room')
 const s = await show('room', sig, cv, vit, hint, act, back, chartB, mapB, sign), p = pulse.getContext('2d')
 
@@ -151,7 +151,7 @@ function place(out) {                                    // false = the first ro
   for (const d of w.doors) { const [a, b] = d.at, [x, y] = Ward.at(a, b), side = () => { const [p, q] = Ward.tile(me.x, me.y), back = d.wall === 'a' ? p < a : q < b; return Ward.at(...(d.wall === 'a' ? [a+(back ? -1 : 1), b] : [a, b+(back ? -1 : 1)])) }
     THINGS['door_'+d.id] = {label: d.lock === 'key' ? 'Locked door' : 'Keypad', hit: around(x, y, 46, 125, 46, 26), get go() { return side() }, near: (u, v) => close(side(), 52)(u, v), on: () => d.locked, use: () => unlock(d)} }
   thing('cell', 'To Protected Difference', box(V.cell.hit), Ward.pt(V.cell.go), 40, () => travel(false))
-  V.shut.forEach((q, i) => thing('shut'+i, 'Locked door', box(q.hit), Ward.pt(q.go), 40, () => { sfx('rejection'); return say('Locked', ['This door needs a key.']) }))
+  V.shut.forEach((q, i) => thing('shut'+i, 'Locked door', box(q.hit), Ward.pt(q.go), 40, async () => { await rattle(q, ...Ward.pt(q.lamp)); return say('Locked', ['This door needs a key.']) }))
   thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, station)
   for (const m of L.mirrors) { const [x, y] = Ward.at(m.a, m.b); thing('mirror_'+m.id, 'Mirror', around(x, y, 34, 105, 34, 10), Ward.at(m.a, m.b+1.1), 58, () => look(m), () => !Ward.veil(m.a, m.b+1)) }
   thing('stairs', 'Stairs', box(V.stairs.hit), Ward.pt(V.stairs.go), 44, () => { sfx('rejection'); return say('Scripted access', ['Discharge requires the Ward Adjudicant consent.']) })
@@ -165,7 +165,8 @@ function place(out) {                                    // false = the first ro
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
 }
 function zone() {                                        // where in the level this is
-  const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; if (!my.rooms && NAMED.every(q => w.seen.has(q))) trying(() => { my.rooms = true; return fit(C.fit.rooms, 'Every room has been seen.') }); const n = Ward.name(me.x, me.y); if (n && n !== mark) { mark = n; sign.textContent = n }
+  const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; if (!my.rooms && NAMED.every(q => w.seen.has(q))) trying(() => { my.rooms = true; return fit(C.fit.rooms, 'Every room has been seen.') }); const n = Ward.name(me.x, me.y); if (n && n !== mark) { if (mark) gloom = 1; mark = n; sign.textContent = n; if (!calm.matches) sign.animate([{opacity: 0}, {opacity: 1}], {duration: 700}) }
+  if (STAIN.some(q => Math.hypot(q[0]-a, q[1]-b) < q[2])) wetFeet = 1;
   w.trail.add(Math.round(a/2)*2+','+Math.round(b/2)*2); for (const d of w.doors) if (!d.known && Math.hypot(d.at[0]-a, d.at[1]-b) < 7) d.known = true
 }
 const NAMED = L.spaces.filter(q => q.name && !q.secret).map(q => q.id)
@@ -193,7 +194,7 @@ async function key(k) { my.bill('pickup'); my.keys.push(k.id); sfx('success'); a
 async function treatment() {                             // two procedures a level; once the level-up is won, or both are used, that's all
   if (my.improved) { sfx('rejection'); return say('Procedure error', ['Improvement already on file.']) }
   if (my.treated >= PROCEDURES) { sfx('rejection'); return say('Referral not accepted', ['Must return to provider.']) }
-  const was = document.activeElement; busy++; keys.clear(); music(''); let end; try { end = await escape(s) } finally { busy--; music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
+  const was = document.activeElement; busy++; keys.clear(); music(''); let end; away = true; try { end = await escape(s) } finally { away = false; busy--; music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
   if (!end) return; my.bill('treatment'); my.treated++; if (end.level) { my.improved = true; B.levelUp(my, C); readout(); sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]); await fit(C.fit.treatment, 'The improvement has taken.') }
 }
 async function wash() {                                  // every wash basin takes away negative status effects, once there are some
@@ -236,14 +237,16 @@ async function beaten() {
 }
 function lockSome() {                                    // a door somewhere locks by itself. Its keypad always works from both sides, so nobody is trapped
   const [a, b] = Ward.tile(me.x, me.y), can = w.doors.filter(d => d.kind === 'X' && !d.locked && Math.hypot(d.at[0]-a, d.at[1]-b) > 9); if (!can.length) return
-  can[Math.floor(Math.random()*can.length)].locked = true; sfx('mechanical_unlock', .5)
+  const d = can[Math.floor(Math.random()*can.length)], [x, y] = Ward.at(...d.at); d.locked = true; sfx('mechanical_unlock', .3); amb.at('bolt', x/S, y/S, {v: 1.4, wall: true, reach: 9, wet: .7})
 }
 async function travel(out) {
-  sfx('button_press', 1.2); s.classList.add('dark'); await wait(.28, sig); if (out) w.left = true; place(out); if (!out) sign.textContent = 'Protected Difference'; sfx('tray', .9); await wait(.12, sig); s.classList.remove('dark')
+  sfx('button_press', 1.2); s.classList.add('dark'); await wait(.42, sig); if (out) w.left = true; place(out); if (!out) sign.textContent = 'Protected Difference'; sfx('tray', .9); gloom = 1; await wait(.16, sig); s.classList.remove('dark')
 }
+async function rattle(d, x, y) { d.shake = clock; sfx('rejection', .5); amb.at('rattle', x/S, y/S, {v: 1.3}); await wait(.55, sig) }          // tried and locked: the door jumps in its frame
+const jolt = d => { const u = clock-(d.shake ?? -9); return u < .45 ? Math.round(Math.sin(u*62)*2.2*(1-u/.45))*S*.6 : 0 }
 async function unlock(d) {
   if (d.lock !== 'key') return keypad({...text.puzzle, ...d.puzzle}, () => { d.locked = false })
-  if (!my.keys.includes(d.key)) { sfx('rejection'); return say(d.name, ['Locked. This door needs a key.']) } my.bill('key'); sfx('mechanical_unlock', 1.4); d.locked = false; await say(d.name, [L.keys.find(k => k.id === d.key).name+' accepted.'])
+  if (!my.keys.includes(d.key)) { await rattle(d, ...Ward.at(...d.at)); return say(d.name, ['Locked. This door needs a key.']) } my.bill('key'); sfx('mechanical_unlock', 1.4); d.locked = false; await say(d.name, [L.keys.find(k => k.id === d.key).name+' accepted.'])
 }
 async function directory() {
   my.directory = true; w.plan = true; sfx('paper_turn')
@@ -310,8 +313,10 @@ function cover() {                                       // which wall or piece 
   const c = el('canvas', {width: L.size[0], height: L.size[1]}), q = c.getContext('2d'); q.drawImage(art.lv_hidden, 0, 0); const d = q.getImageData(0, 0, c.width, c.height).data; hid = new Uint8Array(c.width*c.height); for (let i = 0; i < hid.length; i++) hid[i] = d[i*4]
 }
 function leaf(d) {                                       // a door, slid into the wall by how far it is open
+  const j = jolt(d); if (j) { g.save(); g.translate(j, d.wall === 'a' ? -j/2 : j/2) }
   if (d.wall === 'painted') { const [x, y, a, b] = V.far.box, p = Ward.pt([x, y]), k = 1-d.open; if (k > .02) g.drawImage(art.lv_far, 0, 0, a*k, b, p[0], p[1], a*k/V.size, b/V.size) }
   else { const up = d.wall === 'a', [a, b] = d.at, [x, y] = up ? Ward.at(a, b+.84) : Ward.at(a-.84, b), im = up ? art.lv_da : art.lv_db, k = Math.max(0, 1-d.open), n = Math.round(im.width*k), h = im.height*(up ? 1.13 : 1); if (n) g.drawImage(im, 0, 0, n, im.height, x-.4*S, y-(up ? h : 38)*S, n*S*20.8/im.width, h*S) }
+  if (j) g.restore()
   const [x, y] = d.wall === 'painted' ? Ward.pt(V.far.lamp) : (d.wall === 'a' ? Ward.at(d.at[0], d.at[1]-1.25) : Ward.at(d.at[0]+1.25, d.at[1])).map((v, i) => i ? v-22*S : v); light(x, y, d.locked)
 }
 const light = (x, y, red) => glows.push([x, y, red]), bead = (x, y, red) => { g.fillStyle = '#0b0b0a'; g.fillRect(x-1.5*S, y-1.5*S, 3*S, 3*S); g.fillStyle = red ? '#ff3a2a' : '#4fd07c'; g.fillRect(x-.6*S, y-.6*S, 1.4*S, 1.4*S) }
@@ -322,7 +327,7 @@ function scenery() {
   if (x1 > x0 && y1 > y0) g.drawImage(art.lv_level, x0, y0, x1-x0, y1-y0, x0*S, y0*S, (x1-x0)*S, (y1-y0)*S)
   for (const q of L.secrets) { const f = Ward.shown.has(q.id) ? fading[q.id] || 0 : 1; if (f > 0) { g.globalAlpha = f; g.drawImage(art['hide_'+q.id], q.at[0]*S, q.at[1]*S, q.size[0]*S, q.size[1]*S); g.globalAlpha = 1 } }
   if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b), u = calm.matches ? .5 : .5+.3*Math.sin(clock*1.6+m.a), c = y-21*S; g.fillStyle = `rgba(190,28,20,${u*.55})`; g.beginPath(); g.moveTo(x-4*S, c-8.5*S); g.lineTo(x+4*S, c-4.5*S); g.lineTo(x+4*S, c+7*S); g.lineTo(x-4*S, c+3*S); g.fill(); g.fillStyle = `rgba(8,4,4,${u})`; g.beginPath(); g.ellipse(x, c-1*S, 1.7*S, 2*S, 0, 0, 7); g.fill(); g.fillRect(x-2.4*S, c+1*S, 4.8*S, 3.6*S) }          // open mirrors: someone is already standing in them
-  g.imageSmoothingEnabled = z < 2; g.drawImage(art.lv_ward, L.ward[0]*S, L.ward[1]*S, 335*S, 266*S); g.imageSmoothingEnabled = false; for (const q of V.shut) light(...Ward.pt(q.lamp), true)
+  g.imageSmoothingEnabled = z < 2; g.drawImage(art.lv_ward, L.ward[0]*S, L.ward[1]*S, 335*S, 266*S); g.imageSmoothingEnabled = false; stir(); for (const q of V.shut) light(...Ward.pt(q.lamp), true)
   if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
   if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
@@ -330,7 +335,9 @@ function scenery() {
   for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
   // now the light. People are lit and cast shadows on their own, so they come after
   const folk = [lamps.person('you', me.x, me.y, 144, 128, [me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0], FOOT[chosen][1]], q => q.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, 0, 0, 144, 128))]
-  if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at); folk.push(lamps.person('special', x, y, q, h, [q/2, h-2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 0, q, h) })) }
+  crowd = []; const inView = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+140 && Math.abs(y-cam.y)*cam.k < innerHeight/2+320, join = (id, x, y, W, H, foot, draw) => { if (!inView(x, y)) return; const f = lamps.person(id, x, y, W, H, foot, draw); folk.push(f); crowd.push({f, near: y > me.y}) }, T = calm.matches ? 0 : clock
+  if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at), u = Math.sin(T*1.5)*1.6+(Math.sin(T*.61) > .985 ? Math.sin(T*50)*2 : 0); join('special', x, y, q, h+4, [q/2, h+2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 4-u, q, h+u) }) }          // The Examiner leans in and out
+  if (!my.beaten) { const [x, y] = Ward.at(...L.nurse); join('nurse', x, y, Math.round(34*S), Math.round(88*S), [17*S, 85*S], nurseBody) }
   if (guard) folk.push(lamps.person('guard', guard.x, guard.y, 136, 145, [68, 134], c => c.drawImage(art.guard, guard.f*160, 0, 160, 170, 0, 0, 136, 144.5)))
   const beat2 = calm.matches ? 1 : .82+.18*Math.sin(clock*3), spots = glows.map(([x, y, red]) => [x, y+3*S, 24, red ? '255,52,36' : '70,230,120', red ? .5*beat2 : .34])
   { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 34, '90,235,170', calm.matches ? .3 : .26+.07*Math.sin(clock*7)*Math.sin(clock*2.3)]) }          // the monitor in the Treatment Room
@@ -339,7 +346,46 @@ function scenery() {
   if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b); spots.push([x, y-16*S, 34, '255,40,28', .42*beat2]) }          // open mirrors
   C.found.forEach(([, a, b], i) => { if (!my.found.has(i) && !Ward.veil(a, b)) { const [x, y] = Ward.at(a, b); spots.push([x, y-3*S, 13, '255,236,200', .30]) } }); for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at); spots.push([x, y-4*S, 20, '255,226,150', .95]) }
   lamps.lay(g, folk, spots); for (const q of glows) bead(...q)
-  for (const f of folk) lamps.mirror(g, f); if (!my.met) { const f = folk[1]; pad(f.x, f.y-2*S, f.w*.42, 4*S); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) } figures = folk
+  for (const f of folk) lamps.mirror(g, f); screens(); for (const q of crowd) if (!q.near) stand(q); figures = folk
+}
+const stand = ({f}) => { pad(f.x, f.y-2*S, f.w*.36, 4*S); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) }
+// ---- small movement: nothing in the ward keeps quite still ----
+let crowd = [], gloom = 0, wetFeet = 0, foot = 1; const prints = [], fell = new Map(), LEVELPX = p => Ward.pt(p).map(v => v/S)
+const DRIPS = [...L.stands.map(q => [q[0], q[1], q[2], q[3], 'iv']), ...L.taps.map((q, i) => [q[0], q[1], q[2], q[3], i%2 ? 'drip' : 'drip2']), ...[[254, 304, 350, 'iv'], [406, 656, 712, 'iv'], [434, 380, 396, 'drip']].map(([x, a, b, k]) => { const [u, y0] = LEVELPX([x, a]), y1 = LEVELPX([x, b])[1]; return [u, y0, y1, null, k] })]
+const CLOTH = [...L.cloths, ...[[[757, 122], [832, 160], [832, 222], [757, 208]], [[164, 684], [256, 730], [256, 842], [164, 792]]].map(poly => ({poly: poly.map(LEVELPX)}))], hiddenAway = k => k && !Ward.shown.has(k)
+const STAIN = [...L.stains, ...[[548, 514, .9], [905, 356, .9], [1190, 192, .7], [345, 868, .8], [252, 520, .6], [345, 478, .7], [520, 782, .8]].map(([x, y, r]) => [...Ward.tile(...Ward.pt([x, y])), r])]
+function nurseBody(c) {                                  // the Charge Nurse breathes, slowly. Now and then her head goes somewhere else for a moment
+  const im = art.lv_nurse, T = calm.matches ? 0 : clock, b = (Math.sin(T*1.25)+1)/2, k = Math.floor(T/5.7), u = T-k*5.7, jerk = u < .16 && Math.sin(k*12.9)*43758.5%1 > .1 ? 1.4 : 0, look = Math.max(-1, Math.min(1, (me.x-Ward.at(...L.nurse)[0])/260)), X = S, Y = 3*S
+  c.drawImage(im, 0, 50, 32, 35, X, Y+50*S, 32*S, 35*S); c.drawImage(im, 0, 15, 32, 35, X-b*.3*S, Y+(15-b)*S, (32+b*.6)*S, (35+b)*S+1); c.drawImage(im, 0, 0, 32, 15, X+(look*.8+jerk)*S, Y-(b*1.05)*S, 32*S, 15*S+1)          // legs, chest, head
+}
+function sway(q, i) {                                    // cloth: rows slide past each other, more the lower they hang
+  if (hiddenAway(q.secret) || calm.matches) return; const xs = q.poly.map(p => p[0]), ys = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); if (Math.abs((x0+x1)/2*S-cam.x)*cam.k > innerWidth/2+80 || Math.abs((y0+y1)/2*S-cam.y)*cam.k > innerHeight/2+120) return
+  const gust = .55+.45*Math.sin(clock*.37+i*2), draft = Math.max(0, 1-Math.hypot(me.x/S-(x0+x1)/2, (me.y/S-y1)*2)/60)*(going ? 1 : .3), big = q.plane ? 1 : 4, im = q.plane ? art.lv_level : art.lv_ward, ox = q.plane ? 0 : L.ward[0], oy = q.plane ? 0 : L.ward[1]
+  g.save(); g.beginPath(); q.poly.forEach(([x, y], k) => k ? g.lineTo(x*S, y*S) : g.moveTo(x*S, y*S)); g.clip(); for (let y = Math.floor(y0); y < y1; y++) { const d = (y-y0)/(y1-y0), m = Math.sin(clock*1.35+i-d*3.4)*d*(gust*1.9+draft*2.2), n = Math.round(m*2)/2; if (n) g.drawImage(im, (x0-ox)*big, (y-oy)*big, (x1-x0)*big, big, (x0+n)*S, y*S, (x1-x0)*S, S*1.02) } g.restore()
+}
+function stir() {                                        // drawn before the light, so it is lit like everything else
+  for (const [x, y, a, side, n, k] of prints) { g.save(); g.translate(x, y); g.transform(Math.cos(a), Math.sin(a)/2, -Math.sin(a), Math.cos(a)/2, 0, 0); g.fillStyle = `rgba(122,14,12,${n*Math.max(0, 1-(clock-k)/150)})`; g.beginPath(); if (chosen === 2) g.rect(-9, side*9-2.5, 20, 5); else { g.ellipse(3, side*6, 6, 3.6, 0, 0, 7); g.ellipse(-7, side*6, 3.4, 2.8, 0, 0, 7) } g.fill(); g.restore() }
+  CLOTH.forEach(sway)
+  V.shut.forEach((q, i) => { const j = jolt(q); if (!j) return; const p = [[[515, 345], [577, 374], [577, 508], [515, 478]], [[880, 238], [941, 209], [941, 324], [880, 354]]][i].map(Ward.pt), k = 4/S; g.save(); g.beginPath(); p.forEach((c, n) => n ? g.lineTo(...c) : g.moveTo(...c)); g.clip(); g.drawImage(art.lv_ward, L.ward[0]*S+j, L.ward[1]*S+(i ? -j/2 : j/2), 335*S, 266*S); g.restore() })
+  DRIPS.forEach(([x, a, b, k, kind], i) => { if (hiddenAway(k)) return; const p = kind === 'iv' ? 1.7+i%3*.35 : 2.6+i%4*.8, u = clock/p+i*.37, n = Math.floor(u), f = (u-n)*p, fall = kind === 'iv' ? .5 : .16
+    if (f < fall) { const e = f/fall; g.fillStyle = kind === 'iv' ? '#e8b8a8' : '#cfe6ee'; g.fillRect(x*S, (a+(b-a)*e*e)*S, S*.8, S*(kind === 'iv' ? 1.6 : 1.2)) } else if (kind !== 'iv' && f < fall+.22) { g.fillStyle = `rgba(220,240,248,${.7*(1-(f-fall)/.22)})`; g.fillRect((x-1.2)*S, b*S, 3.2*S, .7*S) }
+    if (f >= fall && fell.get(i) !== n) { if (fell.has(i) && Math.hypot(x-me.x/S, (b-me.y/S)*2) < 170) amb.at(kind, x, b, {v: kind === 'iv' ? .30 : .55, wall: Ward.space(...Ward.tile(x*S, (b+14)*S)) !== w.here && !k, wet: .5}); fell.set(i, n) } })
+}
+function screens() {                                     // the monitor in the Treatment Room. The heart on it is yours
+  const f = my.current_vitality/my.maximum_vitality, T = f > .5 ? 1.07 : f > .25 ? .53 : .36, W = 9.5; for (const [x, y] of L.screens) { if (Math.abs(x*S-cam.x)*cam.k > innerWidth/2+80) continue; g.save(); g.transform(S, -.27*S, 0, S, (x+1.5)*S, (y+5.2)*S); g.fillStyle = '#04120c'; g.fillRect(0, 0, W, 8); g.strokeStyle = '#123d2a'; g.lineWidth = .25; g.beginPath(); for (let i = 2; i < W; i += 2.4) { g.moveTo(i, 0); g.lineTo(i, 8) } g.moveTo(0, 4); g.lineTo(W, 4); g.stroke()
+    const head = (clock/T/2%1)*W, up = i => { const q = (i/W*2)%1; return q < .1 ? 0 : q < .16 ? -.8 : q < .22 ? .3 : q < .28 ? -3.1 : q < .36 ? 1.5 : q < .5 ? 0 : q < .62 ? -.7 : 0 }; for (let i = 0; i < W; i += .25) { const old = ((head-i+W)%W)/W; g.fillStyle = `rgba(110,255,170,${Math.max(0, 1-old*1.25)})`; const a = 4+up(i), b = 4+up(i+.25); g.fillRect(i, Math.min(a, b), .35, Math.abs(a-b)+.45) } g.restore() }
+}
+const FLOORS = {maintenance: 'grit', supply: 'grit', boss: 'soft', far: 'soft', unlisted: 'soft'}
+function tread() {                                       // a foot comes down: what the floor says, and what you leave on it
+  if (!ward) return amb.step('tile', 0); const [a, b] = Ward.tile(me.x, me.y), kind = Ward.byId[w.here]?.kind; amb.step(FLOORS[kind] || 'tile', wetFeet); foot = -foot
+  if (wetFeet > .06) { hid || cover(); const i = hid[Math.round(me.y/S)*L.size[0]+Math.round(me.x/S)]; if (!i || L.planes[i]?.[0] === 'w') prints.push([me.x, me.y, Math.atan2(aim[1], aim[0]), foot, .95*Math.sqrt(wetFeet), clock]); if (prints.length > 90) prints.shift(); wetFeet *= .84 }
+}
+const aim = [1, 0], lit = []; let elsewhere = []
+function listen(t, dt) {                                 // hands the ward's sounds their places
+  const x = me.x/S, y = me.y/S, how = away || s.querySelector(':scope>.battle') ? 'fight' : s.querySelector(':scope>.over') ? 'menu' : 'walk'; if (!ward) return amb.hear(t, 0, 0, how, [[0, 0, .9]], () => [40*(Math.random()-.5)*8, 60])
+  const tubes = []; L.lights.forEach((q, i) => { const [a, b] = Ward.at(q.pos[0], q.pos[1]).map(v => v/S), p = lamps.power[i] || 0; if (Math.hypot(a-x, (b-y)*2) > 200) { lit[i] = p; return } if (p > .02) tubes.push([a, b, p]); const was = lit[i] ?? p; if (q.mood === 'fail' && !calm.matches) { if (was > .3 && p < .06) amb.at('tink', a, b, {v: .36}); if (was < .06 && p > .3) amb.at('strike', a, b, {v: .3}) } lit[i] = p })
+  if (!my.beaten && w.here === 'boss') { const n = Math.floor(clock*1.25/6.283); if (lit.breath !== n) { lit.breath = n; const [a, b] = Ward.at(...L.nurse); amb.at('breath', a/S, b/S, {v: 1.1, reach: 6}) } }
+  amb.hear(t, x, y, how, tubes, () => { const [a, b] = Ward.tile(me.x, me.y), can = L.spaces.filter(q => q.name && !q.painted && q.id !== w.here && !hiddenAway(q.secret)).map(q => [(q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2]).filter(([c, d]) => { const n = Math.hypot(c-a, d-b); return n > 5 && n < 22 }), p = can[Math.floor(Math.random()*can.length)]; return p && Ward.at(...p).map(v => v/S) })
 }
 let figures = []; const pad = (x, y, a, b) => { g.fillStyle = 'rgba(4,3,3,.42)'; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill() }          // the dark right under the feet
 function shaft() {                                       // the elevator, open
@@ -352,7 +398,7 @@ function front() {                                       // whatever stands betw
   for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const u = X+x, v = Y+y, i = u < 0 || v < 0 || u >= L.size[0] || v >= L.size[1] ? 0 : hid[v*L.size[0]+u]; if (i && Ward.hides(i, a, b)) { im.data[(y*60+x)*4+3] = 255; any = true } }
   if (any) { mg.globalCompositeOperation = 'source-over'; mg.putImageData(im, 0, 0); mg.globalCompositeOperation = 'source-in'; mg.drawImage(art.lv_level, X, Y, 60, 60, 0, 0, 60, 60) }
   const shut = w.doors.filter(d => d.open < .98 && Math.hypot(d.at[0]-a, d.at[1]-b) < 5 && (d.wall === 'a' ? a < d.at[0] : b < d.at[1])); if (!any && !shut.length) return
-  glows = []; const main = g; lamps.patch(main, X-45, Y-45, 150, 150, q => { g = q; if (any) g.drawImage(mask, X*S, Y*S, 60*S, 60*S); shut.forEach(leaf); g = main }); for (const q of glows) bead(...q)
+  glows = []; const main = g; lamps.patch(main, X-45, Y-45, 150, 150, q => { g = q; if (any) g.drawImage(mask, X*S, Y*S, 60*S, 60*S); CLOTH.forEach((q, i) => { if (q.plane && Ward.hides(q.plane, a, b)) sway(q, i) }); shut.forEach(leaf); g = main }); for (const q of glows) bead(...q)
 }
 let going = false; const step = () => going ? WALK[Math.floor(dist/STRIDE)%4] : 0
 // ---- the first room: one tube on the back wall ----
@@ -369,12 +415,12 @@ function walk(dt) {
   let dx = keys.has('ArrowRight')-keys.has('ArrowLeft'), dy = keys.has('ArrowDown')-keys.has('ArrowUp')
   if (!dx && !dy && target) { dx = target[0]-me.x; dy = (target[1]-me.y)*2; if (Math.hypot(dx, dy) < (route.length ? 10 : 4)) { dx = dy = 0; if (want) target = route.shift() || null } }
   const n = Math.hypot(dx, dy); if (!n) return false
-  if (Math.abs(dx)/n > .15) me.right = dx > 0; if (Math.abs(dy)/n > .15) me.back = dy < 0
+  aim[0] = dx/n; aim[1] = dy/n; if (Math.abs(dx)/n > .15) me.right = dx > 0; if (Math.abs(dy)/n > .15) me.back = dy < 0
   const a = Math.atan2(dy, dx), v = (ward ? V.speed : SPEED)*dt
   for (const o of ward ? [0, .5, -.5, 1, -1, 1.35, -1.35] : [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; return true } }
   return false
 }
-readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (!busy) { sfx('button_press'); ok() } }
   run((t, dt) => {
@@ -385,7 +431,7 @@ await new Promise((ok, no) => {
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
     const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
-    if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true }
+    if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true; tread() }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()
     act.hidden = !near || busy > 0; hint.style.visibility = act.hidden ? '' : 'hidden'; if (near && act.textContent !== THINGS[near].label) act.textContent = THINGS[near].label
@@ -401,7 +447,8 @@ await new Promise((ok, no) => {
     g.save(); g.translate(me.x, me.y-(lying ? 14*lying : 0)); if (lying) g.rotate((me.back ? 1 : -1)*1.45*lying)
     if (wide) g.drawImage(figures[0].body, -figures[0].foot[0], -FOOT[chosen][1]); else g.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
     g.restore(); if (guard && guard.y >= me.y) club()
-    if (wide) { front(); lamps.air(g, t); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) }
+    listen(t, dt)
+    if (wide) { for (const q of crowd) if (q.near) stand(q); front(); lamps.air(g, t); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); if (gloom > 0) { gloom = Math.max(0, gloom-dt/.8); if (!calm.matches) { g.fillStyle = `rgba(0,0,0,${.6*gloom*gloom})`; g.fillRect(0, 0, cv.width, cv.height) } } g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) }
     const shadeAll = () => wide ? g.fillRect(-cam.ox/cam.k, -cam.oy/cam.k, innerWidth/cam.k, innerHeight/cam.k) : g.fillRect(0, 0, ...full)
     let shade = calm.matches || wide ? 0 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9)                                    // tired fluorescent tube
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${shade})`; shadeAll()

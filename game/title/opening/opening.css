@@ -102,7 +102,7 @@
 @media(prefers-reduced-motion:reduce){#op *,#op *::after{animation:none!important;transition:none!important}}
 #op .open-chart[inert]{visibility:hidden}
 /* the ward: moving between rooms, and the survey */
-#op .room>canvas{transition:opacity .22s}#op .room.dark>canvas{opacity:0}
+#op .room>canvas{transition:opacity .4s}#op .room.dark>canvas{opacity:0}
 #op .open-map{top:calc(max(8px,2vh) + 44px)}
 #op .where{position:absolute;left:0;right:0;top:calc(max(8px,2vh) + 96px);margin:0;padding:0 12px;text-align:center;font:400 clamp(15px,4.4vw,22px)/1.1 Silkscreen,monospace;text-transform:uppercase;color:#d9cfae;text-shadow:0 0 6px #000;pointer-events:none}
 #op .survey{background:#0b0a09 var(--tray) 50% 50%/1120px auto no-repeat;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:60px 6px 14px}#op .survey::before{content:"";position:absolute;inset:0;background:#000a}
