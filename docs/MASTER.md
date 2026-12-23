@@ -1,0 +1,86 @@
+# Master doc: start here
+
+For any chat (or person) picking this game up cold. Read this first, then `DECISIONS.md`. `STATUS.md` has the full history when you need it.
+**Keep this true.** When a piece of work lands, update "Where it stands" and the file map in the same commit. Last updated 2026-12-23.
+
+## The game in a minute
+**The Shape It Wants Us In**, by KC (VeePedalDude). A cosmic-horror RPG set in an impossible hospital, played in a browser on a phone or computer. Old-school isometric pixel look with more definition. You pick one of three patients and try to be discharged.
+- **Mara** completes patterns; her left arm is a tentacle; she wears a helmet. **Daniel** calculates; a plumb bob hangs from his left wrist. **Morgan** answers theology; travels on a wheeled board, book in the left hand.
+- **Six levels.** Each has locked doors, keys, a boss room, a nurses station, an elevator to the next. Only level 1 exists.
+- **FIT** is the heart of it: insight and corruption at once, like madness in Bloodborne. It opens hidden rooms and mirrors, and changes the patient. It never goes down. Each level offers about 25%, so it can be full two thirds of the way through; about 10% a level is forced; "other forces" will drag everyone to 100%.
+- **Debt:** every action costs, silently. Money buys nothing. Not enough at the end is one of the bad endings.
+- **Tone:** calm, polite, clinical words over something very wrong. Dry gags are welcome. Pictures and forms do the horror, not shouting.
+
+## Working with KC
+- Story, look, sound, characters and mechanics are his. Ask, or label it PLACEHOLDER. Log a decision only when he has made it; suggestions go under "Open".
+- He is not a coder. Plain words, short answers, lead with what changed and what he should look at. He plays on a phone.
+- He dislikes generic filler: the biggest flaw he sees in AI-made games is "a lack of specific detail". Specifics come from him.
+- New pictures: write him a ChatGPT prompt; he makes them and uploads them. His art is never repainted without being asked.
+- He says "tool loaded" while he waits. It means carry on.
+
+## Where it stands
+Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail.
+
+**Not built:** saving, endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors, snare and hi-hat sounds in the music rig.
+**Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights matching the room's light, seeing enemies coming, phone vibration.
+
+## Run it
+    sh tools/setup.sh               once per machine (about 3 minutes; makes .work/, not in git)
+    sh tools/build.sh               after any change in game/title/opening or tools/title/template.html
+    sh tools/build.sh level         after any change in tools/level
+    python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
+    python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
+Always build before testing or committing: it stamps file names so phones don't keep old files.
+
+## Where things are
+| To change | Go to |
+|---|---|
+| Rooms, halls, doors, keys, mirrors, hidden places | `tools/level/plan.json` |
+| Furniture | near the end of `tools/level/build_level.py` |
+| What is on a room's walls and floor | the two lists at the top of `tools/level/detail.py` |
+| Room light: colours, brightness, how many lamps fail | top of `tools/level/light.py` |
+| Shadows, dust, how dark, floor shine (live) | top of `opening/light.js` |
+| Enemies, items, statuses, numbers, FIT amounts, debt prices, fight lines | `opening/battle/combat.json` |
+| How a fight runs | `opening/battle.js` |
+| Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
+| Geometry and the map | `opening/ward.js` |
+| Treatment escape (first person) | `opening/challenge.js` |
+| Screens before the first room, loading, music player | `opening/opening.js` |
+| Ward sounds: volumes and timing / the sounds themselves | `opening/ambience.js` / `tools/opening/make_ambience.py` |
+| Menu and button sounds | `tools/opening/make_sfx.py` |
+| Songs | `tools/audio/songs.json`, played by `tools/music` (see its `SKILL.md`) |
+| Characters: poses, turns, motion | `tools/make_sprites.py`, `make_backs.py`, `make_turns.py`, `make_motion.py`, in that order |
+| Pictures cut from KC's art | `tools/opening/make_*.py` |
+| Title screen | `tools/title/template.html` |
+
+`opening/` means `game/title/opening/`. KC's original art, notes and the old ROM are in `reference/archive_2026-12-21/` (look, but nothing in it is decided). Best notes there: `03_Documentation/Recovered_Design_Notes.md`. Art still unused: "Ward Encounters II" (eight enemies, kept for level 2), "The Exit Opens to Endless Hospitals", the six-wing sheet.
+
+**Made by scripts, never edit by hand:** `game/title/index.html`, everything in `opening/level/`, `opening/turn_*.png`, `ambience.wav/json`, `sfx.wav/json`, and the pictures and music in `opening/`.
+
+## How it fits together
+- `plan.json` → `build_level.py` draws the level flat (`level.png`), works out what hides what (`hidden.png`), bakes one light per lamp (`light.webp`) and writes `level/plan.js`. The game, the map and the treatment escape all read that one plan.
+- Tiles: `a` runs down-right, `b` runs down-left. One tile is 12 x 6 level pixels. World units are level pixels x `S`. `Ward.at(a, b)` goes from tiles to world, `Ward.tile(x, y)` back.
+- Each frame in the ward: level, small movements, light laid over it, people (lit one by one), whatever stands in front of you, dust, dark corners.
+- KC's painted Ward 03 is used whole in the middle of the level and is never altered.
+- Any person or creature in the ward goes through `lamps.person(...)`, which gives them light and shadows.
+- `window.__room` is the way in for tests.
+
+## Traps already paid for
+- `kit.py` and `build_level.py` use a fixed random order. An extra `rng` call moves every stain and lamp after it. New random things get their own generator.
+- Names on the page are shared: `.go`, `.ask`, `.now` clashed once. Check `opening.css` before adding a class.
+- The test browser has no graphics card. New Game takes about 17 seconds there; at double pixel density it times out. That is the machine, not the game.
+- `combat.json` totals matter: level 1 must hold exactly 25% FIT.
+- Reduced-motion phones: every new movement needs a still version (`calm.matches`).
+- Nobody has tested on a real phone but KC, and no test can hear.
+
+## More than one chat at a time
+1. **Say what you are taking** in the table below, commit and push that line first. One area, one chat.
+2. **Work on a branch** named for it (`saving`, `level-2`, `fit-ward`). Pull `main` before starting and before merging.
+3. **Clashes in made files** (`index.html`, `opening/level/*`): don't merge them. Take either side, then run `sh tools/build.sh level` and commit what it makes.
+4. `room.js`, `combat.json` and `opening.css` are where chats will bump into each other. Keep edits there small, and put new systems in their own file.
+5. **Only merge to `main` what builds and passes the playthrough.** Then update this doc, and `DECISIONS.md` if KC decided something.
+6. **The live page** ([private to KC](https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz)) is updated only from `main`, only the changed files, and only after checking its current version. One chat at a time.
+
+| Taken | By | Branch | Since |
+|---|---|---|---|
+| nothing right now | | | |

@@ -1,6 +1,7 @@
 # The Shape It Wants Us In: project rules
 
-Read `docs/STATUS.md`, `docs/DESIGN.md` and `docs/DECISIONS.md` before starting work.
+Start with `docs/MASTER.md`: what the game is, where things are, how to run it, and the rules for several chats at once.
+Then read `docs/STATUS.md`, `docs/DESIGN.md` and `docs/DECISIONS.md` before starting work.
 `reference/` holds old material: look, but treat none of it as decided.
 
 ## Design belongs to KC

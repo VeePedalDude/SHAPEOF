@@ -6,7 +6,7 @@ to KC's intro music, played on our own synth through his Daisy pedals (`tools/au
 **Built, waiting on KC's look and listen:** the first room (call box, keypad, mirror, pill cup, patient chart, door) and the keypad music. The opening after New Game, from the ROM (`tools/opening/README.md`). Music for its three screens uses the title's
 sounds and pedals; the plucked sound in the first room is new and KC has not heard it.
 
-**Usable:** Mara, Daniel and Morgan sprites, facing down-left, 3 frames each (`assets/art/characters`, made by `tools/make_sprites.py`).
+**Usable:** Mara, Daniel and Morgan sprites, 3 drawn poses each (`assets/art/characters`, made by `tools/make_sprites.py`).
 Isometric walk test in `tools/walk_test`.
 
 **Placeholders and things Claude added that KC has not approved:**
@@ -75,6 +75,11 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Footprints after stepping in a stain (they fade over about 2.5 minutes; Morgan leaves drag marks), locked doors rattle, and the light dips for a moment when you enter another area.
 - Reduced motion stops the movement and the dip.
 - Checked: every sound starts where it should, ward sound sits about 12 dB under the music, prints for all three, a full run with Mara. Not checked: a real phone, or by ear.
+**Character animation, wall and floor detail, 2026-12-23 (KC: "Lets go with 2. 5"):**
+- `tools/make_motion.py` turns the three drawn poses into 12 standing and 8 walking frames for each of four directions, with no repainting. Breathing; Mara's tentacle, Daniel's plumb bob and Morgan's hair move on their own.
+- `tools/level/detail.py` paints walls and floors by room kind: pipes and valves in Maintenance, steel plates, scratches and tallies in Containment, tile and a floor drain in Treatment, wallpaper, panelling and an eye laid in the floor in the office, a ring round the chair in Assessment, loose sheets in Supply, a handrail and a worn red line in the halls, and so on. Pictures only, no words. Ward 03's painting is untouched.
+- Tests and setup moved into the repo (`tools/setup.sh`, `tools/build.sh`, `tools/tests/`).
+- Checked: every room by eye, the playthrough for all three patients. Not checked: a real phone.
 **Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,

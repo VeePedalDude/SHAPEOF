@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the whole connected level from plan.json: one picture, what hides what, where you can walk, doors, keys and furniture. Run from the repo root."""
-import json, sys, cv2, numpy as np; from pathlib import Path; sys.path.insert(0,'tools/level'); import kit, light as LT; from kit import D,H
+import json, sys, cv2, numpy as np; from pathlib import Path; sys.path.insert(0,'tools/level'); import kit, light as LT, detail as DT; from kit import D,H
 O=Path('game/title/opening/level'); O.mkdir(exist_ok=True); plan=json.loads(Path('tools/level/plan.json').read_text()); SP=plan['spaces']; rng=np.random.default_rng(12)
 A0,B0,A1,B1=(f(s['rect'][i] for s in SP) for f,i in((min,0),(min,1),(max,2),(max,3))); pad=8
 OX=int(np.ceil((B1-A0)*12))+pad; OY=int(np.ceil(-min(s['rect'][0]+s['rect'][1] for s in SP)*6))+H+pad; W=int(np.ceil((A1-B0)*12))+OX+pad; HH=int(np.ceil(max(s['rect'][2]+s['rect'][3] for s in SP)*6))+OY+pad+70
@@ -19,6 +19,9 @@ base=np.array([158,171,182],np.float32); f=base*(1+(tile[...,None]-.5)*.13)+kit_
 KIND={'unlisted':(.62,.60,.78),'far':(.52,.66,.62),'boss':(.40,.40,.66),'lift':(.86,.9,.9),'maintenance':(.72,.74,.76),'supply':(.86,.88,.9),'containment':(.92,.95,.9),'treatment':(.98,1.0,.98),'medication':(.95,1.,.97)}
 for i,s in enumerate(SP):
     if s.get('kind') in KIND: f[own==i+1]*=np.array(KIND[s['kind']],np.float32)
+for i,s in enumerate(SP):                                                       # what each kind of room has on its floor
+    if s.get('painted') or s['id'][-3:]=='_in': continue
+    a0,b0,a1,b1=s['rect']; m=own==i+1; q=DT.floor(s.get('kind'),a1-a0,b1-b0,900+i,None if s.get('kind') else 'a' if a1-a0>b1-b0 else 'b'); u,v=np.clip(((FA[m]-a0)*12).astype(int),0,q.h-1),np.clip(((FB[m]-b0)*12).astype(int),0,q.w-1); k=q.a[u,v][:,None]; f[m]=f[m]*q.tint[u,v]*(1-k)+q.ink[u,v]*k*(np.array(KIND.get(s.get('kind'),(1,1,1)))*.25+.75)
 img[floor]=f[floor]; PN[floor]=0
 STAINS=[]; STANDS=[]; CLOTHS=[]; TAPS=[]; SCREENS=[]
 def splat(a,b,size,wet=1.):
@@ -71,7 +74,7 @@ def wall(plane,c,t0,t1,doors,space):
         if not meet(t): segs.append((k,t,H if tall else 5,dr))
     x_=lambda t:pt(c,t) if plane=='a' else pt(t,c)
     full=np.zeros(n,bool); full[[q[0] for q in segs]]=True; WALLS.append((plane,c,t0,full))
-    pid=None
+    taken=[]; art=[]
     def go(m,idx=len(planes)):                                                  # drawn a tile at a time, so furniture near the wall is never cut off by it
         for k,t,h,dr in segs:
             if int(np.floor(t))!=m: continue
@@ -80,6 +83,7 @@ def wall(plane,c,t0,t1,doors,space):
                 if dr is not None and abs(t-dr)<.82 and z<35: 
                     continue                                                    # the doorway: what is behind shows through
                 v=face(plane,z,t,0)
+                k_=min(n-1,int((t-t0)*12)); w_=art[0]; v=v*w_.tint[H-1-z,k_]; q_=w_.a[H-1-z,k_]; v=v*(1-q_)+w_.ink[H-1-z,k_]*q_ if h==H else v
                 if g>.62 and z<h-2: v=v*(1-.28*(g-.62)/.38*min(1,(h-z)/18+.25))
                 if dr is not None and abs(t-dr)<1.0: v=np.array([70,72,76],np.float32)*(1.25 if abs(t-dr)<.9 else .8)
                 if 0<=y-z-1<HH and 0<=x<W: img[y-z-1,x]=v+kit_noise[y-z-1,x]*2.2; hid[y-z-1,x]=idx; mark(y-z-1,x,c,t,z,plane)
@@ -92,10 +96,11 @@ def wall(plane,c,t0,t1,doors,space):
     while t<t1-1.4:
         u=0; i=min(range(len(segs)),key=lambda i:abs(segs[i][1]-t)); ok=segs[i][2]==H and abs(segs[i][1]-t)<.2 and all(abs(t-d)>2.3 for d in doors)
         if ok and near_mirror(plane,c,t): t+=2; ok=False
-        if ok: stick(plane,c,t,'lamp_'+plane,27,light(*((c,t) if plane=='a' else (t,c)),space,plane))
+        if ok: taken.append(t-t0); stick(plane,c,t,'lamp_'+plane,27,light(*((c,t) if plane=='a' else (t,c)),space,plane))
         t+=rng.uniform(6,8.5) if t1-t0>14 else rng.uniform(4,5.5)
         u=t-rng.uniform(2,3)
-        if plane=='b' and t0+1<u<t1-1.5 and not hides(plane,c,u) and not near_mirror(plane,c,u) and not meet(u) and all(abs(u-d)>2.6 for d in doors) and rng.random()<.6: stick(plane,c,u,rng.choice(['paper','notice']),15)
+        if plane=='b' and t0+1<u<t1-1.5 and not hides(plane,c,u) and not near_mirror(plane,c,u) and not meet(u) and all(abs(u-d)>2.6 for d in doors) and rng.random()<.6: taken.append(u-t0); stick(plane,c,u,rng.choice(['paper','notice']),15)
+    taken+=[a-t0 for b,a in MIR if plane=='b' and abs(b-c)<.01]; art.append(DT.wall((space or {}).get('kind'),n,H,[d-t0 for d in doors],taken,plane,int(abs(c*131+t0*17))+(7 if plane=='a' else 0),np.isin(np.arange(n),[q[0] for q in segs if q[2]==H])))
 def stick(plane,c,t,name,z,lamp=0):
     p=D[name]
     def go():

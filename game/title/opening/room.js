@@ -17,7 +17,7 @@ const FIRST = {
   door:   {label: 'Door',     hit: [372,86,476,276],  near: [386,283,466,347], go: [424,306], on: () => my.open},
 }
 // -------------------------
-const FOOT = [[78,111],[80,111],[92,111]], WALK = [1, 0, 2, 0], ROOM = [512, 453], K = 512/1333, NAME = ['Mara', 'Daniel', 'Morgan'][chosen], low = NAME.toLowerCase()
+const FOOT = [[78,111],[80,111],[92,111]], ROOM = [512, 453], K = 512/1333, NAME = ['Mara', 'Daniel', 'Morgan'][chosen], low = NAME.toLowerCase()
 const FLOOR1 = [[256,204],[474,302],[256,414],[38,291]], BLOCK1 = [{x:229,y:215,rx:46,ry:23},{x:290,y:217,rx:28,ry:14}], ARRIVE1 = [420, 306]
 const w = Ward.start(), L = Ward.L, V = Ward.PAINTED, S = Ward.S, cam = {x: 0, y: 0, k: 1, ox: 0, oy: 0}     // where you are, what you've seen, every door
 let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, ward = false, lockIn = 60, mark = null
@@ -400,7 +400,7 @@ function front() {                                       // whatever stands betw
   const shut = w.doors.filter(d => d.open < .98 && Math.hypot(d.at[0]-a, d.at[1]-b) < 5 && (d.wall === 'a' ? a < d.at[0] : b < d.at[1])); if (!any && !shut.length) return
   glows = []; const main = g; lamps.patch(main, X-45, Y-45, 150, 150, q => { g = q; if (any) g.drawImage(mask, X*S, Y*S, 60*S, 60*S); CLOTH.forEach((q, i) => { if (q.plane && Ward.hides(q.plane, a, b)) sway(q, i) }); shut.forEach(leaf); g = main }); for (const q of glows) bead(...q)
 }
-let going = false; const step = () => going ? WALK[Math.floor(dist/STRIDE)%4] : 0
+let going = false; const step = () => going ? 12+Math.floor(dist/STRIDE*2)%8 : calm.matches ? 0 : Math.floor(clock*[3.4, 3.0, 2.6][chosen])%12          // sheet columns: 12 standing frames (one breath), then 8 walking (tools/make_motion.py)
 // ---- the first room: one tube on the back wall ----
 const TUBE = [262, 212], shape = el('canvas', {width: 144, height: 128}), sh = shape.getContext('2d')          // the spot on the floor under it
 function cell() {
@@ -420,7 +420,7 @@ function walk(dt) {
   for (const o of ward ? [0, .5, -.5, 1, -1, 1.35, -1.35] : [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; return true } }
   return false
 }
-readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (!busy) { sfx('button_press'); ok() } }
   run((t, dt) => {
