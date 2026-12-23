@@ -55,6 +55,7 @@
 | 2026-12-23 | Next detail work, picked from the list: character animation, and wall and floor detail |
 | 2026-12-23 | The repo has a master doc (`docs/MASTER.md`) that works as memory for Claude. KC plans to split the work into several chats |
 | 2026-12-23 | Fights need a lot more movement; the fight music needs more aggressive synth sounds; the music rig gets a drum machine for the missing drums |
+| 2026-12-23 | The fight drums should be crunchier (`bus.crunch` in the metal kit) |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out

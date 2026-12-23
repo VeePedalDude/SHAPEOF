@@ -67,6 +67,7 @@ In a song: `"sounds": {"9": "drums"}`, `"drums": {"kit": "metal"}`, `"dry": {"dr
 | percussion too loud | `dry.heartbeat` or `dry.drums` down; see below |
 | more aggressive, heavier | swap soft sounds for the aggressive ones; `amp_drive` up; `amp_tight` up if it gets muddy |
 | drums don't cut through | `dry.drums` up 1 to 2, `finish.glue` down, `finish.duck` up |
+| drums crunchier, dirtier | `bus.crunch` up in the kit (0 to 1.5); `bus.bits` and `bus.rate` down for a rougher sampler; `snare.drive`, `kick.drive` up |
 | snare or kick too much | `snare.level` or `kick.level` in the kit |
 | melody needs colour | the NESGrainShimmer -> GhostDoppler chain, which adds octaves in grains |
 
