@@ -40,6 +40,11 @@
 | 2026-12-22 | The treatment room shows a different set of images for each character |
 | 2026-12-22 | After the boss is beaten, a guard clubs you in the head and you wake at the nurses station (animated) with 10% health and a new elevator key. The key progressively opens the next level |
 | 2026-12-22 | The game gets enemies, items, status effects that are unique to it, a couple of gag or useless items per level, XP and levels, and combat specific to each character |
+| 2026-12-22 | FIT works like insight (madness) in Bloodborne: as it rises, new passages and portals appear and the character becomes progressively more afflicted. It is raised by boss item drops, special items and special achievements, not by ordinary fights |
+| 2026-12-22 | Mirrors are placed through the levels to reinforce FIT. KC's twelve mirror pictures are the stages (25, 50, 75, 100%) |
+| 2026-12-22 | Losing a battle costs a minimal amount of XP |
+| 2026-12-22 | Money buys nothing; there are no shops. Without enough of it at the end of the game you can't pay your debt, which is one of the bad endings |
+| 2026-12-22 | The nurses station gives basic healing. All other health and items have to be found |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -50,9 +55,9 @@
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
 - What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
 - Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
-- What FIT does. It rises 2% a win and gives a red wristband each 25% (KC's idea, from his notes); it has no other effect yet
-- Losing a fight: you wake in the first room at half health and keep everything (Claude's choice, using KC's call box words)
-- What money buys. KC's notes mention a clerk at the nurses station
+- How much FIT each level should offer. Level 1 has up to 40% in it now (Claude's numbers); at that rate it fills in the third level
+- After losing, you wake in the first room at half health with your items (Claude's choice, using KC's call box words)
+- How big the debt is, and whether the player is told. The chart says only "Amount owed: due at discharge"
 - Whether the elevator key is one key that gains a level each time (built that way) or a new key per level
 - What the two closed red doors in Ward 03 lead to
 - What kind of game is it?

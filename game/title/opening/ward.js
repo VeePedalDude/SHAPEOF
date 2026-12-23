@@ -14,8 +14,9 @@ const PAINTED = {size: 1.22, wide: 700, speed: 118,
   zone: (x, y) => x < 480 && y < 580 ? 'Patient Room 01' : y > 735 || (x < 700 && y > 640) ? 'South Observation' : 'Nurses Station'}
 const S = 4/PAINTED.size, pt = ([x, y]) => [(x/4+L.ward[0])*S, (y/4+L.ward[1])*S], un = (x, y) => [(x/S-L.ward[0])*4, (y/S-L.ward[1])*4]      // painting to world and back
 const at = (a, b) => [((a-b)*12+OX)*S, ((a+b)*6+OY)*S], tile = (x, y) => { const d = (x/S-OX)/12, s = (y/S-OY)/6; return [(s+d)/2, (s-d)/2] }           // tiles to world and back
-const halls = L.spaces.filter(s => !s.painted), inR = (r, a, b) => a >= r[0] && a < r[2] && b >= r[1] && b < r[3], pip = (q, x, y) => { let k = false; for (let i = 0, j = q.length-1; i < q.length; j = i++) { const [a, b] = q[i], [c, d] = q[j]; if ((b > y) !== (d > y) && x < (c-a)*(y-b)/(d-b)+a) k = !k } return k }
-const paint = (a, b) => { const p = un(...at(a, b)); return PAINTED.floor.some(q => pip(q, ...p)) }, some = (a, b) => halls.some(s => inR(s.rect, a, b)), linked = (a, b) => L.links.some(r => inR(r, a, b)), any = (a, b) => some(a, b) || linked(a, b) || paint(a, b)
+// shown = the hidden places FIT has uncovered so far
+const shown = new Set(), halls = L.spaces.filter(s => !s.painted), there = s => !s.secret || shown.has(s.secret), veiled = new Map(L.secrets.flatMap(q => q.planes.map(i => [i, q.id]))), inR = (r, a, b) => a >= r[0] && a < r[2] && b >= r[1] && b < r[3], pip = (q, x, y) => { let k = false; for (let i = 0, j = q.length-1; i < q.length; j = i++) { const [a, b] = q[i], [c, d] = q[j]; if ((b > y) !== (d > y) && x < (c-a)*(y-b)/(d-b)+a) k = !k } return k }
+const paint = (a, b) => { const p = un(...at(a, b)); return PAINTED.floor.some(q => pip(q, ...p)) }, some = (a, b) => halls.some(s => there(s) && inR(s.rect, a, b)), linked = (a, b) => L.links.some(r => inR(r, a, b)), any = (a, b) => some(a, b) || linked(a, b) || paint(a, b)
 const doorsOn = (p, c) => L.doors.filter(d => d.wall === p && Math.abs(d.at[p === 'a' ? 0 : 1]-c) < .01).map(d => d.at[p === 'a' ? 1 : 0])
 const walls = halls.flatMap(s => [...(s.walls || '')].map(k => k === 'L' ? ['a', s.rect[0], s.rect[1], s.rect[3]] : ['b', s.rect[1], s.rect[0], s.rect[2]])).concat(L.doors.filter(d => d.id === 'east' || d.id === 'west').map(d => ['b', d.at[1], d.at[0]-1.5, d.at[0]+1.5]))
 const WALLS = walls.map(([p, c, t0, t1]) => ({p, c, t0, t1, doors: doorsOn(p, c).filter(t => t > t0 && t < t1)}))
@@ -29,8 +30,9 @@ function free(x, y, doors) {
   for (const q of WALLS) { const [u, t] = q.p === 'a' ? [a-q.c, b] : [b-q.c, a]; if (u > -.2 && u < .4 && solid(q, t)) return false }
   return !L.blocks.some(q => Math.abs(a-q[0]) < q[2]*.75 && Math.abs(b-q[1]) < q[3]*.75)
 }
-const hides = (i, a, b) => { const p = L.planes[i]; return !p ? false : p[0] === 'a' ? a < p[1] : p[0] === 'b' ? b < p[1] : p[0] === 'p' ? a+b < p[1] : b < -14.8 || a < -11 }     // does this wall or piece stand in front of someone here?
+const hides = (i, a, b) => { const p = L.planes[i]; return !p || (veiled.has(i) && !shown.has(veiled.get(i))) ? false : p[0] === 'a' ? a < p[1] : p[0] === 'b' ? b < p[1] : p[0] === 'p' ? a+b < p[1] : b < -14.8 || a < -11 }     // does this wall or piece stand in front of someone here?
 const space = (a, b) => { const s = halls.find(s => inR(s.rect, a, b)); return s ? s.id : 'ward' }, byId = Object.fromEntries(L.spaces.map(s => [s.id, s]))
+const veil = (a, b) => { const s = halls.find(s => inR(s.rect, a, b)); return !!s && !there(s) }                 // is this spot in a place that has not appeared yet?
 const name = (x, y) => { const [a, b] = tile(x, y), s = byId[space(a, b)]; return s.painted ? PAINTED.zone(...un(x, y)) : s.name || '' }
 
 const R = Math.random, pick = (a, b) => a+Math.floor(R()*(b-a+1))
@@ -39,7 +41,7 @@ function puzzle(rule) {                                  // the ROM's three kind
   for (let i = 0; i < 4; i++) q.push(q[i]+(rule === 0 ? d : rule === 1 ? d+i : i%2 ? e : d))
   return {sequence: q.slice(0, 4).join(', ')+', ?', answer: String(q[4])}
 }
-const start = () => ({here: 'cell', left: false, seen: new Set(), plan: false, trail: new Set(), doors: L.doors.map((d, i) => ({...d, locked: true, open: 0, known: false, puzzle: puzzle(i%3)}))})
+const start = () => (shown.clear(), {here: 'cell', left: false, seen: new Set(), plan: false, trail: new Set(), doors: L.doors.map((d, i) => ({...d, locked: true, open: 0, known: false, puzzle: puzzle(i%3)}))})
 
 // ---- the survey ----
 const Z = 11, A0 = -34, B0 = -57, NA = 73, NB = 84, W = 7, DARK = '#242321', HATCH = '#45413c', INK = '#1b1611', RED = '#9c1710'
@@ -56,7 +58,7 @@ function survey(cv, w, me, sheet, map) {
   const rough = (i, j) => { const n = Math.sin(i*12.9+j*78.2)*43758.5; return n-Math.floor(n) }, C = 38; g.fillStyle = g.createPattern(hatch, 'repeat')          // everything nobody has walked is hatched, with a ragged edge that is the same every time
   const ni = Math.ceil(cv.width/C), nj = Math.ceil(cv.height/C); for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) { const e = Math.min(i, ni-1-i, j, nj-1-j); if (e > 1 || rough(Math.floor(i/2), Math.floor(j/2)) > (e ? .22 : .6)) g.fillRect(i*C, j*C, C+.5, C+.5) }
   const grid = new Uint8Array(NA*NB), mark = (r, v) => { for (let b = r[1]; b < r[3]; b++) for (let a = r[0]; a < r[2]; a++) grid[(b-B0)*NA+a-A0] = v }, get = (a, b) => a < A0 || b < B0 || a >= A0+NA || b >= B0+NB ? 0 : grid[(b-B0)*NA+a-A0]
-  for (const s of L.spaces) { const v = w.seen.has(s.id) ? 2 : w.plan ? 1 : 0; if (v) for (const r of rects(s)) mark(r, v) }
+  for (const s of L.spaces) { if (!there(s)) continue; const v = w.seen.has(s.id) ? 2 : w.plan && !s.secret ? 1 : 0; if (v) for (const r of rects(s)) mark(r, v) }
   g.fillStyle = DARK; for (let b = B0; b < B0+NB; b++) for (let a = A0; a < A0+NA; a++) if (get(a, b)) g.fillRect(X(a)-9, Y(b)-9, Z+18, Z+18)
   for (const v of [1, 2]) { g.fillStyle = v === 2 ? floor : '#34312d'; for (let b = B0; b < B0+NB; b++) for (let a = A0; a < A0+NA; a++) if (get(a, b) === v) g.fillRect(X(a), Y(b), Z, Z) }
   for (const [id, list] of Object.entries(THINGS)) if (w.seen.has(id)) for (const [n, a, b] of list) piece(n, X(a), Y(b))
@@ -70,6 +72,6 @@ function survey(cv, w, me, sheet, map) {
     if (!d.known) { g.fillStyle = '#b3a68f'; g.font = '44px VT323,monospace'; g.textAlign = 'center'; g.fillText('?', x, y+13) } else if (d.locked) { g.save(); g.translate(Math.round(x), Math.round(y)); if (up) g.rotate(Math.PI/2); g.drawImage(sheet, ...map.lock, -21, -14, 42, 28); g.restore() } }
   you(X(me[0]), Y(me[1]))
 }
-const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0; if (inR(CELL, a, b) && w.seen.has('ward')) return {name: 'Protected Difference', seen: true}; const s = L.spaces.find(s => s.name && (w.plan || w.seen.has(s.id)) && rects(s).some(r => inR(r, a, b))); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
-return {L, S, PAINTED, pt, un, at, tile, free, hides, space, name, byId, start, survey, found}
+const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0; if (inR(CELL, a, b) && w.seen.has('ward')) return {name: 'Protected Difference', seen: true}; const s = L.spaces.find(s => s.name && there(s) && (w.plan || w.seen.has(s.id)) && rects(s).some(r => inR(r, a, b))); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
+return {shown, veil, L, S, PAINTED, pt, un, at, tile, free, hides, space, name, byId, start, survey, found}
 })()

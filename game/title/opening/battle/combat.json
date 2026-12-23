@@ -5,9 +5,11 @@
   "guard_focus": 8, "flee_chance": 0.6, "status_chance": 0.35,
   "burden_power": 0.03, "containment_soften": 0.03, "doubt_seconds": 0.5,
   "mara_streak": 3, "mara_bonus": 16, "mara_pressure": 3, "daniel_carry": 6, "daniel_carry_most": 24, "morgan_suspended": 2, "morgan_weaken": 0.6,
-  "first_level": 30, "each_level": 20, "level_vitality": 10, "level_focus": 4, "fit_per_win": 2, "fit_boss": 10,
+  "first_level": 30, "each_level": 20, "level_vitality": 10, "level_focus": 4, "lost_xp": 0.1,
   "walk_before": 700, "walk_step": 100, "walk_chance": 0.12, "wake_share": 0.5
  },
+ "fit": {"_": "FIT is insight: it shows you more of the hospital and leaves you more afflicted. It only comes from special things. Every 25% is a stage", "treatment": 5, "rooms": 5, "portal": 25, "stage_status": 0.08, "stage_power": 0.06},
+ "station": {"_": "basic care at the nurses station: heals up to this share of maximum Vitality", "care": 0.5},
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
  "enemies": {
   "remainder": {"name": "The Remainder", "hp": 34, "damage": [8, 12], "xp": 12, "money": [1, 4], "weight": 15, "drop": ["broth", 0.35], "status": "carried", "hit": "Compression", "special": "Carry the One", "end": "The Remainder comes out even."},
@@ -17,8 +19,8 @@
   "suitable": {"name": "Suitable Patient", "hp": 37, "damage": [8, 12], "xp": 14, "money": [1, 5], "weight": 12, "drop": ["slip", 0.35], "status": "measured", "hit": "Adjust to Fit", "special": "Take Measurements", "end": "Suitable Patient is found unsuitable."},
   "unanimous": {"name": "The Unanimous", "hp": 44, "damage": [9, 14], "xp": 17, "money": [3, 7], "weight": 9, "drop": ["broth", 0.5], "status": "outvoted", "hit": "Show of Hands", "special": "Call a Vote", "end": "The Unanimous could not agree."},
   "discharged": {"name": "The Discharged", "hp": 51, "damage": [9, 16], "xp": 20, "money": [4, 9], "weight": 6, "drop": ["saline", 0.5], "status": "pending", "hit": "Close the Door", "special": "Process Paperwork", "end": "The Discharged is readmitted."},
-  "examiner": {"name": "The Examiner", "hp": 60, "damage": [10, 16], "xp": 28, "money": [6, 12], "weight": 0, "drop": ["opinion", 1], "status": "review", "hit": "Hold Still", "special": "Further Testing", "end": "The Examiner has no further questions."},
-  "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": null, "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."}
+  "examiner": {"name": "The Examiner", "hp": 60, "damage": [10, 16], "xp": 28, "money": [6, 12], "weight": 0, "drop": ["block", 1], "status": "review", "hit": "Hold Still", "special": "Further Testing", "end": "The Examiner has no further questions."},
+  "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": ["badge", 1], "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."}
  },
  "special": {"enemy": "examiner", "key": "office", "at": [-15.8, -26.4]},
  "statuses": {
@@ -38,13 +40,17 @@
   "wipe": {"name": "Sanitizing Wipe", "text": "Removes one status effect, and one fingerprint.", "cure": 1},
   "opinion": {"name": "Second Opinion", "text": "Removes a wrong answer from the next question.", "fight": "opinion"},
   "slip": {"name": "Extension Slip", "text": "Adds 15 seconds to the next question.", "fight": "slip"},
+  "block": {"name": "Red Block", "text": "The one it wanted you to pick.", "fit": 5},
+  "badge": {"name": "Her Shift Badge", "text": "It is still on duty. The photo is of you.", "fit": 10},
+  "tooth": {"name": "Labeled Tooth", "text": "The label has your room number on it. You have all of yours.", "fit": 10},
+  "shard": {"name": "Piece of Mirror", "text": "It shows the back of your head.", "fit": 5},
   "clip": {"name": "Discarded Clip", "text": "A record no longer requires its fastener."},
   "token": {"name": "Continuity Token", "text": "A continuity request for an unavailable recipient."},
   "slipper": {"name": "Left Slipper", "text": "The right one is on another floor.", "gag": ["You put it on.", "You take it off."]},
   "form": {"name": "Complaint Form", "text": "Filled out in advance, for your convenience.", "gag": ["Your complaint has been resolved.", "No action was taken."]},
   "sticker": {"name": "Participation Sticker", "text": "It says I WAS VERY BRAVE. It is not made out to you.", "gag": ["You put the sticker on.", "Nothing improves."]}
  },
- "found": [["broth", 14.6, -20], ["slip", -16, 6.4], ["form", 35.4, -11.4], ["clip", -15.6, -8.6], ["token", 15.6, -7], ["salts", 22.4, 21], ["broth", -28.4, 9], ["sticker", 2.6, -40.4], ["slipper", -26, -30.6], ["saline", 34.6, 6], ["wipe", 12.6, 16.6], ["opinion", 22.6, -33.4]],
+ "found": [["broth", 14.6, -20], ["slip", -16, 6.4], ["form", 35.4, -11.4], ["clip", -15.6, -8.6], ["token", 15.6, -7], ["salts", 22.4, 21], ["broth", -28.4, 9], ["sticker", 2.6, -40.4], ["slipper", -26, -30.6], ["saline", 34.6, 6], ["wipe", 12.6, 16.6], ["opinion", 22.6, -33.4], ["tooth", 35.6, -26.4], ["saline", 29.4, -25.2], ["shard", 35.4, 15.4], ["salts", 29.4, 20.6], ["wipe", 36, 20.4]],
  "morgan": [
   [["Who denied Jesus three times?", "Peter", "Thomas", "Judas"], ["Who built the ark?", "Noah", "Moses", "Abraham"], ["Who was swallowed by a great fish?", "Jonah", "Job", "Joel"], ["Who killed Abel?", "Cain", "Seth", "Enoch"], ["In which town was Jesus born?", "Bethlehem", "Nazareth", "Jericho"], ["Who betrayed Jesus for thirty pieces of silver?", "Judas Iscariot", "Pontius Pilate", "Barabbas"], ["What did God make on the first day?", "Light", "Animals", "The moon"], ["Who fought Goliath?", "David", "Samson", "Gideon"], ["Who led the Israelites out of Egypt?", "Moses", "Joshua", "Solomon"], ["Who was thrown into a den of lions?", "Daniel", "Ezekiel", "Elijah"], ["What is the first book of the Bible?", "Genesis", "Exodus", "Matthew"], ["Who baptized Jesus?", "John the Baptist", "Peter", "Paul"]],
   [["Which apostle took Judas's place?", "Matthias", "Barnabas", "Silas"], ["Who was the first king of Israel?", "Saul", "David", "Solomon"], ["Who was carried to heaven in a whirlwind?", "Elijah", "Elisha", "Isaiah"], ["On the road to which city was Saul struck blind?", "Damascus", "Emmaus", "Jericho"], ["How many days had Lazarus been in the tomb?", "Four", "Three", "Seven"], ["Who explained Pharaoh's dreams?", "Joseph", "Daniel", "Jacob"], ["Who was Abraham's wife?", "Sarah", "Rebekah", "Rachel"], ["In Islam, which angel brought the Quran to Muhammad?", "Jibril (Gabriel)", "Mikail (Michael)", "Israfil"], ["Which is the Jewish Day of Atonement?", "Yom Kippur", "Purim", "Hanukkah"], ["Which Gospel is not one of the Synoptics?", "John", "Mark", "Luke"], ["Who wrestled until daybreak and was renamed Israel?", "Jacob", "Isaac", "Esau"], ["Who asked to touch the wounds before he would believe?", "Thomas", "Andrew", "Philip"]],

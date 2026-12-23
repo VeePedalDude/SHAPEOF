@@ -75,16 +75,34 @@ const use = {
   async cup() {
     my.cup = false; my.pills = 1; sfx('plastic', 1.4); await say('Belongings / Receipt', [`${text.pill.name} added to Belongings.`])
   },
-  mirror: () => layer('mirror', (o, ok) => {
-    sfx('cursor_click'); let lean = 0; const face = el('img', {src: art['mirror_'+low].src, alt: `${NAME}'s reflection`}), frame = el('div', {className: 'frame'}, el('div', {}, face), el('img', {src: art['glass_'+low].src, alt: ''}))
-    const go = d => { const n = Math.max(-1, Math.min(1, lean+d)); if (n !== lean) { lean = n; sfx('cursor_click') } face.style.transform = `translateX(${-lean*2.6}%)`; frame.style.setProperty('--shine', [.72, 1, .86][lean+1]) }
-    const L = el('button', {textContent: 'Lean left', onclick: () => go(-1)}), R = el('button', {textContent: 'Lean right', onclick: () => go(1)}), B = el('button', {textContent: 'Return', onclick: () => { sfx('cursor_click'); ok() }})
-    o.append(frame, el('div', {className: 'row'}, L, B, R)); B.focus()
-    o.onkeydown = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'b') B.click() }
-    return () => B.click()
-  }),
+  mirror: () => mirror(),
   keypad: () => keypad(text.puzzle, () => { my.open = true }),
   door: () => travel(true),
+}
+// ---- FIT: insight. It shows more of the hospital, and more of what the hospital has done to you ----
+const stage = () => Math.floor(my.fit/25), fading = {}
+const mirror = to => layer('mirror', (o, ok) => {        // the reflection follows FIT: KC's twelve pictures. Gives back true for stepping through
+    sfx('cursor_click'); let lean = 0; const n = stage(), face = el('img', {src: art['mirror_'+low+(n || '')].src, alt: `${NAME}'s reflection`+['', ', changing', ', changed', ', barely recognizable', ', finished'][n]}), frame = el('div', {className: 'frame'+(n ? ' staged' : '')}, el('div', {}, face), el('img', {src: (n ? art.mirror_frame : art['glass_'+low]).src, alt: ''}))
+    const go = d => { const n = Math.max(-1, Math.min(1, lean+d)); if (n !== lean) { lean = n; sfx('cursor_click') } face.style.transform = `translateX(${-lean*2.6}%)`; frame.style.setProperty('--shine', [.72, 1, .86][lean+1]) }
+    const L = el('button', {textContent: 'Lean left', onclick: () => go(-1)}), R = el('button', {textContent: 'Lean right', onclick: () => go(1)}), B = el('button', {textContent: 'Return', onclick: () => { sfx('cursor_click'); ok() }})
+    const T = to && my.fit >= C.fit.portal ? el('button', {className: 'through', textContent: 'Step through', onclick: () => { sfx('restore', 1.4); ok(true) }}) : null; o.append(frame, el('div', {className: 'row'}, L, B, R, ...(T ? [T] : []))); (T || B).focus()
+    o.onkeydown = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'b') B.click() }
+    return () => B.click()
+})
+async function look(m) {
+  if (await mirror(m.to) !== true) return; const t = L.mirrors.find(q => q.id === m.to); s.classList.add('dark'); sfx('dub', 1.6); await wait(.45, sig)
+  ;[me.x, me.y] = Ward.at(t.a, t.b+1.2); cam.x = me.x; cam.y = me.y; me.back = false; me.right = true; near = null; await wait(.2, sig); s.classList.remove('dark')
+}
+async function fit(n, why) {
+  const was = stage(), before = my.fit; my.fit = Math.min(100, my.fit+n); sfx('mechanical_unlock', 1.4); const lines = [why, `FIT ${my.fit}%.`]
+  const fresh = L.secrets.filter(q => q.fit > before && q.fit <= my.fit); if (fresh.length) lines.push('The ward has made room for you.'); if (before < C.fit.portal && my.fit >= C.fit.portal) lines.push('The mirrors are open.'); if (stage() > was) lines.push('A red wristband has been issued.')
+  await say('Adaptation', lines); for (const q of fresh) { Ward.shown.add(q.id); fading[q.id] = 1 } if (stage() > was) await mirror()
+}
+const ask = (title, words, options) => layer('talk care', (o, ok) => { const b = options.map((t, i) => el('button', {textContent: t, onclick: () => { sfx('button_press'); ok(i) }})); o.append(el('div', {className: 'note'}, sheet(el('strong', {textContent: title}), el('p', {textContent: words})), el('div', {className: 'row'}, ...b))); b[0].focus(); return () => ok(-1) })
+async function station() {                               // basic care only: everything past this share has to be found
+  sfx('button_press'); if (await ask('Nurses Station', 'Your continued presence has been recognized. Consult the directory before interpreting absence as an exit.', ['Request care', 'Step back']) !== 0) return
+  const n = Math.round(my.maximum_vitality*C.station.care)-my.current_vitality; if (n <= 0) return say('Nurses Station', ['You are well enough to continue.', 'Further care must be found.'])
+  busy++; try { await health(n) } finally { busy-- } await say('Nurses Station', ['Basic care has been provided.', 'Further care must be found.'])
 }
 async function keypad(q, opened) {
   if (!await health(-KEYPAD_COST)) return interrupted()
@@ -126,7 +144,8 @@ function place(out) {                                    // false = the first ro
     THINGS['door_'+d.id] = {label: d.lock === 'key' ? 'Locked door' : 'Keypad', hit: around(x, y, 46, 125, 46, 26), get go() { return side() }, near: (u, v) => close(side(), 52)(u, v), on: () => d.locked, use: () => unlock(d)} }
   thing('cell', 'To Protected Difference', box(V.cell.hit), Ward.pt(V.cell.go), 40, () => travel(false))
   V.shut.forEach((q, i) => thing('shut'+i, 'Locked door', box(q.hit), Ward.pt(q.go), 40, () => { sfx('rejection'); return say('Locked', ['This door needs a key.']) }))
-  thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, () => { sfx('button_press'); return say('Nurses Station', ['Your continued presence has been recognized.', 'Consult the directory before interpreting absence as an exit.']) })
+  thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, station)
+  for (const m of L.mirrors) { const [x, y] = Ward.at(m.a, m.b); thing('mirror_'+m.id, 'Mirror', around(x, y, 34, 105, 34, 10), Ward.at(m.a, m.b+1.1), 58, () => look(m), () => !Ward.veil(m.a, m.b+1)) }
   thing('stairs', 'Stairs', box(V.stairs.hit), Ward.pt(V.stairs.go), 44, () => { sfx('rejection'); return say('Scripted access', ['Discharge requires the Ward Adjudicant consent.']) })
   { const [x, y] = Ward.at(...L.lift); thing('lift', 'Elevator', around(x, y, 110, 180, 110, 60), Ward.at(L.lift[0]+1, L.lift[1]), 90, elevator) }
   const basin = (id, hit, go) => thing(id, 'Wash basin', hit, go, 62, wash); basin('sink', box(V.sink.hit), Ward.pt(V.sink.go)); L.basins.forEach(([a, b], i) => { const [x, y] = Ward.at(a, b); basin('basin'+i, around(x, y, 40, 80, 40, 24), Ward.at(a, b+1.1)) })
@@ -134,13 +153,14 @@ function place(out) {                                    // false = the first ro
   { const [x, y] = Ward.at(...L.nurse); thing('nurse', 'The Charge Nurse', around(x, y, 70, 230, 70, 30), Ward.at(L.nurse[0]+1.3, L.nurse[1]+1.5), 150, nurse, () => !my.beaten) }
   { const [x, y] = Ward.at(...L.directory); thing('directory', 'Drawer', around(x, y, 45, 90, 45, 30), Ward.at(L.directory[0]+1, L.directory[1]), 80, directory, () => !my.directory) }
   for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id) && !guarded(k)) }
-  C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, async () => { my.found.add(i); my.items[k] = (my.items[k] || 0)+1; sfx('plastic', 1.4); await say('Belongings / Receipt', [C.items[k].name+' added to Belongings.', C.items[k].text]) }, () => !my.found.has(i)) })
+  C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, async () => { my.found.add(i); my.items[k] = (my.items[k] || 0)+1; sfx('plastic', 1.4); await say('Belongings / Receipt', [C.items[k].name+' added to Belongings.', C.items[k].text]) }, () => !my.found.has(i) && !Ward.veil(a, b)) })
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
 }
 function zone() {                                        // where in the level this is
-  const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; const n = Ward.name(me.x, me.y); if (n && n !== mark) { mark = n; sign.textContent = n }
+  const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; if (!my.rooms && NAMED.every(q => w.seen.has(q))) trying(() => { my.rooms = true; return fit(C.fit.rooms, 'Every room has been seen.') }); const n = Ward.name(me.x, me.y); if (n && n !== mark) { mark = n; sign.textContent = n }
   w.trail.add(Math.round(a/2)*2+','+Math.round(b/2)*2); for (const d of w.doors) if (!d.known && Math.hypot(d.at[0]-a, d.at[1]-b) < 7) d.known = true
 }
+const NAMED = L.spaces.filter(q => q.name && !q.secret).map(q => q.id)
 function swing(dt) {                                     // unlocked doors slide open for you, and shut behind you. An R door locks again when it shuts
   const [a, b] = Ward.tile(me.x, me.y); for (const d of w.doors) { const far = Math.hypot(d.at[0]-a, d.at[1]-b), to = !d.locked && far < 2.6 ? 1 : 0; if (to && !d.was) { d.was = true; d.from = d.wall === 'a' ? a > d.at[0] : b > d.at[1]; sfx('tray', .7) } if (!to && d.was) { d.was = false; if (d.kind === 'R' && !d.locked && d.from !== (d.wall === 'a' ? a > d.at[0] : b > d.at[1])) { d.locked = true; sfx('mechanical_unlock', .9) } } d.open += Math.max(-dt*4, Math.min(dt*4, to-d.open)) }
 }
@@ -150,7 +170,8 @@ async function battle(id) {                              // a fight; what happen
   const end = await B.fight({s, sig, my, who: NAME, id, layer, C}); readout(); roam = 0; idle = 0
   if (end === 'lost') {                                  // back to the first room, with KC's own words from the call box
     s.classList.add('dark'); await wait(.4, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); my.status.splice(0); readout(); place(false); me.x = 256; me.y = 330; sign.textContent = 'Protected Difference'; await wait(.5, sig); s.classList.remove('dark')
-    await say('Call box', ['If you find yourself here again, you will not have failed.', 'We will simply understand you better.'])
+    const lost = Math.min(my.xp, Math.ceil(B.next(my, C)*C.tuning.lost_xp)); my.xp -= lost
+    await say('Call box', ['If you find yourself here again, you will not have failed.', 'We will simply understand you better.', ...(lost ? [`XP -${lost}.`] : [])])
   }
   return end
 }
@@ -164,7 +185,7 @@ async function treatment() {                             // two procedures a lev
   if (my.improved) { sfx('rejection'); return say('Procedure error', ['Improvement already on file.']) }
   if (my.treated >= PROCEDURES) { sfx('rejection'); return say('Referral not accepted', ['Must return to provider.']) }
   const was = document.activeElement; busy++; keys.clear(); music(''); let end; try { end = await escape(s) } finally { busy--; music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
-  if (!end) return; my.treated++; if (end.level) { my.improved = true; B.levelUp(my, C); readout(); sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]) }
+  if (!end) return; my.treated++; if (end.level) { my.improved = true; B.levelUp(my, C); readout(); sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]); await fit(C.fit.treatment, 'The improvement has taken.') }
 }
 async function wash() {                                  // every wash basin takes away negative status effects, once there are some
   sfx('plastic', 1.2); const had = my.status.splice(0); if (had.length) sfx('restore'); await say('Wash basin', [had.length ? had.map(k => C.statuses[k]?.name || k).join(', ')+' removed.' : 'No negative status to remove.'])
@@ -239,18 +260,18 @@ async function chart() {
     const pages = {
       Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['Next level', `${my.xp} / ${B.next(my, C)} XP`], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Status effects', my.status.map(k => C.statuses[k]?.name || k).join(', ') || 'None']].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
       Belongings() { sfx('paper_turn', .7); const own = [...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...Object.keys(C.items).filter(k => my.items[k]).map(k => ({name: C.items[k].name, n: my.items[k], open: () => item(k)})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
-        turn('Belongings', title('Belongings'), el('dl', {}, el('dt', {textContent: 'Money'}), el('dd', {textContent: my.money})), ...(own.length ? own.map(q => opt(q.name+(q.n > 1 ? ' x'+q.n : ''), q.open || (() => { turn('Belongings', title(q.name), ...q.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() }))) : [line('Nothing else recorded.')])) },
+        turn('Belongings', title('Belongings'), el('dl', {}, el('dt', {textContent: 'Money'}), el('dd', {textContent: my.money}), el('dt', {textContent: 'Amount owed'}), el('dd', {textContent: 'Due at discharge'})), ...(own.length ? own.map(q => opt(q.name+(q.n > 1 ? ' x'+q.n : ''), q.open || (() => { turn('Belongings', title(q.name), ...q.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() }))) : [line('Nothing else recorded.')])) },
       Record() { sfx('paper_turn', .7); const b = text.bios[chosen]; turn('Record', title(b.title), ...b.text.map(line)) },
       Return() { sfx('paper_turn', .7); ok(false) },
     }
-    const item = k => { const q = C.items[k], can = q.vitality || q.focus || q.cure || q.gag; turn('Belongings', title(q.name), line(q.text), ...(q.vitality ? [line('Vitality +'+q.vitality)] : q.focus ? [line('Focus +'+q.focus)] : q.fight ? [line('Use it in a fight.')] : []), ...(can ? [opt('Use', () => { const got = B.use(my, k, C); sfx(got.good ? 'restore' : 'paper_turn', 1.3); readout(); turn('Belongings', title(q.name), ...got.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() })] : []), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
+    const item = k => { const q = C.items[k], can = q.vitality || q.focus || q.cure || q.gag; if (q.fit) { turn('Belongings', title(q.name), line(q.text), line(`FIT +${q.fit}`), opt('Use', () => { sfx('admin', 1.3); ok({fit: k}) }), opt('Back', pages.Belongings)); body.querySelector('button').focus(); return } turn('Belongings', title(q.name), line(q.text), ...(q.vitality ? [line('Vitality +'+q.vitality)] : q.focus ? [line('Focus +'+q.focus)] : q.fight ? [line('Use it in a fight.')] : []), ...(can ? [opt('Use', () => { const got = B.use(my, k, C); sfx(got.good ? 'restore' : 'paper_turn', 1.3); readout(); turn('Belongings', title(q.name), ...got.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() })] : []), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
     const label = () => { turn('Belongings', title(text.pill.name), line('Contents: '+text.pill.contents), line('Directions: '+text.pill.directions), line(text.pill.description), opt('Use', confirm), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
     const confirm = () => { turn('Belongings', title('Administer this dose?'), opt('Cancel', pages.Belongings), opt('Administer', () => { sfx('admin', 1.5); ok(true) })); body.querySelector('button').focus() }
-    o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('h2', {textContent: 'PATIENT CHART'}), el('figure', {}, el('img', {src: art['intake_'+low].src, alt: `${NAME} at intake`}), el('figcaption', {textContent: NAME})), nav, body))
+    o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('h2', {textContent: 'PATIENT CHART'}), el('figure', {}, el('img', {src: art[stage() ? 'mirror_'+low+stage() : 'intake_'+low].src, alt: stage() ? NAME+' now' : NAME+' at intake'}), el('figcaption', {textContent: NAME})), nav, body))
     pages.Status(); nav.firstChild.focus(); o.onkeydown = e => { if (e.key === 'c') { e.stopPropagation(); pages.Return() } }
     return pages.Return
   })
-  if (!dose) return
+  if (!dose) return; if (dose.fit) { my.items[dose.fit]--; return fit(C.items[dose.fit].fit, C.items[dose.fit].name+'.') }
   my.pills--; busy++; await wait(.3, sig); const e = text.pill.use_effect, alive = await health(-Math.max(e.minimum_loss, Math.floor(my.maximum_vitality*e.percent/100))); busy--
   if (!alive) return interrupted(); await say('Administration / Response', ['Administration complete. Your response has been recorded.'])
 }
@@ -289,12 +310,14 @@ const light = (x, y, red) => { g.fillStyle = '#0b0b0a'; g.fillRect(x-1.5*S, y-1.
 function scenery() {
   const x0 = Math.max(0, Math.floor((-cam.ox/cam.k)/S)-1), y0 = Math.max(0, Math.floor((-cam.oy/cam.k)/S)-1), x1 = Math.min(L.size[0], Math.ceil((innerWidth-cam.ox)/cam.k/S)+1), y1 = Math.min(L.size[1], Math.ceil((innerHeight-cam.oy)/cam.k/S)+1)
   if (x1 > x0 && y1 > y0) g.drawImage(art.lv_level, x0, y0, x1-x0, y1-y0, x0*S, y0*S, (x1-x0)*S, (y1-y0)*S)
+  for (const q of L.secrets) { const f = Ward.shown.has(q.id) ? fading[q.id] || 0 : 1; if (f > 0) { g.globalAlpha = f; g.drawImage(art['hide_'+q.id], q.at[0]*S, q.at[1]*S, q.size[0]*S, q.size[1]*S); g.globalAlpha = 1 } }
+  if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b), u = calm.matches ? .5 : .5+.3*Math.sin(clock*1.6+m.a), c = y-21*S; g.fillStyle = `rgba(190,28,20,${u*.55})`; g.beginPath(); g.moveTo(x-4*S, c-8.5*S); g.lineTo(x+4*S, c-4.5*S); g.lineTo(x+4*S, c+7*S); g.lineTo(x-4*S, c+3*S); g.fill(); g.fillStyle = `rgba(8,4,4,${u})`; g.beginPath(); g.ellipse(x, c-1*S, 1.7*S, 2*S, 0, 0, 7); g.fill(); g.fillRect(x-2.4*S, c+1*S, 4.8*S, 3.6*S) }          // open mirrors: someone is already standing in them
   g.imageSmoothingEnabled = z < 2; g.drawImage(art.lv_ward, L.ward[0]*S, L.ward[1]*S, 335*S, 266*S); g.imageSmoothingEnabled = false; for (const q of V.shut) light(...Ward.pt(q.lamp), true)
   if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
   if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
   if (!my.met) { const im = art['bt_'+C.special.enemy], h = 50*S, q = h*im.width/im.height, [x, y] = Ward.at(...C.special.at); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x, y-2*S, q*.5, 5*S, 0, 0, 7); g.fill(); g.drawImage(im, x-q/2, y-h, q, h) }
-  C.found.forEach(([k, a, b], i) => { if (my.found.has(i)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); if (u > .8) { g.fillStyle = '#fff'; g.fillRect(x+3*S, y-9*S, S, 3*S); g.fillRect(x+2*S, y-8*S, 3*S, S) } })
+  C.found.forEach(([k, a, b], i) => { if (my.found.has(i) || Ward.veil(a, b)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); if (u > .8) { g.fillStyle = '#fff'; g.fillRect(x+3*S, y-9*S, S, 3*S); g.fillRect(x+2*S, y-8*S, 3*S, S) } })
   for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
 }
 function shaft() {                                       // the elevator, open
@@ -327,7 +350,7 @@ await new Promise((ok, no) => {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
-    const had = dist, moving = !busy && walk(dt); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
+    const had = dist, moving = !busy && walk(dt); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()

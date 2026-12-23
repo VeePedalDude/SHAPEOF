@@ -13,7 +13,7 @@ def over(d,s): k=s[...,3:]/255.; k=(k>.5)*1.; d[:]=(s[...,:3]*k+d*(1-k)).astype(
 room=read('Locked hospital room with floor blanket.png'); H,W=room.shape[:2]
 
 # --- mirrors: a still frame with its scratches, and a reflection that shifts behind it ---
-m=read('Scratched mirrors, broken helmet, oversized skull.png'); yy,xx=np.mgrid[0:738,0:550]; inside=(xx>50)&(xx<500)&(yy>50)&(yy<680)
+m=read('Three Hospital Mirrors, Three Unquiet Reflections.png'); yy,xx=np.mgrid[0:738,0:550]; inside=(xx>50)&(xx<500)&(yy>50)&(yy<680)
 keep=[(((xx-282)/206)**2+((yy-321)/244)**2<1)|((xx>188)&(xx<405)&(yy>516)),(((xx-278)/221)**2+((yy-351)/196)**2<1)|((xx>351)&(yy>162)&(yy<410))|((xx>293)&(xx<456)&(yy>446)),(xx>170)&(xx<416)&(yy>158)&(yy<598)]
 for n,x0,k in(('mara',32,keep[0]),('daniel',668,keep[1]),('morgan',1300,keep[2])):
     a=m[19:757,x0:x0+550].copy(); hsv=a.max(2).astype(int)-a.min(2); scr=(a.min(2)>112)&(hsv<47)&inside&~k; scr=ndi.binary_dilation(ndi.binary_opening(scr,np.ones((2,2))),iterations=1)&(a.min(2)>85)&inside&~k

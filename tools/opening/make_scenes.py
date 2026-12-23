@@ -27,3 +27,8 @@ def guard(pose):
     return im
 s=Image.new('RGBA',(800,170)); [s.paste(guard(i),(i*160,0)) for i in range(5)]; a=np.array(s).astype(float); rng=np.random.default_rng(3); y,x=np.mgrid[0:170,0:800]; k=.30+.34*np.clip(1-(x%160-50)/62,0,1)*np.clip(1.15-y/190,0,1)          # sunk in shadow, a little light down his left side
 a[...,:3]=a[...,:3]*k[...,None]*[1.05,1,.96]+rng.normal(0,3,(85,400)).repeat(2,0).repeat(2,1)[...,None]; Image.fromarray(np.clip(a,0,255).astype(np.uint8)).save(O/'guard.png')
+# the mirrors: KC's twelve stages, FIT 25, 50, 75 and 100, each the glass alone; and the frame they hang in
+sheet=cv2.imread(str(A/"Mara\u2019s Escalating Restraint in the Mirror.png")); X=[(146,394),(492,728),(824,1060),(1156,1392)]; Y=dict(mara=(60,348),daniel=(412,694),morgan=(757,1039))
+for n,(y0,y1) in Y.items():
+    for i,(x0,x1) in enumerate(X): cv2.imwrite(str(O/f'mirror_{n}{i+1}.webp'),cv2.resize(sheet[y0:y1,x0:x1],None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST),q)
+f=np.dstack([sheet[33:375,118:421],np.full((342,303),255,np.uint8)]); f[30:312,31:273,3]=0; cv2.imwrite(str(O/'mirror_frame.webp'),cv2.resize(f,None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST),q)

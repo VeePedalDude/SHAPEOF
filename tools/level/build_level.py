@@ -14,7 +14,7 @@ for i,s in enumerate(SP):
     a0,b0,a1,b1=s['rect']; own[(FA>=a0)&(FA<a1)&(FB>=b0)&(FB<b1)]=i+1
 floor=own>0; ia,ib=np.floor(FA).astype(int),np.floor(FB).astype(int); tile=((np.sin(ia*127.1+ib*311.7)*43758.5)%1+1)%1; fa,fb=FA-ia,FB-ib
 base=np.array([158,171,182],np.float32); f=base*(1+(tile[...,None]-.5)*.13)+kit_noise[...,None]*2.6; f[tile>.93]*=.80; line=((fa<1/11)|(fb<1/11)); f[line]*=.80
-KIND={'boss':(.40,.40,.66),'lift':(.86,.9,.9),'maintenance':(.72,.74,.76),'supply':(.86,.88,.9),'containment':(.92,.95,.9),'treatment':(.98,1.0,.98),'medication':(.95,1.,.97)}
+KIND={'unlisted':(.62,.60,.78),'far':(.52,.66,.62),'boss':(.40,.40,.66),'lift':(.86,.9,.9),'maintenance':(.72,.74,.76),'supply':(.86,.88,.9),'containment':(.92,.95,.9),'treatment':(.98,1.0,.98),'medication':(.95,1.,.97)}
 for i,s in enumerate(SP):
     if s.get('kind') in KIND: f[own==i+1]*=np.array(KIND[s['kind']],np.float32)
 img[floor]=f[floor]
@@ -48,6 +48,7 @@ def face(plane,h,u,red):
     if h<2: v=low*.5
     if abs(u%4)<.08: v=v*.78
     return v
+SECRET={q['id']:set() for q in plan['secrets']}; MIR=[(q['b'],q['a']) for q in plan['mirrors']]; near_mirror=lambda pl,c,t:pl=='b' and any(abs(c-b)<.01 and abs(t-a)<1.9 for b,a in MIR)
 def wall(plane,c,t0,t1,doors,space):
     """plane a: a=c, runs along b (rises to the right). plane b: b=c, runs along a (falls to the right)."""
     meet=lambda t:space is not None and walk_cells(*((c-.25,t) if plane=='a' else (t,c-.25))) and all(abs(t-d)>1.55 for d in doors)
@@ -57,8 +58,9 @@ def wall(plane,c,t0,t1,doors,space):
         if not meet(t): segs.append((k,t,H if tall else 5,dr))
     x_=lambda t:pt(c,t) if plane=='a' else pt(t,c)
     pid=None
-    def go(idx=len(planes)):
+    def go(m,idx=len(planes)):                                                  # drawn a tile at a time, so furniture near the wall is never cut off by it
         for k,t,h,dr in segs:
+            if int(np.floor(t))!=m: continue
             x,y=x_(t); x=int(np.floor(x)); y=int(round(y)); g=streak[k]
             for z in range(h):
                 if dr is not None and abs(t-dr)<.82 and z<35: 
@@ -69,20 +71,22 @@ def wall(plane,c,t0,t1,doors,space):
                 if 0<=y-z-1<HH and 0<=x<W: img[y-z-1,x]=v+kit_noise[y-z-1,x]*2.2; hid[y-z-1,x]=idx
             for z in range(h,h+4):                                              # the wall's dark top
                 if 0<=y-z-1<HH and 0<=x<W: img[y-z-1,x]=(30,30,31) if z<h+3 else (62,62,63); hid[y-z-1,x]=idx
-    planes.append((plane,c)); draw.append((c+(t0+t1)/2,go))
+    if space and space.get('secret'): SECRET[space['secret']].add(len(planes))
+    planes.append((plane,c)); draw.extend((c+m,lambda m=m:go(m)) for m in sorted({int(np.floor(t)) for _,t,_,_ in segs}))
     # lamps, papers and stains on the wall, away from the doors
     t=t0+2.2
     while t<t1-1.4:
         u=0; i=min(range(len(segs)),key=lambda i:abs(segs[i][1]-t)); ok=segs[i][2]==H and abs(segs[i][1]-t)<.2 and all(abs(t-d)>2.3 for d in doors)
+        if ok and near_mirror(plane,c,t): t+=2; ok=False
         if ok: stick(plane,c,t,'lamp_'+plane,27); light(*((c+1.2,t) if plane=='a' else (t,c+1.2)))
         t+=rng.uniform(6,8.5) if t1-t0>14 else rng.uniform(4,5.5)
         u=t-rng.uniform(2,3)
-        if plane=='b' and t0+1<u<t1-1.5 and not hides(plane,c,u) and not meet(u) and all(abs(u-d)>2.6 for d in doors) and rng.random()<.6: stick(plane,c,u,rng.choice(['paper','notice']),15)
+        if plane=='b' and t0+1<u<t1-1.5 and not hides(plane,c,u) and not near_mirror(plane,c,u) and not meet(u) and all(abs(u-d)>2.6 for d in doors) and rng.random()<.6: stick(plane,c,u,rng.choice(['paper','notice']),15)
 def stick(plane,c,t,name,z):
     p=D[name]
     def go():
         x,y=pt(c,t) if plane=='a' else pt(t,c); h,w=p.shape[:2]; x0=int(x-w/2); y0=int(y-z-h/2-4); put(p,x0,y0,None)
-    draw.append((c+t+.01,go))
+    draw.append((c+t+.76,go))
 def put(p,x0,y0,idx):
     h,w=p.shape[:2]; ya,xa=max(0,y0),max(0,x0); yb,xb=min(HH,y0+h),min(W,x0+w); q=p[ya-y0:yb-y0,xa-x0:xb-x0]; m=q[...,3]>0; img[ya:yb,xa:xb][m]=q[...,:3][m]
     if idx: hid[ya:yb,xa:xb][m]=idx
@@ -90,6 +94,8 @@ BASINS=[]
 def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
     """foot = where the piece's middle touches the floor, as a share of its width and height. rad = the floor it takes up, in tiles."""
     p=D[name][:,::-1].copy() if mirror else D[name]; idx=len(planes); planes.append(('p',a+b)); 
+    for s in SP:
+        if s.get('secret') and s['rect'][0]<a<s['rect'][2] and s['rect'][1]<b<s['rect'][3]: SECRET[s['secret']].add(idx)
     def go():
         x,y=pt(a,b); h,w=p.shape[:2]
         if shadow: e=(((xx-x)/(w*.52))**2+((yy-y)/(w*.2))**2<1)&floor; img[e]*=.72
@@ -131,6 +137,10 @@ for u in(.08,.2,.8,.92): prop('cabinet',*C('boss',u,.06),(.5,.85),(.7,.7))
 for v in(.25,.45,.7): prop('machine',*C('boss',.05,v),(.5,.8),(.7,.7))
 bed('boss',.24,.62); bed('boss',.8,.62,'bed2'); prop('trolley',*C('boss',.33,.2),(.5,.82),(.9,.8)); prop('trays',*C('boss',.68,.2),(.5,.85),(.6,.5)); prop('stand',*C('boss',.14,.5),(.5,.95),(.4,.4),shadow=False); light(*C('boss',.5,.42),9,1.35)
 for i,a,b,k in(('h2',-13,-33.2,'cart'),('h2',5.2,-33.3,'drawers'),('h2',20.5,-33.2,'trolley'),('h3',21.8,-3,'cart'),('h3',21.8,17,'drawers'),('h6',4.3,22.8,'trolley'),('h9',-14,12.8,'cart'),('h10',-29.2,-20,'drawers'),('h10',-29.2,-2,'cart'),('lift',-26,-37,'cabinet')): prop(k,a,b,(.5,.82),(.8,.6))
+# rooms that are not there at first
+prop('bed',*C('unl',.32,.34),(.5,.72),(1.7,1.1)); prop('bed2',*C('unl',.36,.78),(.5,.72),(1.7,1.1)); prop('stand',*C('unl',.12,.55),(.5,.95),(.4,.4),shadow=False); prop('machine',*C('unl',.08,.2),(.5,.8),(.7,.7)); prop('box6',*C('unl',.8,.2),(.5,.7),(.6,.6))
+prop('chair',*C('far',.3,.5),(.56,.8),(1.3,1.1),mirror=True); prop('shelf',*C('far',.18,.1),(.55,.86),(.9,.6),mirror=True); prop('cabinet',*C('far',.85,.12),(.5,.85),(.7,.7),mirror=True); prop('curtain_front',*C('far',.78,.66),(.5,.75),(1.2,.4),mirror=True)
+for q in plan['mirrors']: assert not hides('b',q['b'],q['a']),q; stick('b',q['b'],q['a'],'mirror',17)
 # the elevator: steel doors on the outer edge of the level
 def lift():
     c,t=R['lift'][0],(R['lift'][1]+R['lift'][3])/2
@@ -163,6 +173,11 @@ for _,go in sorted(draw,key=lambda q:q[0]): go()
 g=np.full((HH,W),.56,np.float32)
 for a,b,r,v in lamps: x,y=pt(a,b); g=np.maximum(g,(.56+.58*v*np.clip(1-np.hypot((xx-x)/(r*13),(yy-y+8)/(r*8)),0,1)**.8).astype(np.float32))
 bay=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],np.float32)/16; g=np.floor(g*20+np.tile(bay,(HH//4+1,W//4+1))[:HH,:W])/20; keep=np.zeros((HH,W),bool); x0,y0=int(round(PXO)),int(round(PYO)); keep[y0:y0+266,x0:x0+335]=sm; keep&=hid==WARD; g[keep]=1.05; img*=np.minimum(1.12,g)[...,None]; cv2.imwrite(str(O/'after.png'),np.clip(AFTER['img']*np.minimum(1.12,g)[AFTER['box']][...,None],0,255).astype(np.uint8))
+secret=[]                                                                       # a black cover for each hidden place, taken off when it appears
+for q in plan['secrets']:
+    m=np.isin(own,[i+1 for i,s in enumerate(SP) if s.get('secret')==q['id']]); e=m.copy()
+    for k in range(1,5): dn=np.roll(m,k,0); e|=dn&(own==0)
+    planes_q=np.isin(hid,list(SECRET[q['id']])); m=(e&((hid==0)|planes_q))|planes_q; ys,xs=np.nonzero(m); y0_,y1_,x0__,x1_=ys.min(),ys.max()+1,xs.min(),xs.max()+1; c=np.zeros((y1_-y0_,x1_-x0__,4),np.uint8); c[...,3]=m[y0_:y1_,x0__:x1_]*255; cv2.imwrite(str(O/f"hide_{q['id']}.png"),c); secret.append(dict(q,at=[int(x0__),int(y0_)],size=[int(x1_-x0__),int(y1_-y0_)],planes=sorted(SECRET[q['id']])))
 out=np.clip(img,0,255).astype(np.uint8); cv2.imwrite(str(O/'level.png'),out,[cv2.IMWRITE_PNG_COMPRESSION,9])
 big=np.zeros((1064,1340,4),np.uint8); big[...,:3]=kit.ward; top=(hid[y0:y0+266,x0:x0+335]==WARD).astype(np.uint8); big[...,3]=(pm&(cv2.resize(top,(1340,1064),interpolation=cv2.INTER_NEAREST)>0))*255; leafy=np.dstack([kit.W3[66:212,1176:1244],kit.poly(kit.ward.shape,[(1183,74),(1237,98),(1237,206),(1183,182)])[66:212,1176:1244].astype(np.uint8)*255]); cv2.imwrite(str(O/'far_door.png'),leafy); cv2.imwrite(str(O/'ward.webp'),big,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(str(O/'hidden.png'),np.repeat(hid[...,None],3,2),[cv2.IMWRITE_PNG_COMPRESSION,9])
 leaf=lambda p:p; doors=[]
@@ -179,7 +194,7 @@ for a,b,how in E['ways']:
         else:
             x0,y0,x1,y1=map(int,box); across=(d['wall']=='a') if d else True; mid=int(np.floor(d['at'][1 if across else 0])) if d else (y0+1); cells=[[c,mid] for c in range(x0,x1)] if across else [[mid,c] for c in range(y0,y1)]; x,y=cells[-1] if d else cells[1]
     ways.append(dict(a=names.index(a),b=names.index(b),x=x+ox,y=y+oy,across=bool(across),door=door,cells=[[c+ox,e+oy] for c,e in cells]))
-data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],basins=BASINS,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
+data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
 print('walls and pieces',len(planes)-1,{p.name:p.stat().st_size//1024 for p in O.iterdir()})

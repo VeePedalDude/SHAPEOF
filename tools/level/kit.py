@@ -49,6 +49,9 @@ tr=cv2.imread(str(A/'Treatment Room -  Restraints and Wires.png'))[116:506,18:75
 D.update(chair=cut(tr,[(258,98),(296,92),(320,120),(352,160),(400,212),(420,250),(420,300),(404,304),(396,288),(330,320),(300,326),(296,286),(252,256),(246,226),(262,200),(244,150)],kt,lightfloor), monitor=cut(tr,[(24,54),(130,26),(130,112),(28,152)],kt), console=cut(tr,[(62,196),(82,168),(156,186),(156,256),(66,300)],kt), stool=cut(tr,[(186,300),(212,290),(238,300),(238,326),(226,350),(250,378),(238,392),(190,390),(184,374),(206,350),(188,322)],kt,lightfloor), panel=cut(tr,[(196,52),(222,32),(222,82),(196,98)],kt), machine=cut(tr,[(0,270),(24,244),(66,266),(66,330),(0,384)],kt), trays=cut(tr,[(86,328),(142,292),(194,318),(194,388),(94,388)],kt,lightfloor))
 n=cv2.imread(str(A/'The Charge Nurse -  Ward Adjudicator.png'))[88:512,672:834]; f=n.astype(int); bg=(f.max(2)<23)&(f.max(2)-f.min(2)<9); l,_=ndi.label(bg); e=set(np.r_[l[0],l[-1],l[:,0],l[:,-1]])-{0}; out=np.isin(l,list(e)); al=ndi.binary_fill_holes(ndi.binary_opening(~out,iterations=1)); k=.2
 al=cv2.resize(al.astype(np.float32),None,fx=k,fy=k,interpolation=cv2.INTER_AREA); D['nurse']=np.dstack([cv2.resize(n,(al.shape[1],al.shape[0]),interpolation=cv2.INTER_AREA),(al>.5).astype(np.uint8)*255])
+m=cv2.imread(str(A/"Mara\u2019s Escalating Restraint in the Mirror.png"))[33:375,118:421]; m=m.copy(); m[29:313,30:274]=(m[29:313,30:274]*.0+np.linspace(92,48,284)[:,None,None]).astype(np.uint8); m=cv2.resize(m,(12,17),interpolation=cv2.INTER_AREA); q=np.zeros((17+6,12,4),np.uint8)          # KC's mirror, hung on a back wall
+for x in range(12): q[x//2:x//2+17,x]=np.dstack([m[:,x:x+1],np.full((17,1),255,np.uint8)])[:,0]
+q[5:12,3,:3]=q[4:9,4,:3]=(168,172,170); D['mirror']=q
 if __name__=='__main__':
     names=list(D); Z=5; cells=[]; W=0; sheet=np.full((900,1800,3),(60,90,40),np.uint8); x=y=h=8
     for nme in names:

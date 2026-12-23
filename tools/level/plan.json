@@ -31,8 +31,15 @@
   {"id":"contb","name":"Containment B","rect":[-23,-1,-14,8],"walls":"LR","kind":"containment"},
   {"id":"h10","name":"Outer Hall","rect":[-30,-29,-27,12],"walls":"L"},
   {"id":"pat_in","rect":[-27,-13,-23,-10]},
-  {"id":"pat","name":"Patient Room 01","rect":[-23,-16,-14,-7],"walls":"LR","kind":"patient"}
+  {"id":"pat","name":"Patient Room 01","rect":[-23,-16,-14,-7],"walls":"LR","kind":"patient"},
+  {"id":"unl_in","rect":[24,-29.5,28,-26.5],"secret":"unlisted"},
+  {"id":"unl","name":"Unlisted Room","rect":[28,-32,37,-24],"walls":"LR","kind":"unlisted","secret":"unlisted"},
+  {"id":"far","name":"Behind the Glass","rect":[28,13,37,22],"walls":"LR","kind":"far","secret":"far"}
  ],
+ "_secrets": "places that are not there until FIT (percent) is high enough. unlisted opens off the East Hall; far is only reached through a mirror",
+ "secrets": [{"id":"unlisted","fit":10},{"id":"far","fit":25}],
+ "_mirrors": "on back walls (b lines) at a spot. to = where it leads once FIT is high enough for mirrors to open (portal_fit in combat.json)",
+ "mirrors": [{"id":"treat","b":-48,"a":-3.6,"to":"pat"},{"id":"pat","b":-16,"a":-18.4,"to":"far"},{"id":"far","b":13,"a":32.5,"to":"assess"},{"id":"assess","b":-3,"a":32.4,"to":"lift"},{"id":"lift","b":-38,"a":-29.5,"to":"wait"},{"id":"wait","b":-20,"a":31.4,"to":"unl"},{"id":"unl","b":-32,"a":32.4,"to":"treat"},{"id":"boss","b":-55,"a":13.2,"to":"treat"}],
  "doors": [
   {"id":"north","name":"North Hall","wall":"painted","at":[-3.5,-15],"lock":"keypad","kind":"P"},
   {"id":"med","name":"Medication Store","wall":"a","at":[-5,-24.5],"lock":"key","key":"medication"},

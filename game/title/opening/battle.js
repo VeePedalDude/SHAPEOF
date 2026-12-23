@@ -48,7 +48,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who], P = n => art['bt_'+n].src
   music('battle'); sfx('damage', .9)
   return layer('battle', (o, done) => {
-    const room = el('img', {className: 'bg', src: P(E.boss ? 'boss' : 'room'), alt: ''}), en = el('img', {className: 'foe', src: P(E.boss ? 'boss' : id), alt: E.name, hidden: !!E.boss}), strike = el('img', {className: 'strike', alt: '', hidden: true}), bands = Math.min(2, Math.floor(my.fit/25))
+    const room = el('img', {className: 'bg', src: P(E.boss ? 'boss' : 'room'), alt: ''}), en = el('img', {className: 'foe', src: P(E.boss ? 'boss' : id), alt: E.name, hidden: !!E.boss}), strike = el('img', {className: 'strike', alt: '', hidden: true}), stage = Math.floor(my.fit/25), bands = Math.min(2, stage)
     const hands = el('div', {className: 'hands '+low}, ...(who === 'Daniel' ? ['hand_daniel_l', 'hand_daniel_r'] : who === 'Mara' ? ['hand_mara'] : ['hand_morgan'+bands]).map((n, i) => el('img', {src: P(n), alt: '', className: i || who !== 'Daniel' ? 'r' : 'l'})))
     const hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'+(E.boss ? ' bossy' : '')}, room, en, strike, hands, pop, el('div', {className: 'plaque'}, el('span', {textContent: E.name}), el('div', {className: 'ehp'}, hp)))
     const stats = el('div', {className: 'stats'}), ask = el('div', {className: 'ask', role: 'status'}), row = el('div', {className: 'acts'}), clock = el('i'), timer = el('div', {className: 'timer', hidden: true}, clock)
@@ -81,7 +81,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       const t0 = performance.now(); let swap = 3, tock = 0; const tick = setInterval(() => { const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
       const right = i === q.answer; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
-      const power = tier.power*(1+my.burden*T.burden_power)
+      const power = tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
       if (right) {
         if (who === 'Daniel') { const c = st.carry; st.carry = 0; if (c) await tell(.9, 'The burden is transferred.'); await hurtFoe(power+c) }
         else if (who === 'Mara') { st.streak++; await hurtFoe(power); if (st.streak >= T.mara_streak && foe.hp > 0) { st.streak = 0; show(); await tell(.9, 'Closure. The appendage is authorized.'); await hurtFoe(T.mara_bonus+my.burden) } }
@@ -101,7 +101,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       const got = use(my, own[i], C, st); if (got.n) number(got.n, true); sfx(got.good ? 'restore' : 'paper_turn', 1.4); show(); await tell(1.4, ...got.lines); return !!(got.good || C.items[own[i]].gag)
     }
     async function enemy() {
-      foe.held = false; let kind = R() < T.status_chance ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
+      foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
       if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); sfx('restore'); show(); return tell(1.5, E.hold, 'She does not move. Your next hit does half.') }
       say(E.name, kind === 'special' ? E.special : E.hit); if (E.boss) { strike.src = P(kind === 'special' ? 'boss_recount' : 'boss_line'); strike.hidden = false; move(strike, [{opacity: 0, transform: 'translateX(-50%) scale(.8)'}, {opacity: 1, transform: 'translateX(-50%) scale(1.04)'}], 260) } else move(en, [{transform: 'translateX(-50%)'}, {transform: 'translateX(-50%) scale(.95)', offset: .4}, {transform: 'translateX(-50%) translateY(5%) scale(1.22)', offset: .75}, {transform: 'translateX(-50%)'}], 760); await wait(.75, sig)
       let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
@@ -125,7 +125,6 @@ async function fight({s, sig, my, who, id, layer, C}) {
       const money = int(...E.money), lines = [`XP +${E.xp}`]; my.xp += E.xp; my.money += money; if (money) lines.push(`Money +${money}`); if (E.drop && R() < E.drop[1]) { my.items[E.drop[0]] = (my.items[E.drop[0]] || 0)+1; lines.push(C.items[E.drop[0]].name) }
       await tell(1.2, E.end); const go = async (...t) => { say(...t); const b = el('button', {textContent: 'Continue'}); row.replaceChildren(b); await choose([b], row); row.replaceChildren() }; await go(...lines)
       while (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); sfx('restore', 1.6); show(); await go(`Level ${my.level}`, `Vitality +${T.level_vitality}, Focus +${T.level_focus}, ${my.gift[0].toUpperCase()+my.gift.slice(1)} +2`, 'Improvement has been recorded.') }
-      const was = Math.floor(my.fit/25); my.fit = Math.min(100, my.fit+(E.boss ? T.fit_boss : T.fit_per_win)); if (Math.floor(my.fit/25) > was) { sfx('mechanical_unlock', 1.4); show(); await go(`FIT ${my.fit}%`, 'A red wristband has been issued.') }
       done('won')
     })().catch(e => { if (!sig.aborted) { console.error(e); done('fled') } })
     async function lose() { music(''); row.replaceChildren(); o.classList.add('out'); await tell(1.8, 'Participation interrupted.'); done('lost') }
