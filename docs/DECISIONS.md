@@ -48,6 +48,9 @@
 | 2026-12-22 | A player should be able to max out FIT about two thirds of the way through the game |
 | 2026-12-22 | Every action adds to the debt. The debt is hidden, or buried somewhere difficult to pull up. The real sum gets worked out at the end |
 | 2026-12-22 | FIT never goes down. It is meant to happen: the player can refuse in some way, but the form of the game forces it |
+| 2026-12-23 | The game has six levels |
+| 2026-12-23 | About 10% of FIT a level is forced on everyone. Other forces will drag the player to 100% (what they are is still to come) |
+| 2026-12-23 | Next work is detail: lighting and shadows |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -58,7 +61,8 @@
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
 - What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
 - Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
-- How many levels the game has. FIT is paced for six (the wings in KC's picture): 25% a level, full after the fourth
+- What the other forces are that drag the player to 100% FIT
+- The light in level 1 (room colours, which lamps fail, how dark it is) is Claude's first pass, waiting on KC
 - After losing, you wake in the first room at half health with your items (Claude's choice, using KC's call box words)
 - Debt prices, set at the end (`debt` in `combat.json`; draft numbers). Where the statement is buried and its wording are Claude's
 - How refusing FIT works. Built (Claude's choice): found items can be left, but what the Examiner and the Charge Nurse leave can't be, and both have to be beaten

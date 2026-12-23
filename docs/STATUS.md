@@ -63,6 +63,13 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Fixed: walls no longer cut off furniture standing near them.
 - Checked: the FIT route start to finish and the debt sum for all three patients, every portal both ways, hidden rooms sealed until their FIT, full fight run. Not checked: a real phone.
 
+**Light and shadow, 2026-12-23 (KC: "Lets work on some detail. Lighting, shadows ect."):**
+- `tools/level/light.py` works out each of the 62 lamps on its own (fall-off, what walls and furniture block, corners) into `level/light.webp` and `glow.webp`. Room colours, brightness and the shares of steady, buzzing and failing lamps are at the top. KC's painted Ward 03 is not changed; the light is laid over it. `level.png` no longer has light painted in.
+- `opening/light.js` adds the lamps up every frame, so a failing lamp takes its shadows with it. People are lit from the side the lamp is on, throw a shadow per lamp, and show faintly in the floor. Dust, dark screen corners, door lamps, the treatment monitor, the elevator, the stair sign, open mirrors, keys and items also give light. Values to tweak are at the top.
+- First room: `cell()` in `room.js`, one tube, with the call box and keypad glowing red.
+- Phones set to reduce motion get steady light and still dust.
+- Checked: every room, both hidden rooms, the elevator, the Examiner and guard scenes, one full run with Daniel. About 60 frames a second in a test browser. Not checked: a real phone.
+- Known: the Charge Nurse's standing shadow stays faintly on the floor behind her body after the fight.
 **Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,

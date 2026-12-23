@@ -34,8 +34,9 @@ const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k]).map(k =>
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
 const bar = el('div', {className: 'bar'}), num = el('span'), vit = el('div', {className: 'vit', role: 'img'}, pulse, bar, num), act = el('button', {className: 'act'}), hint = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
 const back = el('button', {className: 'back', textContent: 'Return to title'}), chartB = el('button', {className: 'open-chart', textContent: 'Patient chart'}), mapB = el('button', {className: 'open-chart open-map', textContent: 'Ward survey'}), sign = el('p', {className: 'where', role: 'status'})
+let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []
 music('room')
-const s = await show('room', sig, cv, vit, hint, act, back, chartB, mapB, sign), g = cv.getContext('2d'), p = pulse.getContext('2d')
+const s = await show('room', sig, cv, vit, hint, act, back, chartB, mapB, sign), p = pulse.getContext('2d')
 
 // ---- health ----
 function readout() { const f = my.current_vitality/my.maximum_vitality; bar.style.backgroundSize = f*100+'% 100%'; vit.classList.toggle('low', f < .26); num.textContent = `${my.current_vitality}/${my.maximum_vitality}`; vit.setAttribute('aria-label', `Vitality ${my.current_vitality} of ${my.maximum_vitality}`) }
@@ -313,9 +314,11 @@ function leaf(d) {                                       // a door, slid into th
   else { const up = d.wall === 'a', [a, b] = d.at, [x, y] = up ? Ward.at(a, b+.84) : Ward.at(a-.84, b), im = up ? art.lv_da : art.lv_db, k = Math.max(0, 1-d.open), n = Math.round(im.width*k), h = im.height*(up ? 1.13 : 1); if (n) g.drawImage(im, 0, 0, n, im.height, x-.4*S, y-(up ? h : 38)*S, n*S*20.8/im.width, h*S) }
   const [x, y] = d.wall === 'painted' ? Ward.pt(V.far.lamp) : (d.wall === 'a' ? Ward.at(d.at[0], d.at[1]-1.25) : Ward.at(d.at[0]+1.25, d.at[1])).map((v, i) => i ? v-22*S : v); light(x, y, d.locked)
 }
-const light = (x, y, red) => { g.fillStyle = '#0b0b0a'; g.fillRect(x-1.5*S, y-1.5*S, 3*S, 3*S); g.fillStyle = red ? '#ff3a2a' : '#4fd07c'; g.fillRect(x-.6*S, y-.6*S, 1.4*S, 1.4*S) }
+const light = (x, y, red) => glows.push([x, y, red]), bead = (x, y, red) => { g.fillStyle = '#0b0b0a'; g.fillRect(x-1.5*S, y-1.5*S, 3*S, 3*S); g.fillStyle = red ? '#ff3a2a' : '#4fd07c'; g.fillRect(x-.6*S, y-.6*S, 1.4*S, 1.4*S) }
 function scenery() {
+  glows = []
   const x0 = Math.max(0, Math.floor((-cam.ox/cam.k)/S)-1), y0 = Math.max(0, Math.floor((-cam.oy/cam.k)/S)-1), x1 = Math.min(L.size[0], Math.ceil((innerWidth-cam.ox)/cam.k/S)+1), y1 = Math.min(L.size[1], Math.ceil((innerHeight-cam.oy)/cam.k/S)+1)
+  lamps.start(clock, x0, y0, Math.max(1, x1-x0), Math.max(1, y1-y0), id => Ward.shown.has(id) ? fading[id] || 0 : 1)
   if (x1 > x0 && y1 > y0) g.drawImage(art.lv_level, x0, y0, x1-x0, y1-y0, x0*S, y0*S, (x1-x0)*S, (y1-y0)*S)
   for (const q of L.secrets) { const f = Ward.shown.has(q.id) ? fading[q.id] || 0 : 1; if (f > 0) { g.globalAlpha = f; g.drawImage(art['hide_'+q.id], q.at[0]*S, q.at[1]*S, q.size[0]*S, q.size[1]*S); g.globalAlpha = 1 } }
   if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b), u = calm.matches ? .5 : .5+.3*Math.sin(clock*1.6+m.a), c = y-21*S; g.fillStyle = `rgba(190,28,20,${u*.55})`; g.beginPath(); g.moveTo(x-4*S, c-8.5*S); g.lineTo(x+4*S, c-4.5*S); g.lineTo(x+4*S, c+7*S); g.lineTo(x-4*S, c+3*S); g.fill(); g.fillStyle = `rgba(8,4,4,${u})`; g.beginPath(); g.ellipse(x, c-1*S, 1.7*S, 2*S, 0, 0, 7); g.fill(); g.fillRect(x-2.4*S, c+1*S, 4.8*S, 3.6*S) }          // open mirrors: someone is already standing in them
@@ -323,20 +326,44 @@ function scenery() {
   if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
   if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
-  if (!my.met) { const im = art['bt_'+C.special.enemy], h = 50*S, q = h*im.width/im.height, [x, y] = Ward.at(...C.special.at); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x, y-2*S, q*.5, 5*S, 0, 0, 7); g.fill(); g.drawImage(im, x-q/2, y-h, q, h) }
   C.found.forEach(([k, a, b], i) => { if (my.found.has(i) || Ward.veil(a, b)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); if (u > .8) { g.fillStyle = '#fff'; g.fillRect(x+3*S, y-9*S, S, 3*S); g.fillRect(x+2*S, y-8*S, 3*S, S) } })
   for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
+  // now the light. People are lit and cast shadows on their own, so they come after
+  const folk = [lamps.person('you', me.x, me.y, 144, 128, [me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0], FOOT[chosen][1]], q => q.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, 0, 0, 144, 128))]
+  if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at); folk.push(lamps.person('special', x, y, q, h, [q/2, h-2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 0, q, h) })) }
+  if (guard) folk.push(lamps.person('guard', guard.x, guard.y, 136, 145, [68, 134], c => c.drawImage(art.guard, guard.f*160, 0, 160, 170, 0, 0, 136, 144.5)))
+  const beat2 = calm.matches ? 1 : .82+.18*Math.sin(clock*3), spots = glows.map(([x, y, red]) => [x, y+3*S, 24, red ? '255,52,36' : '70,230,120', red ? .5*beat2 : .34])
+  { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 34, '90,235,170', calm.matches ? .3 : .26+.07*Math.sin(clock*7)*Math.sin(clock*2.3)]) }          // the monitor in the Treatment Room
+  { const [x, y] = Ward.at(L.lift[0], L.lift[1]); spots.push([x, y-38*S, 26, '255,46,34', .4*beat2]); if (cab.open > .02) spots.push([x+10*S, y-4*S, 60*cab.open+4, '255,226,170', .75*cab.open]) }          // over the elevator, and what comes out of it
+  { const [x, y] = Ward.pt([1092, 838]); spots.push([x, y, 30, '255,50,36', .42*beat2]) }                                                                                         // the stair sign
+  if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b); spots.push([x, y-16*S, 34, '255,40,28', .42*beat2]) }          // open mirrors
+  C.found.forEach(([, a, b], i) => { if (!my.found.has(i) && !Ward.veil(a, b)) { const [x, y] = Ward.at(a, b); spots.push([x, y-3*S, 13, '255,236,200', .30]) } }); for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at); spots.push([x, y-4*S, 20, '255,226,150', .95]) }
+  lamps.lay(g, folk, spots); for (const q of glows) bead(...q)
+  for (const f of folk) lamps.mirror(g, f); if (!my.met) { const f = folk[1]; pad(f.x, f.y-2*S, f.w*.42, 4*S); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) } figures = folk
 }
+let figures = []; const pad = (x, y, a, b) => { g.fillStyle = 'rgba(4,3,3,.42)'; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill() }          // the dark right under the feet
 function shaft() {                                       // the elevator, open
   const [a, b] = L.lift, v = 2.4*cab.open, q = (t, z) => { const [x, y] = Ward.at(a, b+t); return [x, y-z*S] }, face = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.fill() }
   face('#0a0909', q(-v, 1), q(v, 1), q(v, 32), q(-v, 32)); if (cab.open > .3) { const u = v*.8; face('#4b4a45', q(-u, 7), q(u, 7), q(u, 30), q(-u, 30)); face('#6d6b62', q(-u, 18), q(u, 18), q(u, 30), q(-u, 30)); face('#2b1512', q(-u, 1.5), q(u, 1.5), q(u, 7), q(-u, 7)); face('#e9dfc4', q(-.7, 28), q(.7, 28), q(.7, 30), q(-.7, 30)) }
 }
-const club = () => { g.imageSmoothingEnabled = false; g.fillStyle = 'rgba(8,5,5,.5)'; g.beginPath(); g.ellipse(guard.x, guard.y, 32, 13, 0, 0, 7); g.fill(); g.drawImage(art.guard, guard.f*160, 0, 160, 170, guard.x-68, guard.y-134, 136, 144.5) }
+const club = () => { if (ward) { const f = figures.find(q => q.x === guard.x && q.y === guard.y && q.w === 136); if (f) { pad(guard.x, guard.y, 26, 10); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) } return } g.imageSmoothingEnabled = false; g.fillStyle = 'rgba(8,5,5,.5)'; g.beginPath(); g.ellipse(guard.x, guard.y, 32, 13, 0, 0, 7); g.fill(); g.drawImage(art.guard, guard.f*160, 0, 160, 170, guard.x-68, guard.y-134, 136, 144.5) }
 function front() {                                       // whatever stands between you and the camera is drawn again, over you
   hid || cover(); const X = Math.round(me.x/S)-30, Y = Math.round(me.y/S)-50, [a, b] = Ward.tile(me.x, me.y), im = mg.createImageData(60, 60); let any = false
   for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const u = X+x, v = Y+y, i = u < 0 || v < 0 || u >= L.size[0] || v >= L.size[1] ? 0 : hid[v*L.size[0]+u]; if (i && Ward.hides(i, a, b)) { im.data[(y*60+x)*4+3] = 255; any = true } }
-  if (any) { mg.globalCompositeOperation = 'source-over'; mg.putImageData(im, 0, 0); mg.globalCompositeOperation = 'source-in'; mg.drawImage(art.lv_level, X, Y, 60, 60, 0, 0, 60, 60); g.drawImage(mask, X*S, Y*S, 60*S, 60*S) }
-  for (const d of w.doors) if (d.open < .98 && Math.hypot(d.at[0]-a, d.at[1]-b) < 5 && (d.wall === 'a' ? a < d.at[0] : b < d.at[1])) leaf(d)
+  if (any) { mg.globalCompositeOperation = 'source-over'; mg.putImageData(im, 0, 0); mg.globalCompositeOperation = 'source-in'; mg.drawImage(art.lv_level, X, Y, 60, 60, 0, 0, 60, 60) }
+  const shut = w.doors.filter(d => d.open < .98 && Math.hypot(d.at[0]-a, d.at[1]-b) < 5 && (d.wall === 'a' ? a < d.at[0] : b < d.at[1])); if (!any && !shut.length) return
+  glows = []; const main = g; lamps.patch(main, X-45, Y-45, 150, 150, q => { g = q; if (any) g.drawImage(mask, X*S, Y*S, 60*S, 60*S); shut.forEach(leaf); g = main }); for (const q of glows) bead(...q)
+}
+let going = false; const step = () => going ? WALK[Math.floor(dist/STRIDE)%4] : 0
+// ---- the first room: one tube on the back wall ----
+const TUBE = [262, 212], shape = el('canvas', {width: 144, height: 128}), sh = shape.getContext('2d')          // the spot on the floor under it
+function cell() {
+  let G = g.createRadialGradient(TUBE[0]+24, TUBE[1]+30, 40, TUBE[0]+24, TUBE[1]+30, 330); G.addColorStop(0, '#fff'); G.addColorStop(.45, '#cfc6b8'); G.addColorStop(1, '#5d5a5e'); g.globalCompositeOperation = 'multiply'; g.fillStyle = G; g.fillRect(0, 0, ...ROOM)
+  const k = calm.matches ? 1 : .9+.1*Math.sin(clock*5.1)*Math.sin(clock*1.3), u = calm.matches ? 1 : .75+.25*Math.sin(clock*2.6); g.save(); g.beginPath(); [[254, 1], [503, 112], [503, 302], [255, 437], [8, 295], [8, 110]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.clip(); g.globalCompositeOperation = 'lighter'
+  for (const [x, y, r, c, n] of [[302, 48, 92, '255,238,196', .26*k], [109, 145, 34, '255,40,26', .34*u], [457, 168, 36, '255,44,28', .34*u]]) { G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(${c},${n})`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(x-r, y-r, r*2, r*2) }
+  g.restore(); g.globalCompositeOperation = 'source-over'; const [fx, fy] = FOOT[chosen], X = me.right ? 143-fx : fx; sh.globalCompositeOperation = 'source-over'; sh.clearRect(0, 0, 144, 128); sh.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, 0, 0, 144, 128); sh.globalCompositeOperation = 'source-in'; G = sh.createLinearGradient(0, fy, 0, 0); G.addColorStop(0, 'rgba(6,4,4,.62)'); G.addColorStop(1, 'rgba(6,4,4,.05)'); sh.fillStyle = G; sh.fillRect(0, 0, 144, 128)
+  const dx = me.x-TUBE[0]-24, dy = (me.y-TUBE[1]+30)*2, n = Math.hypot(dx, dy) || 1, long = .5+n/260, side = dy/n < 0 ? -1 : 1          // shadow falls away from the tube and grows as you walk off
+  g.save(); g.beginPath(); FLOOR1.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.clip(); g.transform(dy/n*side, -dx/n/2*side, -dx/n*long, -dy/n/2*long, me.x, me.y); g.imageSmoothingEnabled = false; g.drawImage(shape, -X, -fy); g.restore()
 }
 function walk(dt) {
   let dx = keys.has('ArrowRight')-keys.has('ArrowLeft'), dy = keys.has('ArrowDown')-keys.has('ArrowUp')
@@ -357,7 +384,7 @@ await new Promise((ok, no) => {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
-    const had = dist, moving = !busy && walk(dt); if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
+    const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()
@@ -368,15 +395,15 @@ await new Promise((ok, no) => {
     if (my.lamp) { g.globalAlpha = my.open || calm.matches ? 1 : .72+.28*Math.sin(t*3.2); g.drawImage(art.lamp, 1172*K, 414*K, 38*K, 46*K); g.globalAlpha = 1 }
     if (my.cup) { g.imageSmoothingEnabled = false; g.drawImage(art.cup, 638*K, 418*K, 11*3.4*K, 9*3.4*K); g.imageSmoothingEnabled = true }
     }
-    const low2 = chosen === 2; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, low2 ? 42 : 30, low2 ? 17 : 12, 0, 0, 7); g.fill()
+    const low2 = chosen === 2; if (!wide) cell(); g.fillStyle = wide ? 'rgba(4,3,3,.46)' : 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, (low2 ? 42 : 30)*(wide ? .8 : 1), (low2 ? 17 : 12)*(wide ? .8 : 1), 0, 0, 7); g.fill()
     g.imageSmoothingEnabled = false                                        // sheet rows: down-left, down-right, up-left, up-right
     if (guard && guard.y < me.y) club()
     g.save(); g.translate(me.x, me.y-(lying ? 14*lying : 0)); if (lying) g.rotate((me.back ? 1 : -1)*1.45*lying)
-    g.drawImage(art['turn'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
+    if (wide) g.drawImage(figures[0].body, -figures[0].foot[0], -FOOT[chosen][1]); else g.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
     g.restore(); if (guard && guard.y >= me.y) club()
-    if (wide) front()
+    if (wide) { front(); lamps.air(g, t); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) }
     const shadeAll = () => wide ? g.fillRect(-cam.ox/cam.k, -cam.oy/cam.k, innerWidth/cam.k, innerHeight/cam.k) : g.fillRect(0, 0, ...full)
-    let shade = calm.matches ? 0 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9)                                    // tired fluorescent tube
+    let shade = calm.matches || wide ? 0 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9)                                    // tired fluorescent tube
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${shade})`; shadeAll()
     if (hit) { const u = Math.min(1, (t-hit.t)/PULSE); const c = Math.max(0, Math.sin(Math.PI*Math.min(1, u*1.1)))*.75, k = v => Math.round(255-(255-v)*c); g.globalCompositeOperation = 'multiply'; g.fillStyle = hit.n < 0 ? `rgb(255,${k(40)},${k(32)})` : `rgb(${k(60)},255,${k(110)})`; shadeAll() }
     g.globalCompositeOperation = 'source-over'
