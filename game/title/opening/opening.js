@@ -7,7 +7,7 @@ const READ = .94                        // lines per second the contract and the
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3, battle: 44.651136}   // seconds in each piece of music
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
 const base = new URL('.', document.currentScript.src), stamp = new URL(document.currentScript.src).search, file = n => new URL(n, base).href+stamp   // the stamp changes with every build, so no device keeps old files
@@ -133,8 +133,9 @@ async function start(h) {
     loadBits().catch(console.warn)
     const pics = {pad: 'pad.webp', hand: 'hand.webp', mara: 'mara.webp', daniel: 'daniel.webp', morgan: 'morgan.webp', room: 'room.webp', turn0: 'turn_mara.png', turn1: 'turn_daniel.png', turn2: 'turn_morgan.png',
       door_open: 'door_open.webp', lamp: 'lamp.png', cup: 'cup.png', plate: 'plate.webp', unlocked: 'unlocked.webp', wall: 'wall.webp', clip: 'clip.webp', tray: 'tray.webp', paper: 'paper.webp', map: 'map.png', lv_level: 'level/level.png', lv_ward: 'level/ward.webp', lv_hidden: 'level/hidden.png', lv_da: 'level/door_a.png', lv_db: 'level/door_b.png', lv_far: 'level/far_door.png', lv_after: 'level/after.png', guard: 'guard.png', fall0: 'fall0.webp', fall1: 'fall1.webp', fall2: 'fall2.webp', nurse_eye: 'nurse_eye.webp', nurse_card: 'nurse_card.webp',
+      ...Object.fromEntries(['room', 'remainder', 'kin', 'piece', 'examiner', 'unanimous', 'absolution', 'suitable', 'discharged', 'boss', 'boss_line', 'boss_recount', 'hand_mara', 'hand_daniel_l', 'hand_daniel_r', 'hand_morgan0', 'hand_morgan1', 'hand_morgan2'].map(n => ['bt_'+n, 'battle/'+n+'.webp'])),
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
-    const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
+    const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); j.combat = await fetch(file('battle/combat.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); await ekg(sig); await ready
     await form(sig); await sign(sig); await pick(sig)
     await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen)

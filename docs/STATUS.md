@@ -42,7 +42,17 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - After the boss (`beaten()` in `room.js`): KC's "Duty Concluded" pictures, the guard, the blow, waking at the nurses station with 10% of maximum health (`WAKE`), the elevator key. Her body stays in the office. The guard (`guard.png`) is a PLACEHOLDER.
 - "Skip the fight" on the nurse's card stands in for winning. With the key the elevator opens, then says Level 2 is not built yet.
 
-**Next:** KC's look at the level. Then fights (still open: what a fight feels like), which also give the special-enemy keys, the elevator and the stairs something to do.
+**Fights, enemies, items, statuses and levels, 2026-12-22 (KC asked for all of these):** `battle.js` runs a fight; `battle/combat.json` holds every name, number, line and question. Built from KC's battle pictures, the patients' biographies and the October design notes.
+- Act, Guard, Item, Flee. Act has three difficulties (Routine, Advanced, Unreasonable): harder costs Focus and hits harder, on a clock.
+- Mara completes patterns (three in a row and the appendage strikes; a miss hurts her). Daniel calculates (misses are carried and handed over with the next right answer). Morgan answers theology (harm, which also weakens the next hit, or shelter; a contradiction suspends her).
+- The eight enemies on KC's first "Ward Encounters" sheet. Seven find you while you walk, never at the nurses station. The Examiner stands in the Medication Store and carries the Office key. "Ward Encounters II" is unused, ready for level 2.
+- The Charge Nurse: Line Correction, Recount, Position Maintained. Her 25% special is left out, as KC's later notes say. Beating her leads to the guard scene; the skip button is gone.
+- Eight statuses, one per enemy; wash basins clear them. Eleven items, 12 lying around the level, plus drops. Gag items: Left Slipper, Complaint Form, Participation Sticker.
+- XP levels raise Vitality, Focus and the three numbers. Containment softens hits, Burden adds power, Doubt adds seconds. The treatment level-up is a real level now.
+- Battle music: KC's Encounter Metal V2 through the music rig (`tools/audio/songs.json`, `battle`). Its snare and hats are silent; the rig has no sounds for them yet.
+- Checked: 24,000 generated questions; computer-played fights for balance (75% right answers, starting at half health, wins about 83 to 100% of first fights; the boss at level 4 with 80% right is about 75 to 90%); full runs with all three patients. Not checked: a real phone, or how it feels to a person.
+
+**Next:** KC plays it and marks up `combat.json`'s contents. Then saving, a use for money, the guard's art, level 2.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.

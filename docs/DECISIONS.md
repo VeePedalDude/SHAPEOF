@@ -39,6 +39,7 @@
 | 2026-12-22 | Wash basins remove negative status effects (the effects themselves come later) |
 | 2026-12-22 | The treatment room shows a different set of images for each character |
 | 2026-12-22 | After the boss is beaten, a guard clubs you in the head and you wake at the nurses station (animated) with 10% health and a new elevator key. The key progressively opens the next level |
+| 2026-12-22 | The game gets enemies, items, status effects that are unique to it, a couple of gag or useless items per level, XP and levels, and combat specific to each character |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -48,10 +49,12 @@
 - Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
 - What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
-- Which negative status effects exist, and what causes them
+- Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
+- What FIT does. It rises 2% a win and gives a red wristband each 25% (KC's idea, from his notes); it has no other effect yet
+- Losing a fight: you wake in the first room at half health and keep everything (Claude's choice, using KC's call box words)
+- What money buys. KC's notes mention a clerk at the nurses station
 - Whether the elevator key is one key that gains a level each time (built that way) or a new key per level
 - What the two closed red doors in Ward 03 lead to
-- Are fights the first-person, answer-a-question kind in KC's battle pictures?
 - What kind of game is it?
 - Does the finished game stay in the browser?
 - Which engine? (Depends on the two above.)

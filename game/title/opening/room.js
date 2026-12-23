@@ -24,10 +24,10 @@ let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, ward = false, lockIn = 60, m
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
 const free = (x, y) => ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
-const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0}          // this visit; nothing is saved yet. status = negative effects (none exist yet), lift = the level the elevator key opens (0 = no key)
+const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, found: new Set(), met: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; nothing is saved yet. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
-const hz = {signal: sig}
+const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm}); let roam = 0, rolled = 0
 
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
 const bar = el('div', {className: 'bar'}), num = el('span'), vit = el('div', {className: 'vit', role: 'img'}, pulse, bar, num), act = el('button', {className: 'act'}), hint = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
@@ -133,7 +133,9 @@ function place(out) {                                    // false = the first ro
   { const [x, y] = Ward.at(...L.chair); thing('chair', 'Treatment', around(x, y, 60, 90, 60, 40), Ward.at(L.chair[0]+1.4, L.chair[1]+.6), 120, treatment) }
   { const [x, y] = Ward.at(...L.nurse); thing('nurse', 'The Charge Nurse', around(x, y, 70, 230, 70, 30), Ward.at(L.nurse[0]+1.3, L.nurse[1]+1.5), 150, nurse, () => !my.beaten) }
   { const [x, y] = Ward.at(...L.directory); thing('directory', 'Drawer', around(x, y, 45, 90, 45, 30), Ward.at(L.directory[0]+1, L.directory[1]), 80, directory, () => !my.directory) }
-  for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id)) }
+  for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id) && !guarded(k)) }
+  C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, async () => { my.found.add(i); my.items[k] = (my.items[k] || 0)+1; sfx('plastic', 1.4); await say('Belongings / Receipt', [C.items[k].name+' added to Belongings.', C.items[k].text]) }, () => !my.found.has(i)) })
+  { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
 }
 function zone() {                                        // where in the level this is
   const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; const n = Ward.name(me.x, me.y); if (n && n !== mark) { mark = n; sign.textContent = n }
@@ -142,15 +144,30 @@ function zone() {                                        // where in the level t
 function swing(dt) {                                     // unlocked doors slide open for you, and shut behind you. An R door locks again when it shuts
   const [a, b] = Ward.tile(me.x, me.y); for (const d of w.doors) { const far = Math.hypot(d.at[0]-a, d.at[1]-b), to = !d.locked && far < 2.6 ? 1 : 0; if (to && !d.was) { d.was = true; d.from = d.wall === 'a' ? a > d.at[0] : b > d.at[1]; sfx('tray', .7) } if (!to && d.was) { d.was = false; if (d.kind === 'R' && !d.locked && d.from !== (d.wall === 'a' ? a > d.at[0] : b > d.at[1])) { d.locked = true; sfx('mechanical_unlock', .9) } } d.open += Math.max(-dt*4, Math.min(dt*4, to-d.open)) }
 }
+const guarded = k => k.id === C.special.key && !my.met          // a special enemy carries this key
+async function battle(id) {                              // a fight; what happens after losing one is here
+  keys.clear(); target = want = held = null; route = []; s.classList.add('flash'); sfx('mechanical_unlock', 1.2); busy++; try { await wait(.45, sig) } finally { busy--; s.classList.remove('flash') }
+  const end = await B.fight({s, sig, my, who: NAME, id, layer, C}); readout(); roam = 0; idle = 0
+  if (end === 'lost') {                                  // back to the first room, with KC's own words from the call box
+    s.classList.add('dark'); await wait(.4, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); my.status.splice(0); readout(); place(false); me.x = 256; me.y = 330; sign.textContent = 'Protected Difference'; await wait(.5, sig); s.classList.remove('dark')
+    await say('Call box', ['If you find yourself here again, you will not have failed.', 'We will simply understand you better.'])
+  }
+  return end
+}
+async function special() { if (await battle(C.special.enemy) !== 'won') return; my.met = true; await key(L.keys.find(k => k.id === C.special.key)) }
+function wander(step) {                                  // ordinary enemies find you while you walk; never at the nurses station
+  if (!ward || C.quiet.includes(w.here) || (roam += step) < C.tuning.walk_before || (rolled += step) < C.tuning.walk_step) return
+  rolled = 0; if (Math.random() > C.tuning.walk_chance) return; const pool = Object.entries(C.enemies).filter(([, e]) => e.weight); let n = Math.random()*pool.reduce((a, [, e]) => a+e.weight, 0); trying(() => battle(pool.find(([, e]) => (n -= e.weight) < 0)[0]))
+}
 async function key(k) { my.keys.push(k.id); sfx('success'); await say('Belongings / Receipt', [k.name+' added to Belongings.']) }
 async function treatment() {                             // two procedures a level; once the level-up is won, or both are used, that's all
   if (my.improved) { sfx('rejection'); return say('Procedure error', ['Improvement already on file.']) }
   if (my.treated >= PROCEDURES) { sfx('rejection'); return say('Referral not accepted', ['Must return to provider.']) }
   const was = document.activeElement; busy++; keys.clear(); music(''); let end; try { end = await escape(s) } finally { busy--; music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
-  if (!end) return; my.treated++; if (end.level) { my.improved = true; my.level++; sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]) }
+  if (!end) return; my.treated++; if (end.level) { my.improved = true; B.levelUp(my, C); readout(); sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]) }
 }
 async function wash() {                                  // every wash basin takes away negative status effects, once there are some
-  sfx('plastic', 1.2); const had = my.status.splice(0); if (had.length) sfx('restore'); await say('Wash basin', [had.length ? had.join(', ')+' removed.' : 'No negative status to remove.'])
+  sfx('plastic', 1.2); const had = my.status.splice(0); if (had.length) sfx('restore'); await say('Wash basin', [had.length ? had.map(k => C.statuses[k]?.name || k).join(', ')+' removed.' : 'No negative status to remove.'])
 }
 async function elevator() {
   if (!my.lift) { sfx('rejection'); return say('Elevator', ['This floor is not authorized for travel.', 'Discharge requires the Ward Adjudicant consent.']) }
@@ -158,9 +175,9 @@ async function elevator() {
 }
 async function nurse() {
   const won = await layer('nurse', (o, ok) => { sfx('damage', 1.2)
-    const b = el('button', {textContent: 'Step back', onclick: () => { sfx('button_press'); ok(false) }}), skip = el('button', {textContent: 'Skip the fight', onclick: () => { sfx('button_press'); ok(true) }})
-    o.append(el('div', {className: 'badge'}, el('img', {src: art.nurse_eye.src, alt: 'The Charge Nurse. Her eye is held open with wire.'}), el('img', {src: art.nurse_card.src, alt: 'Ward Adjudicant of Protected Difference. Licensed in remaining. Fellow of closed observation. Certified in patient continuance. Current shift rotation: seven nights plus one night, over zero days, equals still on duty. Your discharge requires her consent.'})), el('p', {textContent: 'The fight is not built yet. Skip it to see what follows.'}), el('div', {className: 'two'}, skip, b)); skip.focus(); return () => b.click() })
-  if (won) await beaten()
+    const b = el('button', {textContent: 'Step back', onclick: () => { sfx('button_press'); ok(false) }}), skip = el('button', {textContent: 'Begin', onclick: () => { sfx('button_press'); ok(true) }})
+    o.append(el('div', {className: 'badge'}, el('img', {src: art.nurse_eye.src, alt: 'The Charge Nurse. Her eye is held open with wire.'}), el('img', {src: art.nurse_card.src, alt: 'Ward Adjudicant of Protected Difference. Licensed in remaining. Fellow of closed observation. Certified in patient continuance. Current shift rotation: seven nights plus one night, over zero days, equals still on duty. Your discharge requires her consent.'})), el('div', {className: 'two'}, skip, b)); skip.focus(); return () => b.click() })
+  if (won && await battle('boss') === 'won') await beaten()
 }
 // ---- after the Charge Nurse: she falls, a guard clubs you, and you wake at the nurses station ----
 const WAKE = .1                                          // how much health you wake with
@@ -220,12 +237,13 @@ async function chart() {
     const body = el('div', {className: 'page'}), nav = el('nav', {}, ...['Status', 'Belongings', 'Record', 'Return'].map(t => el('button', {textContent: t, onclick: () => pages[t]()}))), line = t => el('p', {textContent: t})
     const turn = (tab, ...kids) => { [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === tab)); body.replaceChildren(...kids) }, opt = (t, f) => el('button', {textContent: t, onclick: () => { sfx('cursor_click'); f() }}), title = t => el('h3', {textContent: t})
     const pages = {
-      Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Status effects', my.status.join(', ') || 'None']].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
-      Belongings() { sfx('paper_turn', .7); const own = [...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
+      Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['Next level', `${my.xp} / ${B.next(my, C)} XP`], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Status effects', my.status.map(k => C.statuses[k]?.name || k).join(', ') || 'None']].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
+      Belongings() { sfx('paper_turn', .7); const own = [...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...Object.keys(C.items).filter(k => my.items[k]).map(k => ({name: C.items[k].name, n: my.items[k], open: () => item(k)})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
         turn('Belongings', title('Belongings'), el('dl', {}, el('dt', {textContent: 'Money'}), el('dd', {textContent: my.money})), ...(own.length ? own.map(q => opt(q.name+(q.n > 1 ? ' x'+q.n : ''), q.open || (() => { turn('Belongings', title(q.name), ...q.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() }))) : [line('Nothing else recorded.')])) },
       Record() { sfx('paper_turn', .7); const b = text.bios[chosen]; turn('Record', title(b.title), ...b.text.map(line)) },
       Return() { sfx('paper_turn', .7); ok(false) },
     }
+    const item = k => { const q = C.items[k], can = q.vitality || q.focus || q.cure || q.gag; turn('Belongings', title(q.name), line(q.text), ...(q.vitality ? [line('Vitality +'+q.vitality)] : q.focus ? [line('Focus +'+q.focus)] : q.fight ? [line('Use it in a fight.')] : []), ...(can ? [opt('Use', () => { const got = B.use(my, k, C); sfx(got.good ? 'restore' : 'paper_turn', 1.3); readout(); turn('Belongings', title(q.name), ...got.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() })] : []), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
     const label = () => { turn('Belongings', title(text.pill.name), line('Contents: '+text.pill.contents), line('Directions: '+text.pill.directions), line(text.pill.description), opt('Use', confirm), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
     const confirm = () => { turn('Belongings', title('Administer this dose?'), opt('Cancel', pages.Belongings), opt('Administer', () => { sfx('admin', 1.5); ok(true) })); body.querySelector('button').focus() }
     o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('h2', {textContent: 'PATIENT CHART'}), el('figure', {}, el('img', {src: art['intake_'+low].src, alt: `${NAME} at intake`}), el('figcaption', {textContent: NAME})), nav, body))
@@ -275,7 +293,9 @@ function scenery() {
   if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
   if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
-  for (const k of L.keys) if (!my.keys.includes(k.id)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
+  if (!my.met) { const im = art['bt_'+C.special.enemy], h = 50*S, q = h*im.width/im.height, [x, y] = Ward.at(...C.special.at); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x, y-2*S, q*.5, 5*S, 0, 0, 7); g.fill(); g.drawImage(im, x-q/2, y-h, q, h) }
+  C.found.forEach(([k, a, b], i) => { if (my.found.has(i)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); if (u > .8) { g.fillStyle = '#fff'; g.fillRect(x+3*S, y-9*S, S, 3*S); g.fillRect(x+2*S, y-8*S, 3*S, S) } })
+  for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
 }
 function shaft() {                                       // the elevator, open
   const [a, b] = L.lift, v = 2.4*cab.open, q = (t, z) => { const [x, y] = Ward.at(a, b+t); return [x, y-z*S] }, face = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.fill() }
@@ -297,7 +317,7 @@ function walk(dt) {
   for (const o of ward ? [0, .5, -.5, 1, -1, 1.35, -1.35] : [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; return true } }
   return false
 }
-readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+readout(); cv.focus({preventScroll: true}); place(false); me.x = 256; me.y = 320; window.__room = {battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (!busy) { sfx('button_press'); ok() } }
   run((t, dt) => {
@@ -307,7 +327,7 @@ await new Promise((ok, no) => {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
-    const moving = !busy && walk(dt); if (ward) { zone(); swing(dt); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
+    const had = dist, moving = !busy && walk(dt); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()

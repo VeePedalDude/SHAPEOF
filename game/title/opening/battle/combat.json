@@ -1,0 +1,53 @@
+{
+ "_": "Everything in a fight that KC may want to change. Names and pictures of the enemies are KC's; the numbers, statuses, items and lines are Claude's first draft (2026-12-22).",
+ "tuning": {
+  "tiers": [{"name": "Routine", "focus": 0, "power": 9, "seconds": 20}, {"name": "Advanced", "focus": 6, "power": 15, "seconds": 26}, {"name": "Unreasonable", "focus": 13, "power": 25, "seconds": 32}],
+  "guard_focus": 8, "flee_chance": 0.6, "status_chance": 0.35,
+  "burden_power": 0.03, "containment_soften": 0.03, "doubt_seconds": 0.5,
+  "mara_streak": 3, "mara_bonus": 16, "mara_pressure": 3, "daniel_carry": 6, "daniel_carry_most": 24, "morgan_suspended": 2, "morgan_weaken": 0.6,
+  "first_level": 30, "each_level": 20, "level_vitality": 10, "level_focus": 4, "fit_per_win": 2, "fit_boss": 10,
+  "walk_before": 700, "walk_step": 100, "walk_chance": 0.12, "wake_share": 0.5
+ },
+ "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
+ "enemies": {
+  "remainder": {"name": "The Remainder", "hp": 34, "damage": [8, 12], "xp": 12, "money": [1, 4], "weight": 15, "drop": ["broth", 0.35], "status": "carried", "hit": "Compression", "special": "Carry the One", "end": "The Remainder comes out even."},
+  "kin": {"name": "Next of Kin", "hp": 30, "damage": [6, 11], "xp": 11, "money": [2, 6], "weight": 14, "drop": ["salts", 0.35], "status": "visiting", "hit": "Reach", "special": "Stay a While", "end": "Next of Kin has been notified."},
+  "piece": {"name": "Missing Piece", "hp": 28, "damage": [8, 11], "xp": 11, "money": [1, 3], "weight": 14, "drop": ["opinion", 0.3], "status": "incomplete", "hit": "Take a Piece", "special": "Take the Answer", "end": "Missing Piece is accounted for."},
+  "absolution": {"name": "Absolution", "hp": 32, "damage": [6, 12], "xp": 13, "money": [0, 3], "weight": 12, "drop": ["wipe", 0.4], "status": "clean", "hit": "Cold Water", "special": "Wash Thoroughly", "end": "Absolution drains."},
+  "suitable": {"name": "Suitable Patient", "hp": 37, "damage": [8, 12], "xp": 14, "money": [1, 5], "weight": 12, "drop": ["slip", 0.35], "status": "measured", "hit": "Adjust to Fit", "special": "Take Measurements", "end": "Suitable Patient is found unsuitable."},
+  "unanimous": {"name": "The Unanimous", "hp": 44, "damage": [9, 14], "xp": 17, "money": [3, 7], "weight": 9, "drop": ["broth", 0.5], "status": "outvoted", "hit": "Show of Hands", "special": "Call a Vote", "end": "The Unanimous could not agree."},
+  "discharged": {"name": "The Discharged", "hp": 51, "damage": [9, 16], "xp": 20, "money": [4, 9], "weight": 6, "drop": ["saline", 0.5], "status": "pending", "hit": "Close the Door", "special": "Process Paperwork", "end": "The Discharged is readmitted."},
+  "examiner": {"name": "The Examiner", "hp": 60, "damage": [10, 16], "xp": 28, "money": [6, 12], "weight": 0, "drop": ["opinion", 1], "status": "review", "hit": "Hold Still", "special": "Further Testing", "end": "The Examiner has no further questions."},
+  "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": null, "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."}
+ },
+ "special": {"enemy": "examiner", "key": "office", "at": [-15.8, -26.4]},
+ "statuses": {
+  "carried": {"name": "Carried Over", "text": "You lose Vitality each turn, and more every turn after."},
+  "visiting": {"name": "Visiting Hours", "text": "You can't flee until the visit is over."},
+  "incomplete": {"name": "Incomplete", "text": "One answer is blacked out. It may be the right one."},
+  "clean": {"name": "Clean Hands", "text": "You can't use items in a fight. Your hands are too clean."},
+  "measured": {"name": "Measured", "text": "They know exactly where you end. Hits hurt more."},
+  "outvoted": {"name": "Outvoted", "text": "The answers trade places while you read."},
+  "pending": {"name": "Pending Discharge", "text": "You are nearly not a patient. Healing works half as well."},
+  "review": {"name": "Under Review", "text": "You have a third less time to answer."}
+ },
+ "items": {
+  "broth": {"name": "Lukewarm Broth", "text": "It was warm for someone.", "vitality": 25},
+  "saline": {"name": "Saline Bag", "text": "The label has your name on it. The date has not happened yet.", "vitality": 50},
+  "salts": {"name": "Smelling Salts", "text": "Attention is not the same as consent.", "focus": 15},
+  "wipe": {"name": "Sanitizing Wipe", "text": "Removes one status effect, and one fingerprint.", "cure": 1},
+  "opinion": {"name": "Second Opinion", "text": "Removes a wrong answer from the next question.", "fight": "opinion"},
+  "slip": {"name": "Extension Slip", "text": "Adds 15 seconds to the next question.", "fight": "slip"},
+  "clip": {"name": "Discarded Clip", "text": "A record no longer requires its fastener."},
+  "token": {"name": "Continuity Token", "text": "A continuity request for an unavailable recipient."},
+  "slipper": {"name": "Left Slipper", "text": "The right one is on another floor.", "gag": ["You put it on.", "You take it off."]},
+  "form": {"name": "Complaint Form", "text": "Filled out in advance, for your convenience.", "gag": ["Your complaint has been resolved.", "No action was taken."]},
+  "sticker": {"name": "Participation Sticker", "text": "It says I WAS VERY BRAVE. It is not made out to you.", "gag": ["You put the sticker on.", "Nothing improves."]}
+ },
+ "found": [["broth", 14.6, -20], ["slip", -16, 6.4], ["form", 35.4, -11.4], ["clip", -15.6, -8.6], ["token", 15.6, -7], ["salts", 22.4, 21], ["broth", -28.4, 9], ["sticker", 2.6, -40.4], ["slipper", -26, -30.6], ["saline", 34.6, 6], ["wipe", 12.6, 16.6], ["opinion", 22.6, -33.4]],
+ "morgan": [
+  [["Who denied Jesus three times?", "Peter", "Thomas", "Judas"], ["Who built the ark?", "Noah", "Moses", "Abraham"], ["Who was swallowed by a great fish?", "Jonah", "Job", "Joel"], ["Who killed Abel?", "Cain", "Seth", "Enoch"], ["In which town was Jesus born?", "Bethlehem", "Nazareth", "Jericho"], ["Who betrayed Jesus for thirty pieces of silver?", "Judas Iscariot", "Pontius Pilate", "Barabbas"], ["What did God make on the first day?", "Light", "Animals", "The moon"], ["Who fought Goliath?", "David", "Samson", "Gideon"], ["Who led the Israelites out of Egypt?", "Moses", "Joshua", "Solomon"], ["Who was thrown into a den of lions?", "Daniel", "Ezekiel", "Elijah"], ["What is the first book of the Bible?", "Genesis", "Exodus", "Matthew"], ["Who baptized Jesus?", "John the Baptist", "Peter", "Paul"]],
+  [["Which apostle took Judas's place?", "Matthias", "Barnabas", "Silas"], ["Who was the first king of Israel?", "Saul", "David", "Solomon"], ["Who was carried to heaven in a whirlwind?", "Elijah", "Elisha", "Isaiah"], ["On the road to which city was Saul struck blind?", "Damascus", "Emmaus", "Jericho"], ["How many days had Lazarus been in the tomb?", "Four", "Three", "Seven"], ["Who explained Pharaoh's dreams?", "Joseph", "Daniel", "Jacob"], ["Who was Abraham's wife?", "Sarah", "Rebekah", "Rachel"], ["In Islam, which angel brought the Quran to Muhammad?", "Jibril (Gabriel)", "Mikail (Michael)", "Israfil"], ["Which is the Jewish Day of Atonement?", "Yom Kippur", "Purim", "Hanukkah"], ["Which Gospel is not one of the Synoptics?", "John", "Mark", "Luke"], ["Who wrestled until daybreak and was renamed Israel?", "Jacob", "Isaac", "Esau"], ["Who asked to touch the wounds before he would believe?", "Thomas", "Andrew", "Philip"]],
+  [["Which council of 325 condemned Arius?", "Nicaea", "Chalcedon", "Ephesus"], ["Who wrote The City of God?", "Augustine", "Aquinas", "Jerome"], ["What does a theodicy try to explain?", "Evil, if God is good", "The Trinity", "The end of the world"], ["Which council of 451 defined Christ's two natures?", "Chalcedon", "Nicaea", "Trent"], ["Apophatic theology describes God by:", "What God is not", "What God has done", "What God commands"], ["Who wrote the Summa Theologiae?", "Aquinas", "Augustine", "Anselm"], ["Who argued for God as that than which nothing greater can be conceived?", "Anselm", "Pascal", "Luther"], ["Filioque: the Spirit proceeds from the Father and:", "The Son", "The Church", "The Law"], ["Which teaching held that Christ only seemed to have a body?", "Docetism", "Arianism", "Pelagianism"], ["Pelagius was condemned for denying:", "Original sin", "The Resurrection", "The Virgin Birth"], ["Eschatology is the study of:", "Last things", "Angels", "The Church"], ["Who made the Latin translation called the Vulgate?", "Jerome", "Ambrose", "Origen"]]
+ ]
+}
