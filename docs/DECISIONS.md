@@ -35,6 +35,10 @@
 | 2026-12-22 | The two procedures are per level. The level-up can only be won once on each level; after that the procedure is locked out with a procedure error message |
 | 2026-12-22 | The game will have a whole RPG level system. Not designed yet; KC will get to it |
 | 2026-12-22 | Level 1 is filled out as a whole, with an elevator at one edge, a larger boss room, the nurses station and several locked doors |
+| 2026-12-22 | The chart's Medications page is Belongings: it holds keys, money and other items |
+| 2026-12-22 | Wash basins remove negative status effects (the effects themselves come later) |
+| 2026-12-22 | The treatment room shows a different set of images for each character |
+| 2026-12-22 | After the boss is beaten, a guard clubs you in the head and you wake at the nurses station (animated) with 10% health and a new elevator key. The key progressively opens the next level |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -43,6 +47,9 @@
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
 - Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
+- What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
+- Which negative status effects exist, and what causes them
+- Whether the elevator key is one key that gains a level each time (built that way) or a new key per level
 - What the two closed red doors in Ward 03 lead to
 - Are fights the first-person, answer-a-question kind in KC's battle pictures?
 - What kind of game is it?

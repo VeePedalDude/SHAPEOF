@@ -24,7 +24,7 @@ let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, ward = false, lockIn = 60, m
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
 const free = (x, y) => ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
-const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false}          // this visit; nothing is saved yet
+const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0}          // this visit; nothing is saved yet. status = negative effects (none exist yet), lift = the level the elevator key opens (0 = no key)
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
 const hz = {signal: sig}
@@ -73,7 +73,7 @@ const use = {
     if (my.lamp) my.called = true                      // closed early: it can be picked up again
   },
   async cup() {
-    my.cup = false; my.pills = 1; sfx('plastic', 1.4); await say('Medications / Receipt', [`${text.pill.name} added to Medications.`])
+    my.cup = false; my.pills = 1; sfx('plastic', 1.4); await say('Belongings / Receipt', [`${text.pill.name} added to Belongings.`])
   },
   mirror: () => layer('mirror', (o, ok) => {
     sfx('cursor_click'); let lean = 0; const face = el('img', {src: art['mirror_'+low].src, alt: `${NAME}'s reflection`}), frame = el('div', {className: 'frame'}, el('div', {}, face), el('img', {src: art['glass_'+low].src, alt: ''}))
@@ -128,9 +128,10 @@ function place(out) {                                    // false = the first ro
   V.shut.forEach((q, i) => thing('shut'+i, 'Locked door', box(q.hit), Ward.pt(q.go), 40, () => { sfx('rejection'); return say('Locked', ['This door needs a key.']) }))
   thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, () => { sfx('button_press'); return say('Nurses Station', ['Your continued presence has been recognized.', 'Consult the directory before interpreting absence as an exit.']) })
   thing('stairs', 'Stairs', box(V.stairs.hit), Ward.pt(V.stairs.go), 44, () => { sfx('rejection'); return say('Scripted access', ['Discharge requires the Ward Adjudicant consent.']) })
-  { const [x, y] = Ward.at(...L.lift); thing('lift', 'Elevator', around(x, y, 110, 180, 110, 60), Ward.at(L.lift[0]+1, L.lift[1]), 90, () => { sfx('rejection'); return say('Elevator', ['This floor is not authorized for travel.', 'Discharge requires the Ward Adjudicant consent.']) }) }
+  { const [x, y] = Ward.at(...L.lift); thing('lift', 'Elevator', around(x, y, 110, 180, 110, 60), Ward.at(L.lift[0]+1, L.lift[1]), 90, elevator) }
+  const basin = (id, hit, go) => thing(id, 'Wash basin', hit, go, 62, wash); basin('sink', box(V.sink.hit), Ward.pt(V.sink.go)); L.basins.forEach(([a, b], i) => { const [x, y] = Ward.at(a, b); basin('basin'+i, around(x, y, 40, 80, 40, 24), Ward.at(a, b+1.1)) })
   { const [x, y] = Ward.at(...L.chair); thing('chair', 'Treatment', around(x, y, 60, 90, 60, 40), Ward.at(L.chair[0]+1.4, L.chair[1]+.6), 120, treatment) }
-  { const [x, y] = Ward.at(...L.nurse); thing('nurse', 'The Charge Nurse', around(x, y, 70, 230, 70, 30), Ward.at(L.nurse[0]+1.3, L.nurse[1]+1.5), 150, nurse) }
+  { const [x, y] = Ward.at(...L.nurse); thing('nurse', 'The Charge Nurse', around(x, y, 70, 230, 70, 30), Ward.at(L.nurse[0]+1.3, L.nurse[1]+1.5), 150, nurse, () => !my.beaten) }
   { const [x, y] = Ward.at(...L.directory); thing('directory', 'Drawer', around(x, y, 45, 90, 45, 30), Ward.at(L.directory[0]+1, L.directory[1]), 80, directory, () => !my.directory) }
   for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id)) }
 }
@@ -141,15 +142,51 @@ function zone() {                                        // where in the level t
 function swing(dt) {                                     // unlocked doors slide open for you, and shut behind you. An R door locks again when it shuts
   const [a, b] = Ward.tile(me.x, me.y); for (const d of w.doors) { const far = Math.hypot(d.at[0]-a, d.at[1]-b), to = !d.locked && far < 2.6 ? 1 : 0; if (to && !d.was) { d.was = true; d.from = d.wall === 'a' ? a > d.at[0] : b > d.at[1]; sfx('tray', .7) } if (!to && d.was) { d.was = false; if (d.kind === 'R' && !d.locked && d.from !== (d.wall === 'a' ? a > d.at[0] : b > d.at[1])) { d.locked = true; sfx('mechanical_unlock', .9) } } d.open += Math.max(-dt*4, Math.min(dt*4, to-d.open)) }
 }
-async function key(k) { my.keys.push(k.id); sfx('success'); await say('Equipment / Receipt', [k.name+' added to Equipment.']) }
+async function key(k) { my.keys.push(k.id); sfx('success'); await say('Belongings / Receipt', [k.name+' added to Belongings.']) }
 async function treatment() {                             // two procedures a level; once the level-up is won, or both are used, that's all
   if (my.improved) { sfx('rejection'); return say('Procedure error', ['Improvement already on file.']) }
   if (my.treated >= PROCEDURES) { sfx('rejection'); return say('Referral not accepted', ['Must return to provider.']) }
   const was = document.activeElement; busy++; keys.clear(); music(''); let end; try { end = await escape(s) } finally { busy--; music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
   if (!end) return; my.treated++; if (end.level) { my.improved = true; my.level++; sfx('success'); await say('Treatment / Response', [`Level ${my.level}.`]) }
 }
-const nurse = () => layer('nurse', (o, ok) => { sfx('damage', 1.2)
-  const b = el('button', {textContent: 'Step back', onclick: () => { sfx('button_press'); ok() }}); o.append(el('div', {className: 'badge'}, el('img', {src: art.nurse_eye.src, alt: 'The Charge Nurse. Her eye is held open with wire.'}), el('img', {src: art.nurse_card.src, alt: 'Ward Adjudicant of Protected Difference. Licensed in remaining. Fellow of closed observation. Certified in patient continuance. Current shift rotation: seven nights plus one night, over zero days, equals still on duty. Your discharge requires her consent.'})), el('p', {textContent: 'The fight is not built yet.'}), b); b.focus(); return () => b.click() })
+async function wash() {                                  // every wash basin takes away negative status effects, once there are some
+  sfx('plastic', 1.2); const had = my.status.splice(0); if (had.length) sfx('restore'); await say('Wash basin', [had.length ? had.join(', ')+' removed.' : 'No negative status to remove.'])
+}
+async function elevator() {
+  if (!my.lift) { sfx('rejection'); return say('Elevator', ['This floor is not authorized for travel.', 'Discharge requires the Ward Adjudicant consent.']) }
+  sfx('mechanical_unlock', 1.4); cab.to = 1; await wait(1.3, sig); await say('Elevator', ['Elevator key accepted.', `Level ${my.lift} is not built yet.`]); cab.to = 0          // PLACEHOLDER: this is where the next level starts
+}
+async function nurse() {
+  const won = await layer('nurse', (o, ok) => { sfx('damage', 1.2)
+    const b = el('button', {textContent: 'Step back', onclick: () => { sfx('button_press'); ok(false) }}), skip = el('button', {textContent: 'Skip the fight', onclick: () => { sfx('button_press'); ok(true) }})
+    o.append(el('div', {className: 'badge'}, el('img', {src: art.nurse_eye.src, alt: 'The Charge Nurse. Her eye is held open with wire.'}), el('img', {src: art.nurse_card.src, alt: 'Ward Adjudicant of Protected Difference. Licensed in remaining. Fellow of closed observation. Certified in patient continuance. Current shift rotation: seven nights plus one night, over zero days, equals still on duty. Your discharge requires her consent.'})), el('p', {textContent: 'The fight is not built yet. Skip it to see what follows.'}), el('div', {className: 'two'}, skip, b)); skip.focus(); return () => b.click() })
+  if (won) await beaten()
+}
+// ---- after the Charge Nurse: she falls, a guard clubs you, and you wake at the nurses station ----
+const WAKE = .1                                          // how much health you wake with
+const cab = {open: 0, to: 0}; let guard = null, lying = 0
+const over = (secs, f) => run(t => { const k = Math.min(1, t/secs); f(k); return k === 1 }, sig), flat = k => k*k*(3-2*k)
+async function beaten() {
+  music(''); my.beaten = true; L.planes[L.nurse_i[0]] = ['p', -1e9]; L.blocks[L.nurse_i[1]] = [1e9, 1e9, 0, 0]
+  const stage = el('div', {className: 'over falls'}), shut = [...s.children]; busy++; keys.clear(); target = want = null; route = []; shut.forEach(c => c.inert = true); s.append(stage)
+  const lids = el('div', {className: 'lids'}); s.append(lids); lids.hidden = true
+  try {
+    for (let i = 0; i < 3; i++) { const im = el('img', {src: art['fall'+i].src, alt: ['The Charge Nurse comes apart.', 'She falls to her knees.', 'She lies still.'][i]}); stage.append(im); sfx(['damage', 'morgan_plate', 'dub'][i], 1.4); im.animate([{opacity: 0, transform: 'scale(1)'}, {opacity: 1, offset: .12}, {opacity: 1, transform: `scale(${calm.matches ? 1 : 1.07})`}], {duration: 2100, fill: 'forwards'}); await wait(1.9, sig) }
+    await wait(.5, sig); s.classList.add('seen'); me.back = true; me.right = false; stage.style.transition = 'opacity .5s'; stage.style.opacity = 0; await wait(1, sig)
+    const from = [me.x-190, me.y+95*1.9], to = [me.x-56, me.y+24]; let step = 0; guard = {x: from[0], y: from[1], f: 1}                    // he comes up behind you
+    await over(2.6, k => { guard.x = from[0]+(to[0]-from[0])*k; guard.y = from[1]+(to[1]-from[1])*k; const n = Math.floor(k*8); guard.f = 1+n%2; if (n !== step) { step = n; sfx('daniel_step', .5+k*.7) } })
+    guard.f = 0; await wait(.45, sig); guard.f = 3; await wait(.6, sig); guard.f = 4
+    const left = Math.max(1, Math.round(my.maximum_vitality*WAKE)); hit = {n: Math.min(-1, left-my.current_vitality), t: clock}; my.current_vitality = left; readout(); sfx('damage', 2.4); sfx('morgan_plate', 1.6); if (!calm.matches) cv.animate([{transform: 'translate(9px,-7px)'}, {transform: 'translate(-7px,5px)'}, {transform: 'none'}], {duration: 220})
+    await over(.5, k => { lying = k*k }); await wait(.7, sig); lids.hidden = false; lids.style.setProperty('--o', 0); hit = null; sfx('tray', 1.2)
+    // waking up
+    guard = null; const p = Ward.pt(V.desk.go); me.x = cam.x = p[0]; me.y = p[1]; cam.y = p[1]-24; me.back = false; me.right = true; for (const at of [.5, .8, .6]) { await wait(at, sig); sfx('lub', 1.6); await wait(.3, sig); sfx('dub', 1.6) }
+    const a = Ward.pt([905, 668]), b = Ward.pt([600, 598]); guard = {x: a[0], y: a[1], f: 1}; step = 0; cv.style.filter = 'blur(5px) brightness(1.3)'
+    over(6, k => { if (!guard) return; guard.x = a[0]+(b[0]-a[0])*k; guard.y = a[1]+(b[1]-a[1])*k; const n = Math.floor(k*14); guard.f = 1+n%2; if (n !== step) { step = n; sfx('daniel_step', .6*(1-k)) } }).then(() => { guard = null }).catch(() => {})          // he walks off
+    for (const [wide, secs, hold] of [[.25, .5, .25], [0, .25, .5], [.5, .6, .5], [.08, .2, .25], [1.6, 1.3, 0]]) { const was = +lids.style.getPropertyValue('--o'); await over(secs, k => lids.style.setProperty('--o', was+(wide-was)*flat(k))); if (hold) await wait(hold, sig) }
+    cv.style.transition = 'filter 1.6s'; cv.style.filter = 'none'; await wait(1.2, sig); music('room'); await over(.9, k => { lying = 1-flat(k) }); await wait(.3, sig)
+  } finally { stage.remove(); lids.remove(); guard = null; lying = 0; hit = null; cv.style.filter = cv.style.transition = ''; s.classList.remove('seen'); shut.forEach(c => c.inert = false); busy--; idle = 0 }
+  my.lift = 2; sfx('success'); await say('Belongings / Receipt', ['Elevator key added to Belongings.', `It opens the elevator to Level ${my.lift}.`]); cv.focus({preventScroll: true})
+}
 function lockSome() {                                    // a door somewhere locks by itself. Its keypad always works from both sides, so nobody is trapped
   const [a, b] = Ward.tile(me.x, me.y), can = w.doors.filter(d => d.kind === 'X' && !d.locked && Math.hypot(d.at[0]-a, d.at[1]-b) > 9); if (!can.length) return
   can[Math.floor(Math.random()*can.length)].locked = true; sfx('mechanical_unlock', .5)
@@ -180,16 +217,17 @@ const survey = () => layer('survey', (o, ok) => {        // the map
 async function chart() {
   sfx('tray', 1.6)
   const dose = await layer('chart', (o, ok) => {
-    const body = el('div', {className: 'page'}), nav = el('nav', {}, ...['Status', 'Medications', 'Record', 'Return'].map(t => el('button', {textContent: t, onclick: () => pages[t]()}))), line = t => el('p', {textContent: t})
+    const body = el('div', {className: 'page'}), nav = el('nav', {}, ...['Status', 'Belongings', 'Record', 'Return'].map(t => el('button', {textContent: t, onclick: () => pages[t]()}))), line = t => el('p', {textContent: t})
     const turn = (tab, ...kids) => { [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === tab)); body.replaceChildren(...kids) }, opt = (t, f) => el('button', {textContent: t, onclick: () => { sfx('cursor_click'); f() }}), title = t => el('h3', {textContent: t})
     const pages = {
-      Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Money', my.money], ['Keys', my.keys.map(k => k[0].toUpperCase()+k.slice(1)).join(', ') || 0]].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
-      Medications() { sfx('paper_turn', .7); turn('Medications', title('Medications'), ...(my.pills ? [line(text.pill.name), line('Quantity: '+my.pills), opt('Examine', label), opt('Use', confirm)] : [line('No medications recorded.')])) },
+      Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Status effects', my.status.join(', ') || 'None']].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
+      Belongings() { sfx('paper_turn', .7); const own = [...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
+        turn('Belongings', title('Belongings'), el('dl', {}, el('dt', {textContent: 'Money'}), el('dd', {textContent: my.money})), ...(own.length ? own.map(q => opt(q.name+(q.n > 1 ? ' x'+q.n : ''), q.open || (() => { turn('Belongings', title(q.name), ...q.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() }))) : [line('Nothing else recorded.')])) },
       Record() { sfx('paper_turn', .7); const b = text.bios[chosen]; turn('Record', title(b.title), ...b.text.map(line)) },
       Return() { sfx('paper_turn', .7); ok(false) },
     }
-    const label = () => { turn('Medications', title(text.pill.name), line('Contents: '+text.pill.contents), line('Directions: '+text.pill.directions), line(text.pill.description), opt('Back', pages.Medications)); body.querySelector('button').focus() }
-    const confirm = () => { turn('Medications', title('Administer this dose?'), opt('Cancel', pages.Medications), opt('Administer', () => { sfx('admin', 1.5); ok(true) })); body.querySelector('button').focus() }
+    const label = () => { turn('Belongings', title(text.pill.name), line('Contents: '+text.pill.contents), line('Directions: '+text.pill.directions), line(text.pill.description), opt('Use', confirm), opt('Back', pages.Belongings)); body.querySelector('button').focus() }
+    const confirm = () => { turn('Belongings', title('Administer this dose?'), opt('Cancel', pages.Belongings), opt('Administer', () => { sfx('admin', 1.5); ok(true) })); body.querySelector('button').focus() }
     o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('h2', {textContent: 'PATIENT CHART'}), el('figure', {}, el('img', {src: art['intake_'+low].src, alt: `${NAME} at intake`}), el('figcaption', {textContent: NAME})), nav, body))
     pages.Status(); nav.firstChild.focus(); o.onkeydown = e => { if (e.key === 'c') { e.stopPropagation(); pages.Return() } }
     return pages.Return
@@ -234,9 +272,16 @@ function scenery() {
   const x0 = Math.max(0, Math.floor((-cam.ox/cam.k)/S)-1), y0 = Math.max(0, Math.floor((-cam.oy/cam.k)/S)-1), x1 = Math.min(L.size[0], Math.ceil((innerWidth-cam.ox)/cam.k/S)+1), y1 = Math.min(L.size[1], Math.ceil((innerHeight-cam.oy)/cam.k/S)+1)
   if (x1 > x0 && y1 > y0) g.drawImage(art.lv_level, x0, y0, x1-x0, y1-y0, x0*S, y0*S, (x1-x0)*S, (y1-y0)*S)
   g.imageSmoothingEnabled = z < 2; g.drawImage(art.lv_ward, L.ward[0]*S, L.ward[1]*S, 335*S, 266*S); g.imageSmoothingEnabled = false; for (const q of V.shut) light(...Ward.pt(q.lamp), true)
+  if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
+  if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
   for (const k of L.keys) if (!my.keys.includes(k.id)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
 }
+function shaft() {                                       // the elevator, open
+  const [a, b] = L.lift, v = 2.4*cab.open, q = (t, z) => { const [x, y] = Ward.at(a, b+t); return [x, y-z*S] }, face = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.fill() }
+  face('#0a0909', q(-v, 1), q(v, 1), q(v, 32), q(-v, 32)); if (cab.open > .3) { const u = v*.8; face('#4b4a45', q(-u, 7), q(u, 7), q(u, 30), q(-u, 30)); face('#6d6b62', q(-u, 18), q(u, 18), q(u, 30), q(-u, 30)); face('#2b1512', q(-u, 1.5), q(u, 1.5), q(u, 7), q(-u, 7)); face('#e9dfc4', q(-.7, 28), q(.7, 28), q(.7, 30), q(-.7, 30)) }
+}
+const club = () => { g.imageSmoothingEnabled = false; g.fillStyle = 'rgba(8,5,5,.5)'; g.beginPath(); g.ellipse(guard.x, guard.y, 32, 13, 0, 0, 7); g.fill(); g.drawImage(art.guard, guard.f*160, 0, 160, 170, guard.x-68, guard.y-134, 136, 144.5) }
 function front() {                                       // whatever stands between you and the camera is drawn again, over you
   hid || cover(); const X = Math.round(me.x/S)-30, Y = Math.round(me.y/S)-50, [a, b] = Ward.tile(me.x, me.y), im = mg.createImageData(60, 60); let any = false
   for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const u = X+x, v = Y+y, i = u < 0 || v < 0 || u >= L.size[0] || v >= L.size[1] ? 0 : hid[v*L.size[0]+u]; if (i && Ward.hides(i, a, b)) { im.data[(y*60+x)*4+3] = 255; any = true } }
@@ -262,7 +307,7 @@ await new Promise((ok, no) => {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
-    const moving = !busy && walk(dt); if (ward) { zone(); swing(dt) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
+    const moving = !busy && walk(dt); if (ward) { zone(); swing(dt); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health(-IDLE_COST)) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()
@@ -275,7 +320,10 @@ await new Promise((ok, no) => {
     }
     const low2 = chosen === 2; g.fillStyle = 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, low2 ? 42 : 30, low2 ? 17 : 12, 0, 0, 7); g.fill()
     g.imageSmoothingEnabled = false                                        // sheet rows: down-left, down-right, up-left, up-right
-    g.drawImage(art['turn'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
+    if (guard && guard.y < me.y) club()
+    g.save(); g.translate(me.x, me.y-(lying ? 14*lying : 0)); if (lying) g.rotate((me.back ? 1 : -1)*1.45*lying)
+    g.drawImage(art['turn'+chosen], (moving ? WALK[Math.floor(dist/STRIDE)%4] : 0)*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
+    g.restore(); if (guard && guard.y >= me.y) club()
     if (wide) front()
     const shadeAll = () => wide ? g.fillRect(-cam.ox/cam.k, -cam.oy/cam.k, innerWidth/cam.k, innerHeight/cam.k) : g.fillRect(0, 0, ...full)
     let shade = calm.matches ? 0 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9)                                    // tired fluorescent tube

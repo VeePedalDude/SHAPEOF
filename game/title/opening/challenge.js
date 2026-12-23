@@ -1,6 +1,6 @@
 // The treatment room escape. Played from the ward (room.js); a stand-alone copy for trying ideas is in tools/challenge_sample.
 // It returns {won, level}, or null if the patient backs out.
-window.Challenge = ({parent, file, ctx, isOn, sig}) => new Promise(done => {
+window.Challenge = ({who, parent, file, ctx, isOn, sig}) => new Promise(done => {
 const PAGE = `<style>:host{position:fixed;inset:0;z-index:4;background:#050505;color:#e0ddc5;font:22px/1.2 VT323,ui-monospace,monospace;user-select:none;-webkit-user-select:none}*{box-sizing:border-box}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}[hidden]{display:none!important}
 #hud{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:14px;align-items:center;font-size:26px;color:#eef4f4;background:#0a0812;padding:3px 10px;pointer-events:none}#hud i{width:13px;height:13px;border-radius:50%;background:#ff3a2c;animation:b 1.1s steps(2) infinite}@keyframes b{to{opacity:0}}
@@ -28,7 +28,10 @@ const CELL = 1.4, TALL = 2.9
 // the same level as the game, from tools/level/plan.json: [name, column, row, width, depth, furniture], and the ways between
 const ESC = LEVEL.escape, ROOMS = ESC.rooms, LINKS = ESC.ways.map(w => [w.a, w.b]), START = ROOMS.findIndex(r => r[0] === START_ROOM), EXIT = ROOMS.findIndex(r => r[0] === EXIT_ROOM)
 // what is shown before the run: picture, where it looks and how close (start, end), seconds, how far the picture has broken down (start, end), words
-const SHOTS = [['positioning',[.5,.5,1],[.46,.42,.6],3.2,0,0,''],['monitoring',[.46,.55,1],[.5,.34,.5],3.4,0,.12,'Your position has been accommodated.'],['beam',[.45,.5,1],[.32,.6,.66],2.2,.12,.5,''],['eye',[.4,.55,.8],[.262,.84,.2],2.8,.5,1,'']]
+const WHO = who || 'mara', WORDS = 'Your position has been accommodated.', SHOTS = {        // each patient has their own set of KC's pictures (tools/opening/make_scenes.py)
+  mara: [['positioning',[.5,.5,1],[.46,.42,.6],3.2,0,0,''],['monitoring',[.46,.55,1],[.5,.34,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.32,.6,.66],2.2,.12,.5,''],['eye',[.4,.55,.8],[.262,.84,.2],2.8,.5,1,'']],
+  daniel: [['positioning',[.42,.5,1],[.63,.5,.8],3.2,0,0,''],['monitoring',[.45,.5,1],[.4,.26,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.36,.5,.66],2.2,.12,.5,''],['eye',[.4,.6,.8],[.41,.83,.2],2.8,.5,1,'']],
+  morgan: [['positioning',[.5,.5,1],[.42,.36,.6],3.2,0,0,''],['monitoring',[.46,.5,1],[.41,.25,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.42,.44,.66],2.2,.12,.5,''],['eye',[.4,.6,.8],[.37,.78,.2],2.8,.5,1,'']]}[WHO]
 // -------------------------
 const holder = document.createElement('div'), R = holder.attachShadow({mode: 'open'}), off = new AbortController(), life = {signal: off.signal}; R.innerHTML = PAGE; parent.append(holder)
 const $ = s => R.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)'), [GW, GH] = ESC.size, T = THREE, cv = $('#view'), rnd = Math.random
@@ -135,7 +138,7 @@ let beds = []; const loop = (b, v, cut, a, z) => { if (!b) return; const s = ac.
 function hum(kind) { if (kind && tune === kind) return; quiet(); if (!ac) return; tune = kind; if (kind === 'map') loop(hiss, .09, 2600); if (kind === 'run') { loop(hiss, .05, 2600); loop(song, .5, 1500, .5, .5+160/3) } }
 // ---- the run ----
 const me = {x: 0, z: 0, yaw: 0, pitch: 0, dist: 0}, keys = new Set(); let dead = false, got = null, mode = 'card', clock = 0, left = TIME, nextLock = 0, heart = 0, step = 0, shot = 0, hold = null, slip = 0, last = 0, shotT = 0, flash = 0, shut = 0
-const pics = Object.fromEntries(SHOTS.map(([n]) => [n, load.load(file('challenge/'+n+'.webp'))])); const roomAt = (x, z) => { const a = x/CELL, b = z/CELL; return ROOMS.findIndex((_, i) => { const m = mid(i); return a >= m.x0 && b >= m.y0 && a < m.x0+m.w && b < m.y0+m.h }) }
+const pics = Object.fromEntries(SHOTS.map(([n]) => [n, load.load(file('challenge/'+WHO+'_'+n+'.webp'))])); const roomAt = (x, z) => { const a = x/CELL, b = z/CELL; return ROOMS.findIndex((_, i) => { const m = mid(i); return a >= m.x0 && b >= m.y0 && a < m.x0+m.w && b < m.y0+m.h }) }
 const near = () => { const r = roomAt(me.x, me.z); if (r >= 0) return r; let b = 0, d = 1e9; ROOMS.forEach((_, i) => { const m = mid(i), k = Math.abs(m.cx*CELL-me.x)+Math.abs(m.cy*CELL-me.z); if (k < d) { d = k; b = i } }); return b }
 function free(x, z) { const R = .32; for (const [a, b] of [[-R,-R],[R,-R],[-R,R],[R,R]]) { const cx = Math.floor((x+a)/CELL), cz = Math.floor((z+b)/CELL); if (!at(cx, cz)) return false } for (const d of doors) if (d.locked) { const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL; if (Math.abs((d.across ? x-X : z-Z)) < .42 && Math.abs(d.across ? z-Z : x-X) < CELL) return false } return !blocks.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) }
 function begin() { $('#over').hidden = true; build(); mode = 'shots'; shot = 0; shotT = 0; left = TIME; $('#card').hidden = true; $('#card').className = ''; post.uniforms.red.value = 0; const m = mid(START); me.x = (m.cx+.5)*CELL; me.z = (m.cy+.5)*CELL+.4; me.yaw = 0; me.pitch = 0; me.dist = 0; hold = null; keys.clear(); nextLock = LOCK_EVERY[0]+rnd()*(LOCK_EVERY[1]-LOCK_EVERY[0]); cv.focus({preventScroll: true}) }

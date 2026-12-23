@@ -120,3 +120,8 @@
 #op .room.wide .vit::before{content:"";position:absolute;inset:-8px;z-index:-1;background:#000a;filter:blur(8px)}#op .room.wide .open-chart{background:#000a}
 #op .nurse{background:#050505;display:grid;place-content:center;justify-items:center;gap:14px;padding:62px 10px 20px;text-align:center}#op .nurse p{margin:0;color:#b9b095}#op .nurse>button:not(.shut){border:2px solid var(--rule);min-height:46px;padding:0 20px}
 #op .badge{display:grid;grid-template-columns:1fr 1fr;border:2px solid #b08e6c;max-width:min(100%,900px)}#op .badge img{display:block;width:100%;height:100%;object-fit:cover}@media(max-aspect-ratio:1/1){#op .badge{grid-template-columns:1fr;width:min(100%,(100dvh - 190px)*.5)}}@media(max-height:480px){#op .nurse{padding:8px 66px;gap:6px}#op .badge{width:min(100%,(100dvh - 100px)*2.1)}}
+
+#op .nurse .two{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}#op .nurse .two button{border:2px solid var(--rule);min-height:46px;padding:0 20px}
+#op .falls{background:#000;padding:0;overflow:hidden}#op .falls img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000}
+#op .lids{position:absolute;inset:0;z-index:6;pointer-events:none;--o:0;background:radial-gradient(ellipse 95vmax calc(var(--o)*60vh + .01px) at 50% 50%,transparent 0 62%,#000 100%)}
+#op .room.seen>button,#op .room.seen>.foot{visibility:hidden}

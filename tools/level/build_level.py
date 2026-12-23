@@ -86,6 +86,7 @@ def stick(plane,c,t,name,z):
 def put(p,x0,y0,idx):
     h,w=p.shape[:2]; ya,xa=max(0,y0),max(0,x0); yb,xb=min(HH,y0+h),min(W,x0+w); q=p[ya-y0:yb-y0,xa-x0:xb-x0]; m=q[...,3]>0; img[ya:yb,xa:xb][m]=q[...,:3][m]
     if idx: hid[ya:yb,xa:xb][m]=idx
+BASINS=[]
 def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
     """foot = where the piece's middle touches the floor, as a share of its width and height. rad = the floor it takes up, in tiles."""
     p=D[name][:,::-1].copy() if mirror else D[name]; idx=len(planes); planes.append(('p',a+b)); 
@@ -94,6 +95,7 @@ def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
         if shadow: e=(((xx-x)/(w*.52))**2+((yy-y)/(w*.2))**2<1)&floor; img[e]*=.72
         put(p,int(x-w*foot[0]),int(y-h*foot[1]),idx)
     draw.append((a+b,go)); blocks.append([a,b,rad[0],rad[1]])
+    if name in('sink','basin'): BASINS.append([round(a,2),round(b,2)])
 # walls and their doors
 DO=plan['doors']
 for s in SP:
@@ -118,7 +120,13 @@ prop('chair',*C('assess',.36,.38),(.56,.8),(1.3,1.1)); prop('cabinet',*C('assess
 for v in(.2,.45,.7): prop('machine',*C('maint',.1,v),(.5,.8),(.7,.7))
 for u in(.35,.6,.85): prop('cabinet',*C('maint',u,.1),(.5,.85),(.7,.7))
 prop('box6',*C('maint',.5,.7),(.5,.7),(.6,.6))
-prop('nurse',*C('boss',.5,.34),(.5,.97),(1.6,1.3)); 
+prop('nurse',*C('boss',.5,.34),(.5,.97),(1.6,1.3)); NURSE=[len(planes)-1,len(blocks)-1]
+AFTER={}                                                                        # the same spot once she is beaten: no nurse standing, KC's picture of her lying still
+def nurse_down(old=draw[-1][1]):
+    x,y=(int(v) for v in pt(*C('boss',.5,.34))); box=(slice(y-100,y+24),slice(x-46,x+46)); keep_=img[box].copy(); keep_h=hid[box].copy()
+    duty=cv2.imread(str(kit.A/'Manic Charge Nurse -  Duty Concluded.png'))[455:,974:]; body=kit.cut(duty,[(v//2,w//2) for v,w in((985,640),(1050,600),(1110,540),(1180,486),(1240,520),(1310,556),(1396,575),(1398,650),(1385,700),(1398,770),(1330,806),(1200,775),(1140,800),(1080,770),(1000,730))],.36)
+    img[box]*=1; h,w=body.shape[:2]; put(body,x-w//2,y-h//2-6,None); AFTER.update(box=box,img=img[box].copy(),at=[x-46,y-100]); img[box]=keep_; hid[box]=keep_h; old()
+draw[-1]=(draw[-1][0],nurse_down)
 for u in(.08,.2,.8,.92): prop('cabinet',*C('boss',u,.06),(.5,.85),(.7,.7))
 for v in(.25,.45,.7): prop('machine',*C('boss',.05,v),(.5,.8),(.7,.7))
 bed('boss',.24,.62); bed('boss',.8,.62,'bed2'); prop('trolley',*C('boss',.33,.2),(.5,.82),(.9,.8)); prop('trays',*C('boss',.68,.2),(.5,.85),(.6,.5)); prop('stand',*C('boss',.14,.5),(.5,.95),(.4,.4),shadow=False); light(*C('boss',.5,.42),9,1.35)
@@ -154,7 +162,7 @@ for _,go in sorted(draw,key=lambda q:q[0]): go()
 # light the floor and walls the level builder made; the painting keeps its own light
 g=np.full((HH,W),.56,np.float32)
 for a,b,r,v in lamps: x,y=pt(a,b); g=np.maximum(g,(.56+.58*v*np.clip(1-np.hypot((xx-x)/(r*13),(yy-y+8)/(r*8)),0,1)**.8).astype(np.float32))
-bay=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],np.float32)/16; g=np.floor(g*20+np.tile(bay,(HH//4+1,W//4+1))[:HH,:W])/20; keep=np.zeros((HH,W),bool); x0,y0=int(round(PXO)),int(round(PYO)); keep[y0:y0+266,x0:x0+335]=sm; keep&=hid==WARD; g[keep]=1.05; img*=np.minimum(1.12,g)[...,None]
+bay=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],np.float32)/16; g=np.floor(g*20+np.tile(bay,(HH//4+1,W//4+1))[:HH,:W])/20; keep=np.zeros((HH,W),bool); x0,y0=int(round(PXO)),int(round(PYO)); keep[y0:y0+266,x0:x0+335]=sm; keep&=hid==WARD; g[keep]=1.05; img*=np.minimum(1.12,g)[...,None]; cv2.imwrite(str(O/'after.png'),np.clip(AFTER['img']*np.minimum(1.12,g)[AFTER['box']][...,None],0,255).astype(np.uint8))
 out=np.clip(img,0,255).astype(np.uint8); cv2.imwrite(str(O/'level.png'),out,[cv2.IMWRITE_PNG_COMPRESSION,9])
 big=np.zeros((1064,1340,4),np.uint8); big[...,:3]=kit.ward; top=(hid[y0:y0+266,x0:x0+335]==WARD).astype(np.uint8); big[...,3]=(pm&(cv2.resize(top,(1340,1064),interpolation=cv2.INTER_NEAREST)>0))*255; leafy=np.dstack([kit.W3[66:212,1176:1244],kit.poly(kit.ward.shape,[(1183,74),(1237,98),(1237,206),(1183,182)])[66:212,1176:1244].astype(np.uint8)*255]); cv2.imwrite(str(O/'far_door.png'),leafy); cv2.imwrite(str(O/'ward.webp'),big,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(str(O/'hidden.png'),np.repeat(hid[...,None],3,2),[cv2.IMWRITE_PNG_COMPRESSION,9])
 leaf=lambda p:p; doors=[]
@@ -171,7 +179,7 @@ for a,b,how in E['ways']:
         else:
             x0,y0,x1,y1=map(int,box); across=(d['wall']=='a') if d else True; mid=int(np.floor(d['at'][1 if across else 0])) if d else (y0+1); cells=[[c,mid] for c in range(x0,x1)] if across else [[mid,c] for c in range(y0,y1)]; x,y=cells[-1] if d else cells[1]
     ways.append(dict(a=names.index(a),b=names.index(b),x=x+ox,y=y+oy,across=bool(across),door=door,cells=[[c+ox,e+oy] for c,e in cells]))
-data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
+data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],basins=BASINS,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
 print('walls and pieces',len(planes)-1,{p.name:p.stat().st_size//1024 for p in O.iterdir()})

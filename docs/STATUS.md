@@ -30,10 +30,17 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - 13 named rooms, 8 halls. Elevator Landing on the far west edge. Boss room 18 x 17 tiles, twice any other, with the Charge Nurse standing in it at full height (from her sheet).
 - 11 locked doors. Three keys in a chain: Supply key (Assessment), Medication key (Supply Record), Office key (Medication Store). Keypads on the rest. The elevator hall door locks behind you every time. Containment A and B, Maintenance and the Outer Hall lock again at random, never within 9 tiles of you, and keypads work from both sides, so nobody gets trapped.
 - Two painted red doors in Ward 03 open nothing yet ("This door needs a key."). Kept for the special-enemy keys KC wants.
-- The elevator and stairs refuse until the Ward Adjudicant consents (ROM text), which needs the fight. The escape's way out is now the elevator.
+- The stairs always refuse (ROM text). The elevator refuses until you have its key. The escape's way out is now the elevator.
 - Two procedures a level, one level-up a level; Level shows in the chart but does nothing yet. The nurse shows KC's credentials picture and "The fight is not built yet." Nothing is saved between visits.
 - Checked: every room, key and door reachable; each locked door really seals its room; a full playthrough at phone size, plus desktop and sideways; 300 escape deals and about 1,000 random locks with a way out every time; item-first escapes take 61 to 86 of the 120 seconds for a perfect walker. Not checked: a real phone.
 `tools/layout_samples` and `tools/challenge_sample` are the earlier test pages.
+
+**Belongings, basins, treatment pictures and the guard, 2026-12-22 (all asked for by KC):**
+- Chart page "Belongings" lists money, keys and items; tap one to see what it is. Status shows "Status effects: None".
+- Six wash basins work (Ward 03's sink plus five). They empty `my.status` in `room.js`; nothing adds to it yet.
+- Treatment pictures per patient, from KC's sheets: Mara and Morgan from "treatment records", Daniel from "Restraints and Wires" (`tools/opening/make_scenes.py`, shots at the top of `challenge.js`).
+- After the boss (`beaten()` in `room.js`): KC's "Duty Concluded" pictures, the guard, the blow, waking at the nurses station with 10% of maximum health (`WAKE`), the elevator key. Her body stays in the office. The guard (`guard.png`) is a PLACEHOLDER.
+- "Skip the fight" on the nurse's card stands in for winning. With the key the elevator opens, then says Level 2 is not built yet.
 
 **Next:** KC's look at the level. Then fights (still open: what a fight feels like), which also give the special-enemy keys, the elevator and the stairs something to do.
 
