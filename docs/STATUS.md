@@ -53,15 +53,17 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Checked: 24,000 generated questions; computer-played fights for balance (75% right answers, starting at half health, wins about 83 to 100% of first fights; the boss at level 4 with 80% right is about 75 to 90%); full runs with all three patients. Not checked: a real phone, or how it feels to a person.
 
 **FIT, mirrors, portals, debt, 2026-12-22 (KC: "Fit works like bloodbores madness"):**
-- `fit()` in `room.js`; numbers under `fit` in `battle/combat.json`. Sources in level 1: Red Block 5 (from The Examiner), the treatment level-up 5, every room visited 5, Labeled Tooth 10 (Unlisted Room), Piece of Mirror 5 (Behind the Glass), Her Shift Badge 10 (from the Charge Nurse). Items raise it only when used, so it is the player's choice.
-- Hidden places are `secrets` in `tools/level/plan.json`. At 10% a passage and the Unlisted Room appear off the East Hall. At 25% mirrors open: "Step through" goes to another mirror, and one leads to a room with no door, Behind the Glass.
+- `fit()` in `room.js`; numbers under `fit` in `battle/combat.json`. Level 1 holds 25%: Red Block 5 (The Examiner), Labeled Tooth 5 (Unlisted Room), treatment level-up 5, Piece of Mirror 3 (Behind the Glass), every room visited 2, Her Shift Badge 5 (the Charge Nurse). Later levels need about 25% each to fill it after level 4 of 6.
+- It works the moment you take it. Found items ask "Take it / Leave it"; the Examiner's and the Charge Nurse's can't be refused, and both stand on the only way out.
+- Hidden places are `secrets` in `tools/level/plan.json`. At 5% a passage and the Unlisted Room appear off the East Hall. At 10% mirrors open: "Step through" goes to another mirror, and one leads to a room with no door, Behind the Glass.
+- The debt: `my.bill(kind)` counts every action; prices and names are under `debt` in `combat.json`, so the sum can be reworked without touching code. `owed()` is what an ending should ask for. To read it: tap the plain words "Due at discharge" in Belongings, then ask at the nurses station. One charge a page, total last, and asking costs too. You have to do both again for the next one.
 - Nine mirrors: the first room, six rooms of the level, and the two hidden rooms. 0% uses KC's earlier, untouched mirror sheet; 25 to 100% use "Mara's Escalating Restraint in the Mirror". The chart photo changes with them.
 - Affliction: each 25% makes statuses 8 points likelier and the patient's own hits 6% stronger (Claude's numbers).
 - Losing takes 10% of the next level's XP, never a level. The station heals to half of maximum.
 - Fixed: walls no longer cut off furniture standing near them.
-- Checked: all stages for all three patients, every portal both ways, hidden rooms sealed until their FIT, full fight run. Not checked: a real phone.
+- Checked: the FIT route start to finish and the debt sum for all three patients, every portal both ways, hidden rooms sealed until their FIT, full fight run. Not checked: a real phone.
 
-**Next:** saving. Then the debt and endings, the guard's art, level 2, and marking up `combat.json`.
+**Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.

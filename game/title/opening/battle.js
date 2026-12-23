@@ -72,7 +72,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
         if (way[0] && st.suspended) { st.way = 'Withdraw'; way[0].textContent = 'Suspended'; way[0].disabled = true }
         ask.replaceChildren(el('p', {textContent: VERB}), el('div', {className: 'tiers'}, ...tiers, ...way, back)); const i = await choose([...tiers, ...way, back], ask)
         if (i < 3) { t = i; break } if (way[0] && i === 3) { st.way = st.way === 'Withdraw' ? 'Shelter' : 'Withdraw'; continue } return false }
-      const tier = T.tiers[t]; my.current_focus -= tier.focus; show()
+      const tier = T.tiers[t]; my.bill('act'); my.current_focus -= tier.focus; show()
       const q = who === 'Daniel' ? sums(t) : who === 'Mara' ? pattern(t) : testimony(t, C.morgan), n = q.options.length, seconds = (tier.seconds+my.doubt*T.doubt_seconds)*(has('review') ? 2/3 : 1)+st.slip; st.slip = 0
       const buttons = q.options.map((v, i) => { const b = el('button', q.tiles ? {'aria-label': told(v)} : {textContent: v}); if (q.tiles) b.innerHTML = tile(v); b.dataset.i = i; return b }), black = has('incomplete') ? int(0, n-1) : -1; if (black >= 0) { buttons[black].textContent = '■■■■'; buttons[black].setAttribute('aria-label', 'Blacked out') }
       if (st.opinion) { st.opinion = false; const w = pick([...Array(n).keys()].filter(i => i !== q.answer)); buttons[w].hidden = true }
@@ -98,7 +98,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       if (has('clean')) { await tell(1.6, C.statuses.clean.text); return false }
       const own = Object.keys(my.items).filter(k => my.items[k] && (C.items[k].vitality || C.items[k].focus || C.items[k].cure || C.items[k].fight || C.items[k].gag)); if (!own.length) { await tell(1.1, 'Nothing here would help.'); return false }
       const b = own.map(k => el('button', {}, el('span', {textContent: C.items[k].name}), el('small', {textContent: 'x'+my.items[k]}))), back = el('button', {textContent: 'Back'}); ask.replaceChildren(el('p', {textContent: 'Item'}), el('div', {className: 'tiers bag'}, ...b, back)); const i = await choose([...b, back], ask); if (i >= own.length) return false
-      const got = use(my, own[i], C, st); if (got.n) number(got.n, true); sfx(got.good ? 'restore' : 'paper_turn', 1.4); show(); await tell(1.4, ...got.lines); return !!(got.good || C.items[own[i]].gag)
+      my.bill('item'); const got = use(my, own[i], C, st); if (got.n) number(got.n, true); sfx(got.good ? 'restore' : 'paper_turn', 1.4); show(); await tell(1.4, ...got.lines); return !!(got.good || C.items[own[i]].gag)
     }
     async function enemy() {
       foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
@@ -113,7 +113,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
         st.guard = false; let used = false
         while (!used) {
           say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
-          if (i === 0) used = await act(); else if (i === 1) { st.guard = true; my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
+          if (i === 0) used = await act(); else if (i === 1) { my.bill('guard'); st.guard = true; my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
         if (foe.hp <= 0) break; if (my.current_vitality <= 0) return lose()

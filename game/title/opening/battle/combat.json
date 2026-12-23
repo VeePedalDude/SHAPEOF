@@ -8,8 +8,16 @@
   "first_level": 30, "each_level": 20, "level_vitality": 10, "level_focus": 4, "lost_xp": 0.1,
   "walk_before": 700, "walk_step": 100, "walk_chance": 0.12, "wake_share": 0.5
  },
- "fit": {"_": "FIT is insight: it shows you more of the hospital and leaves you more afflicted. It only comes from special things. Every 25% is a stage", "treatment": 5, "rooms": 5, "portal": 25, "stage_status": 0.08, "stage_power": 0.06},
+ "fit": {"_": "FIT is insight: it shows you more of the hospital and leaves you more afflicted. It only comes from special things. Every 25% is a stage. KC: a player should be able to reach 100% about two thirds of the way through the game, so level 1 holds 25% in all; 10% of it (Examiner, Charge Nurse) can't be avoided", "treatment": 5, "rooms": 2, "portal": 10, "stage_status": 0.08, "stage_power": 0.06},
  "station": {"_": "basic care at the nurses station: heals up to this share of maximum Vitality", "care": 0.5},
+ "debt": {"_": "the hidden debt: every action costs. [name on the statement, price each]. DRAFT PRICES: KC sets the real sum at the end. Money lines above are what you can earn",
+  "prices": {
+   "step": ["Floor wear", 0.05], "keypad": ["Keypad entries", 2], "key": ["Key acceptance", 3], "lift": ["Elevator travel", 5],
+   "act": ["Participation", 1], "guard": ["Holding still", 1], "item": ["Administration", 3], "won": ["Removal of persons", 4], "fled": ["Leaving without consent", 6], "lost": ["Return to room", 20],
+   "pickup": ["Receipt of belongings", 2], "care": ["Basic care", 15], "wash": ["Water", 2], "treatment": ["Improvement", 40],
+   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10]
+  },
+  "ask": "Statements are issued in person, at the nurses station. Your interest has been noted.", "end": "This statement has been added to your account."},
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
  "enemies": {
   "remainder": {"name": "The Remainder", "hp": 34, "damage": [8, 12], "xp": 12, "money": [1, 4], "weight": 15, "drop": ["broth", 0.35], "status": "carried", "hit": "Compression", "special": "Carry the One", "end": "The Remainder comes out even."},
@@ -40,10 +48,10 @@
   "wipe": {"name": "Sanitizing Wipe", "text": "Removes one status effect, and one fingerprint.", "cure": 1},
   "opinion": {"name": "Second Opinion", "text": "Removes a wrong answer from the next question.", "fight": "opinion"},
   "slip": {"name": "Extension Slip", "text": "Adds 15 seconds to the next question.", "fight": "slip"},
-  "block": {"name": "Red Block", "text": "The one it wanted you to pick.", "fit": 5},
-  "badge": {"name": "Her Shift Badge", "text": "It is still on duty. The photo is of you.", "fit": 10},
-  "tooth": {"name": "Labeled Tooth", "text": "The label has your room number on it. You have all of yours.", "fit": 10},
-  "shard": {"name": "Piece of Mirror", "text": "It shows the back of your head.", "fit": 5},
+  "block": {"name": "Red Block", "text": "The one it wanted you to pick.", "fit": 5, "taken": "You are already holding the Red Block."},
+  "badge": {"name": "Her Shift Badge", "text": "It is still on duty. The photo is of you.", "fit": 5, "taken": "Her Shift Badge is pinned to your chest."},
+  "tooth": {"name": "Labeled Tooth", "text": "The label has your room number on it. You have all of yours.", "fit": 5, "taken": "You counted again. The tooth is yours."},
+  "shard": {"name": "Piece of Mirror", "text": "It shows the back of your head.", "fit": 3, "taken": "The Piece of Mirror turned around."},
   "clip": {"name": "Discarded Clip", "text": "A record no longer requires its fastener."},
   "token": {"name": "Continuity Token", "text": "A continuity request for an unavailable recipient."},
   "slipper": {"name": "Left Slipper", "text": "The right one is on another floor.", "gag": ["You put it on.", "You take it off."]},

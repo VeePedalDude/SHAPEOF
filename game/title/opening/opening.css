@@ -155,3 +155,4 @@
 #op .care{padding:0 6px 48px}#op .talk.care .note{width:min(100%,820px)}#op .talk.care .clipboard{min-height:150px}
 #op .page dd{white-space:nowrap}
 @media(max-height:560px) and (min-width:600px){#op .page{min-height:100%;height:max-content}#op .frame.staged{width:calc((100dvh - 26px)*.886)}#op .row .through{flex:none}#op .talk.care .note{width:min(100%,620px)}}
+#op .page dd .fine{all:unset;cursor:default}#op .page dd .fine:focus-visible{outline:2px solid #6d1510}#op .care .row{flex-wrap:wrap}

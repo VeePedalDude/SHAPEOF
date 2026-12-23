@@ -45,6 +45,9 @@
 | 2026-12-22 | Losing a battle costs a minimal amount of XP |
 | 2026-12-22 | Money buys nothing; there are no shops. Without enough of it at the end of the game you can't pay your debt, which is one of the bad endings |
 | 2026-12-22 | The nurses station gives basic healing. All other health and items have to be found |
+| 2026-12-22 | A player should be able to max out FIT about two thirds of the way through the game |
+| 2026-12-22 | Every action adds to the debt. The debt is hidden, or buried somewhere difficult to pull up. The real sum gets worked out at the end |
+| 2026-12-22 | FIT never goes down. It is meant to happen: the player can refuse in some way, but the form of the game forces it |
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -55,9 +58,10 @@
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
 - What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
 - Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
-- How much FIT each level should offer. Level 1 has up to 40% in it now (Claude's numbers); at that rate it fills in the third level
+- How many levels the game has. FIT is paced for six (the wings in KC's picture): 25% a level, full after the fourth
 - After losing, you wake in the first room at half health with your items (Claude's choice, using KC's call box words)
-- How big the debt is, and whether the player is told. The chart says only "Amount owed: due at discharge"
+- Debt prices, set at the end (`debt` in `combat.json`; draft numbers). Where the statement is buried and its wording are Claude's
+- How refusing FIT works. Built (Claude's choice): found items can be left, but what the Examiner and the Charge Nurse leave can't be, and both have to be beaten
 - Whether the elevator key is one key that gains a level each time (built that way) or a new key per level
 - What the two closed red doors in Ward 03 lead to
 - What kind of game is it?

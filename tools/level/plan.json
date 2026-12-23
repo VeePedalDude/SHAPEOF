@@ -37,7 +37,7 @@
   {"id":"far","name":"Behind the Glass","rect":[28,13,37,22],"walls":"LR","kind":"far","secret":"far"}
  ],
  "_secrets": "places that are not there until FIT (percent) is high enough. unlisted opens off the East Hall; far is only reached through a mirror",
- "secrets": [{"id":"unlisted","fit":10},{"id":"far","fit":25}],
+ "secrets": [{"id":"unlisted","fit":5},{"id":"far","fit":10}],
  "_mirrors": "on back walls (b lines) at a spot. to = where it leads once FIT is high enough for mirrors to open (portal_fit in combat.json)",
  "mirrors": [{"id":"treat","b":-48,"a":-3.6,"to":"pat"},{"id":"pat","b":-16,"a":-18.4,"to":"far"},{"id":"far","b":13,"a":32.5,"to":"assess"},{"id":"assess","b":-3,"a":32.4,"to":"lift"},{"id":"lift","b":-38,"a":-29.5,"to":"wait"},{"id":"wait","b":-20,"a":31.4,"to":"unl"},{"id":"unl","b":-32,"a":32.4,"to":"treat"},{"id":"boss","b":-55,"a":13.2,"to":"treat"}],
  "doors": [
