@@ -51,6 +51,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
 | Geometry and the map | `opening/ward.js` |
 | Developer mode (notes, jumps, cheats) | `opening/dev.js`, and `dev` near the end of `room.js`. A new fight, scene or place should get a button there |
+| What using an item looks like in the chart | `opening/useitem.js`, one small drawing per item. A new usable item needs one |
 | Treatment escape (first person) | `opening/challenge.js` |
 | The other side of the mirrors (first person, clean) and the bill | `opening/hunt.js`; words and the bill's list in `combat.json` (`hunt`); getting in and the bill screen in `room.js` (`other()`, `invoice()`); The Observer's cutout: `tools/opening/make_hunt.py`. Surfaces are the title screen's (`window.SKINS`) |
 | Negative statuses, useless items, the call box notice | `opening/battle/combat.json` (`statuses`, `gives` on an item, `callbox`). The voice: `tools/opening/make_voice.py`, needs `apt-get install flite` |

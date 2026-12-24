@@ -156,9 +156,19 @@ prop('box6',*C('maint',.5,.7),(.5,.7),(.6,.6))
 prop('nurse',*C('boss',.5,.34),(.5,.97),(1.6,1.3)); NURSE=[len(planes)-1,len(blocks)-1]; PROPS.pop(); cv2.imwrite(str(O/'nurse.png'),D['nurse'])          # she is drawn live: she breathes
 AFTER={}                                                                        # the same spot once she is beaten: no nurse standing, KC's picture of her lying still
 def nurse_down(old=draw[-1][1]):
-    x,y=(int(v) for v in pt(*C('boss',.5,.34))); box=(slice(y-100,y+24),slice(x-46,x+46)); keep_=img[box].copy(); keep_h=hid[box].copy()
-    duty=cv2.imread(str(kit.A/'Manic Charge Nurse -  Duty Concluded.png'))[455:,974:]; body=kit.cut(duty,[(v//2,w//2) for v,w in((985,640),(1050,600),(1110,540),(1180,486),(1240,520),(1310,556),(1396,575),(1398,650),(1385,700),(1398,770),(1330,806),(1200,775),(1140,800),(1080,770),(1000,730))],.36)
-    img[box]*=1; h,w=body.shape[:2]; put(body,x-w//2,y-h//2-6,None); AFTER.update(box=box,img=img[box].copy(),at=[x-46,y-100]); img[box]=keep_; hid[box]=keep_h
+    x,y=(int(v) for v in pt(*C('boss',.5,.34))); box=(slice(y-100,y+44),slice(x-84,x+84)); keep_=img[box].copy(); keep_h=hid[box].copy()
+    duty=cv2.imread(str(kit.A/'Manic Charge Nurse -  Duty Concluded.png'))[455:,974:]; body=kit.cut(duty,[(v//2,w//2) for v,w in((985,640),(1050,600),(1110,540),(1180,486),(1240,520),(1310,556),(1396,575),(1398,650),(1385,700),(1398,770),(1330,806),(1200,775),(1140,800),(1080,770),(1000,730))],.33)
+    h,w=body.shape[:2]; X,Y=x-w//2,y-h//2-6; m=np.zeros(img.shape[:2],np.float32); m[Y:Y+h,X:X+w]=(body[...,3]>60).astype(np.float32); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); own=np.random.default_rng(41)
+    yy,xx=np.mgrid[:m.shape[0],:m.shape[1]].astype(np.float32); n=cv2.resize(own.random((60,80)).astype(np.float32),(m.shape[1],m.shape[0]),interpolation=cv2.INTER_CUBIC); q=((xx-x-10)/50)**2+((yy-y-9)/20)**2+(cv2.GaussianBlur(n,(0,0),5)-.5)*2.2; pool=np.clip((1-q)*9,0,1)[...,None]*.86          # what came out of her
+    img[:]=img*(1-pool)+np.array([16,10,62],np.float32)*pool*(.75+.5*(q[...,None]>.72))
+    for dy,s,k in((3,1.6,.85),(6,5,.6)): img[:]*=1-k*cv2.GaussianBlur(np.roll(m,(dy,-2),(0,1)),(0,0),s)[...,None]                                         # the dark right under her, then the soft one
+    f=body[...,:3].astype(np.float32)*np.array([.62,.60,.70]); edge=cv2.GaussianBlur((body[...,3]>60).astype(np.float32),(0,0),3.2); f*=(.45+.75*np.clip(edge*1.35-.35,0,1))[...,None]*np.linspace(1.12,.74,h,dtype=np.float32)[:,None,None]; body=body.copy(); body[...,:3]=np.clip(f,0,255).astype(body.dtype); put(body,X,Y,None)
+    LYING=[]; a0,b0=C('boss',.5,.34); o_=pt(a0,b0); solid=cv2.erode(m,np.ones((3,3),np.uint8))
+    for i in range(-14,15):
+        for j in range(-14,15):
+            a,b=a0+i*.5,b0+j*.5; u,v=(int(round(t)) for t in pt(a,b))
+            if solid[v,u]>.5: LYING.append([round(a,2),round(b,2),.42,.42])
+    AFTER.update(box=box,img=img[box].copy(),at=[x-84,y-100],lying=LYING,was=keep_,under=keep_h); img[box]=keep_; hid[box]=keep_h
 draw[-1]=(draw[-1][0],nurse_down)
 for u in(.08,.2,.8,.92): prop('cabinet',*C('boss',u,.06),(.5,.85),(.7,.7))
 for v in(.25,.45,.7): prop('machine',*C('boss',.05,v),(.5,.8),(.7,.7))
@@ -211,7 +221,8 @@ for (x,y),q,r,v,m in PL:
     x,y=x/4+x0,y/4+y0; s_=(x-OX)/12; q_=(y-OY)/6; LAMPS.append(dict(i=len(LAMPS),painted=True,pos=((s_+q_)/2,(q_-s_)/2,30 if q else 56),plane=None,c=(1.,.94,.80),v=v,r=r,at=(x,y),mood=m,slope='a',**({'lamp':(q[0]/4+x0,q[1]/4+y0)} if q else {})))
 LAMPS[-8]['slope']='b'
 LIGHTS=LT.bake((PA,PB,PZ,PN,hid,PE,PX_),WALLS,[p for p in PROPS if p[4]>0],LAMPS,img,O/'light.webp',O/'glow.webp',PN>=0)
-cv2.imwrite(str(O/'after.png'),np.clip(AFTER['img']*1.32,0,255).astype(np.uint8)); cv2.imwrite(str(O/'floor.png'),np.dstack([np.zeros((HH,W,3),np.uint8),((PN==0)|((PN==5)&FLOORP())).astype(np.uint8)*255])); LT.preview(np.clip(img,0,255),LIGHTS,O/'light.webp',O/'glow.webp','/tmp/op/lit.png')
+cv2.imwrite(str(O/'after.png'),np.dstack([np.clip(AFTER['img']*1.32,0,255),255*((np.abs(AFTER['img']-AFTER['was']).max(2)>.6)&(hid[AFTER['box']]==AFTER['under']))]).astype(np.uint8));          # only what changed, and nothing that stands in front
+cv2.imwrite(str(O/'floor.png'),np.dstack([np.zeros((HH,W,3),np.uint8),((PN==0)|((PN==5)&FLOORP())).astype(np.uint8)*255])); LT.preview(np.clip(img,0,255),LIGHTS,O/'light.webp',O/'glow.webp','/tmp/op/lit.png')
 secret=[]                                                                       # a black cover for each hidden place, taken off when it appears
 for q in plan['secrets']:
     m=np.isin(own,[i+1 for i,s in enumerate(SP) if s.get('secret')==q['id']]); e=m.copy()
@@ -233,7 +244,7 @@ for a,b,how in E['ways']:
         else:
             x0,y0,x1,y1=map(int,box); across=(d['wall']=='a') if d else True; mid=int(np.floor(d['at'][1 if across else 0])) if d else (y0+1); cells=[[c,mid] for c in range(x0,x1)] if across else [[mid,c] for c in range(y0,y1)]; x,y=cells[-1] if d else cells[1]
     ways.append(dict(a=names.index(a),b=names.index(b),x=x+ox,y=y+oy,across=bool(across),door=door,cells=[[c+ox,e+oy] for c,e in cells]))
-data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
+data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],lying=AFTER['lying'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
 print('walls and pieces',len(planes)-1,{p.name:p.stat().st_size//1024 for p in O.iterdir()})

@@ -119,6 +119,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 
 **Developer mode (2026-12-23):** five taps on the title's logo. Notes, jumps to every place, fight and scene, and cheats (`tools/tests/dev.py`). The game waits while the panel is open. How to read KC's notes: end of `MASTER.md`. The plan with KC: he plays level 1 in short passes and leaves notes, then level 1 is locked before level 2 starts.
 
+**KC's notes, first batch (2026-12-24), done:** Morgan has 120 questions (was 36), 40 a tier, across several faiths; each comes up once before any repeats. Using an item in the chart plays a small animation and fills the bar. The chart lists each status effect on its own with what it does; tapping the names under the Vitality bar opens it. The beaten Charge Nurse is solid, smaller, darker, with a shadow and a pool under her. His phone ran the ward at 31 to 40 frames a second.
+
 **Next:** KC's notes on level 1, the other hunts, the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
