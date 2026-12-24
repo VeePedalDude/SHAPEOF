@@ -62,6 +62,7 @@
 - The call box takes 1 health for each further press; ten in a row and a robot voice reads an overly wordy administrative warning, then it takes 10 (KC, 2026-12-23)
 - Every useless item has a negative status; whoever has a negative status pulses with a coloured aura (KC, 2026-12-23)
 - Standing still randomly gives or takes health (KC, 2026-12-23)
+- The fight music has a second version with its notes in reverse order; some fights play one, some the other (KC, 2026-12-23)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open

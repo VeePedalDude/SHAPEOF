@@ -424,5 +424,9 @@
   "drums": {
    "kit": "metal"
   }
+ },
+ "battle_back": {
+  "like": "battle",
+  "midi": "../../assets/audio/fight_backwards.mid"
  }
 }

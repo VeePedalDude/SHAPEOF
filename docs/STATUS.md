@@ -115,6 +115,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Checked: `tools/tests/hunt.py` for all three patients at phone size, a sideways phone, and the other tests. Not checked: speed on a real phone, or by ear.
 - Art still wanted from KC: pictures of the four rewards.
 
+**Fight music, two ways (2026-12-23):** `battle.mp3` and `battle_back.mp3`, the same notes last to first (`tools/audio/backwards.py`, song `battle_back` in `songs.json`). Each fight picks one by luck, never the same one three times running (`tune()` in `battle.js`).
+
 **Next:** the other hunts, the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
