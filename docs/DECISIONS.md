@@ -70,6 +70,7 @@
 - Level 2's main room is KC's picture `assets/source/level2/main room.png` (2:1 isometric, checked against the patients; a person is about 100 pixels tall in it). `arrival, straight on.png` is an earlier try at the wrong angle, kept as a possible arrival shot (KC, 2026-12-24)
 - Level 2: neon blue traces along the frames and seams (KC, 2026-12-24). To be drawn in code, not in the art, so they can pulse and change
 - Level 2's gas gear is KC's sheet `assets/source/level2/decontamination gear.png`: nine objects, each cuts out cleanly (KC, 2026-12-24)
+- Level 2's walls, doors, elevator and floor are KC's sheet `assets/source/level2/walls and floor.png` (KC, 2026-12-24). They join up: trim the end cap off a wall and the front rim off a floor piece where another follows
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
@@ -98,3 +99,4 @@
 - Standing still: 1 to 3 either way, even odds, once a minute (Claude's numbers)
 - The first-person hunt. KC said go ahead with the mirror as the way in (2026-12-23). Still Claude's, waiting on KC: the four other rewards on the bill (portable file, visitor list, staff elevator pass, itemized dispute; none built), every word in it, the bill always being in the last place you look, the lights failing and The Observer following once you have it (it does no harm), and needing FIT 10
 - Level 2: KC has new image prompts for the clean look (main scene, walls and floor, decontamination gear, furniture, fight backdrop, guard, the Lab Director). What the Lab Director looks like is Claude's draft (a face with two identical halves), waiting on KC. Still open: whether you can run through the gas and lose health, and whether areas switch back on
+- Level 2 gas, unless KC says otherwise: you can run through it and lose health, and a few areas switch back on by themselves (Claude's defaults)
