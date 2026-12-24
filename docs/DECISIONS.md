@@ -86,6 +86,7 @@
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)
 - The special item is also a strong attack in a fight, with a serious cooldown, and you see it when it is used (KC, 2026-12-24)
+- The special item's strength and cooldown stay as they are for now. How they feel depends on the player, and all the numbers may be scaled together at the end (KC, 2026-12-24)
 - Daniel's chalkboard is KC's `assets/source/keepsakes/chalkboard, daniel.png`, six stages (KC, 2026-12-24)
 - The same guard appears on every level, in the same white uniform, to tie the hospital together. He is KC's `assets/source/characters/guard.png` (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
