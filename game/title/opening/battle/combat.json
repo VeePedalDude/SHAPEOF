@@ -81,5 +81,57 @@
       "Ten units of vitality will now be withheld for administrative purposes. These units are not lost. They are being held, and may be requested by pressing the call box.",
       "Do not press the call box again unless this is an emergency. In an emergency, do not press the call box. Thank you for your patients."
     ]
+  },
+  "hunt": {
+    "_": "the other side of the mirrors (hunt.js). KC: a scavenger hunt in first person, not grainy; the first find is the bill, and the bill names the other rewards. PLACEHOLDER words, waiting on KC. The bill is always in the last place you look",
+    "touch": "Drag up to walk, sideways to turn.",
+    "keys": "Arrow keys walk and turn. Drag to look around. Enter searches.",
+    "back": "Step back through",
+    "places": [
+      {
+        "id": "locker",
+        "label": "Search the locker",
+        "text": "A glass of water. It has been waiting longer than you have."
+      },
+      {
+        "id": "pillow",
+        "label": "Look under the pillow",
+        "sound": "paper_turn",
+        "text": "Another pillow. Smaller."
+      },
+      {
+        "id": "cart",
+        "label": "Search the cart",
+        "text": "Gauze. It has been used to wrap more gauze."
+      },
+      {
+        "id": "cabinet",
+        "label": "Search the open drawer",
+        "sound": "paper_turn",
+        "text": "Every folder is labeled OTHER."
+      },
+      {
+        "id": "drawer",
+        "label": "Search the desk",
+        "text": "The key to this drawer."
+      }
+    ],
+    "found": "It was in the last place you looked.",
+    "after": "The lights have been informed.",
+    "bill": {
+      "item": "Itemized Bill",
+      "title": "ITEMIZED BILL",
+      "head": "DUE AT DISCHARGE",
+      "total": "AMOUNT OWED",
+      "also": "BILLED, NOT YET RECEIVED",
+      "not": "NOT RECEIVED",
+      "unreceived": [
+        "Portable file",
+        "Visitor list",
+        "Staff elevator pass",
+        "Itemized dispute"
+      ],
+      "foot": "If you did not receive an item you were billed for, please locate it."
+    }
   }
 }

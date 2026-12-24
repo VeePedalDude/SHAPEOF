@@ -33,6 +33,7 @@ nav button:not([aria-current=true]){color:#a79c88}
 <script src="opening/light.js?v=/*STAMP*/"></script>
 <script src="opening/ambience.js?v=/*STAMP*/"></script>
 <script src="opening/challenge.js?v=/*STAMP*/"></script>
+<script src="opening/hunt.js?v=/*STAMP*/"></script>
 <script src="opening/stage.js?v=/*STAMP*/"></script>
 <script src="opening/battle.js?v=/*STAMP*/"></script>
 <script src="opening/room.js?v=/*STAMP*/"></script>
@@ -56,7 +57,7 @@ const ORDER = [
   {s: 'roll', xray: 1, mirror: 1}, {s: 'shaft', rev: 1, out: 1}, {s: 'maze', rev: 1, invert: 1},
   {s: 'shaft', up: 1, rev: 1, invert: 1}, {s: 'roll', out: 1, rev: 1}, {s: 'maze', xray: 2.6}]
 // -------------------------
-const ART = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = matchMedia('(prefers-reduced-motion:reduce)').matches
+const ART = window.SKINS = /*ART*/, $ = i => document.getElementById(i), T = THREE, still = matchMedia('(prefers-reduced-motion:reduce)').matches
 $('logo').src = ART.logo
 const ren = new T.WebGLRenderer({canvas: $('v'), antialias: false}); ren.setPixelRatio(1); ren.autoClear = true
 const tl = new T.TextureLoader(), tex = {}, rel = {}

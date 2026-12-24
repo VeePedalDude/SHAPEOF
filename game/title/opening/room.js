@@ -1,7 +1,7 @@
 // Walking the ward, from the SNES ROM (Build 19). The first room is finished: call box, keypad, mirror, pill cup, door. Past it is the whole level, walked as one connected place around KC's painted Ward 03 (plan: tools/level/plan.json, code: ward.js).
 // The patient chart and the ward survey (map) open from anywhere.
 // opening.js hands this its tools (sound, screens, art). Words and numbers come from text.json.
-window.FirstRoom = ({el, show, run, wait, sfx, music, art, text, calm, beat, sound, escape}) => async function room(sig, chosen, file = null, signature = '') {
+window.FirstRoom = ({el, show, run, wait, sfx, music, art, text, calm, beat, sound, escape, hunt}) => async function room(sig, chosen, file = null, signature = '') {
 // ---- values to tweak ----
 const PROCEDURES = 2                          // treatments the patient can have on each level
 const LOCK_EVERY = [35, 80]                   // seconds between doors locking on their own (only the X doors in plan.json)
@@ -24,17 +24,17 @@ let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, ward = false, lockIn = 60, m
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
 const free = (x, y) => ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
-const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, found: new Set(), met: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
+const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, found: new Set(), met: false, itemized: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
 const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm, beat: sound.beat}); let roam = 0, rolled = 0
-const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k]).map(k => { const [name, price] = C.debt.prices[k], n = Math.floor(my.log[k]); return {name, n, sum: Math.ceil(n*price)} }), owed = () => charges().reduce((a, q) => a+q.sum, 0)          // owed() is what the ending will ask for
+const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k] >= 1).map(k => { const [name, price] = C.debt.prices[k], n = Math.floor(my.log[k]); return {name, n, sum: Math.ceil(n*price)} }), owed = () => charges().reduce((a, q) => a+q.sum, 0)          // owed() is what the ending will ask for
 
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
 const bar = el('div', {className: 'bar'}), num = el('span'), vit = el('div', {className: 'vit', role: 'img'}, pulse, bar, num), act = el('button', {className: 'act'}), hint = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
 const back = el('button', {className: 'back', textContent: 'Return to title'}), chartB = el('button', {className: 'open-chart', textContent: 'Patient chart'}), mapB = el('button', {className: 'open-chart open-map', textContent: 'Ward survey'}), sign = el('p', {className: 'where', role: 'status'}), ills = el('ul', {className: 'ills', 'aria-label': 'Negative status'})
-let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []; const amb = Ambience({...sound, sig}); let away = false
+let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []; const amb = Ambience({...sound, sig}); let away = false, beyond = false
 music('room')
 const s = await show('room', sig, cv, vit, ills, hint, act, back, chartB, mapB, sign), p = pulse.getContext('2d')
 
@@ -110,8 +110,17 @@ const mirror = to => layer('mirror', (o, ok) => {        // the reflection follo
     o.onkeydown = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); if (e.key === 'b') B.click() }
     return () => B.click()
 })
+// ---- the other side: until you have the bill, an open mirror takes you there first (hunt.js). Coming back, you step out of the mirror it leads to ----
+async function other() {
+  const was = document.activeElement; busy++; keys.clear(); target = want = null; route = []; music(''); s.classList.add('dark'); await wait(.45, sig); beyond = away = true
+  try { await hunt({parent: s, words: C.hunt, done: my.itemized, taken: async () => { my.bill('pickup'); my.itemized = true; await invoice() }}) } finally { beyond = away = false; busy--; s.classList.remove('dark'); if (!sig.aborted) music('room'); if (was?.isConnected) was.focus({preventScroll: true}) }
+}
+const invoice = () => layer('invoice', (o, ok) => {      // the bill: every charge so far, and what you have been charged for but never got
+  const Q = C.hunt.bill, row = (a, b, c = '') => el('li', {className: c}, el('span', {textContent: a}), el('i'), el('b', {textContent: b})), rows = charges(), done = el('button', {textContent: 'Fold', onclick: () => { sfx('paper_turn', .8); ok() }}); sfx('paper_turn')
+  o.style.setProperty('--paper', `url(${art.paper.src})`); o.append(el('div', {className: 'slip-long', tabIndex: 0}, el('h2', {textContent: Q.title}), el('p', {textContent: `${NAME.toUpperCase()} / ${Q.head}`}), el('ul', {}, ...rows.map(q => row(`${q.name}, ${q.n}`, q.sum)), row(Q.total, owed(), 'sum')), el('h3', {textContent: Q.also}), el('ul', {}, ...Q.unreceived.map(k => row(k, Q.not, 'missing'))), el('p', {textContent: Q.foot})), done); done.focus(); return () => done.click()
+})
 async function look(m) {
-  if (await mirror(m.to) !== true) return; const t = L.mirrors.find(q => q.id === m.to); s.classList.add('dark'); sfx('dub', 1.6); await wait(.45, sig)
+  if (await mirror(m.to) !== true) return; if (!my.itemized) await other(); const t = L.mirrors.find(q => q.id === m.to); s.classList.add('dark'); sfx('dub', 1.6); await wait(.45, sig)
   ;[me.x, me.y] = Ward.at(t.a, t.b+1.2); cam.x = me.x; cam.y = me.y; me.back = false; me.right = true; near = null; await wait(.2, sig); s.classList.remove('dark')
 }
 async function fit(n, why) {
@@ -127,7 +136,7 @@ async function station() {                               // basic care only: eve
   busy++; try { await health(n) } finally { busy-- } await say('Nurses Station', ['Basic care has been provided.', 'Further care must be found.'])
 }
 // ---- the file: the only place a run is kept. save.js turns it into a code ----
-const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup'], doings = () => Object.entries(my.log).reduce((a, [k, n]) => a+(k === 'step' ? 0 : n), 0); let filed = 0          // filed = how much had been done at the last save
+const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized'], doings = () => Object.entries(my.log).reduce((a, [k, n]) => a+(k === 'step' ? 0 : n), 0); let filed = 0          // filed = how much had been done at the last save
 const written = () => Files.pack({who: chosen, ward: 1, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, locked: w.doors.filter(d => d.locked).map(d => d.id), known: w.doors.filter(d => d.known).map(d => d.id), seen: [...w.seen], found: [...my.found], items: my.items, log: my.log})
 async function record() {
   const old = Files.read(chosen); let keep = true; if (old && old.run !== my.run) { const n = await ask('Another file', `${NAME} already has a file here: Level ${old.file.level}, FIT ${old.file.fit}%. Replace it?`, ['Replace it', 'Keep it']); if (n < 0) return; keep = n === 0 }
@@ -308,7 +317,7 @@ async function chart() {
     const turn = (tab, ...kids) => { [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === tab)); body.replaceChildren(...kids) }, opt = (t, f) => el('button', {textContent: t, onclick: () => { sfx('cursor_click'); f() }}), title = t => el('h3', {textContent: t})
     const pages = {
       Status() { sfx('paper_turn', .7); turn('Status', title(NAME), el('dl', {}, ...[['Vitality', `${my.current_vitality} / ${my.maximum_vitality}`], ['Focus', `${my.current_focus} / ${my.maximum_focus}`], ['Level', my.level], ['Next level', `${my.xp} / ${B.next(my, C)} XP`], ['FIT', my.fit+' %'], ['Containment', my.containment], ['Burden', my.burden], ['Doubt', my.doubt], ['Status effects', my.status.map(k => C.statuses[k]?.name || k).join(', ') || 'None']].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))) },
-      Belongings() { sfx('paper_turn', .7); const own = [...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...Object.keys(C.items).filter(k => my.items[k]).map(k => ({name: C.items[k].name, n: my.items[k], open: () => item(k)})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
+      Belongings() { sfx('paper_turn', .7); const own = [...(my.itemized ? [{name: C.hunt.bill.item, open: async () => { ok(false); await wait(.05, sig); my.bill('chart'); trying(invoice) }}] : []), ...(my.lift ? [{name: 'Elevator key', lines: ['Opens the elevator on this floor.', 'Access: Level '+my.lift]}] : []), ...my.keys.map(id => ({name: L.keys.find(k => k.id === id).name, lines: ['Opens: '+L.doors.find(d => d.key === id).name]})), ...Object.keys(C.items).filter(k => my.items[k]).map(k => ({name: C.items[k].name, n: my.items[k], open: () => item(k)})), ...(my.pills ? [{name: text.pill.name, n: my.pills, open: label}] : [])]
         turn('Belongings', title('Belongings'), el('dl', {}, el('dt', {textContent: 'Money'}), el('dd', {textContent: my.money}), el('dt', {textContent: 'Amount owed'}), el('dd', {}, el('button', {className: 'fine', textContent: 'Due at discharge', onclick: () => { sfx('paper_turn', .6); my.asked = true; turn('Belongings', title('Amount owed'), line(C.debt.ask), opt('Back', pages.Belongings)); body.querySelector('button').focus() }}))), ...(own.length ? own.map(q => opt(q.name+(q.n > 1 ? ' x'+q.n : ''), q.open || (() => { turn('Belongings', title(q.name), ...q.lines.map(line), opt('Back', pages.Belongings)); body.querySelector('button').focus() }))) : [line('Nothing else recorded.')])) },
       Record() { sfx('paper_turn', .7); const b = text.bios[chosen]; turn('Record', title(b.title), ...b.text.map(line)) },
       Return() { sfx('paper_turn', .7); ok(false) },
@@ -473,6 +482,7 @@ await new Promise((ok, no) => {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
       const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
+    if (beyond) return
     const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health((Math.random() < .5 ? -1 : 1)*(1+Math.floor(Math.random()*IDLE_MOST)))) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true; tread() }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first

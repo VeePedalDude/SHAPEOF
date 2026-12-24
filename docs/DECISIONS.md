@@ -88,4 +88,4 @@
 - Saving: the words on the slip and the Continue screen, one file per patient, and saves costing debt are Claude's, waiting on KC
 - Negative status list: which useless item gives what, the five new statuses, the colours, and that you get one by picking the item up (not by using it) are Claude's, waiting on KC. So are the call box notice's words
 - Standing still: 1 to 3 either way, even odds, once a minute (Claude's numbers)
-- The first-person hunt: how you get in, and which rewards. Claude suggested mirrors, the queue sign or the torn map; portable file, visitor list, staff elevator pass, itemized dispute. Nothing picked yet. The escape's 3D is grey boxes made for the grain, so a clean view needs the title screen's materials
+- The first-person hunt. KC said go ahead with the mirror as the way in (2026-12-23). Still Claude's, waiting on KC: the four other rewards on the bill (portable file, visitor list, staff elevator pass, itemized dispute; none built), every word in it, the bill always being in the last place you look, the lights failing and The Observer following once you have it (it does no harm), and needing FIT 10

@@ -149,7 +149,7 @@ async function start(h) {
     ready.catch(() => {}); let old = null
     if (h.resume) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; old = await files(sig); if (!old) throw 'home'; chosen = old.who; name = old.file.file.name }
     else { await ekg(sig); await ready; await form(sig); await sign(sig); await pick(sig) }
-    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n === 'battle' ? host.ctx().currentTime-now.t : null}, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n === 'battle' ? host.ctx().currentTime-now.t : null}, hunt: o => Hunt({who: NAMES[chosen], art, el, file, ctx: host.ctx, isOn: () => on, sig, calm, sfx, ...o}), escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
   } catch (e) { if (!sig.aborted && e !== 'home') { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }

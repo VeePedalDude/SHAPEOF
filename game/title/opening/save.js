@@ -9,7 +9,7 @@ const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvo
 const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save']
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
   rooms: ['ward', 'h1', 'med_in', 'med', 'h2', 'treat_in', 'treat', 'boss_in', 'boss', 'lift_in', 'lift', 'h3', 'conta_in', 'conta', 'maint_in', 'maint', 'wait_in', 'wait', 'assess_in', 'assess', 'h5', 'h6', 'supply_in', 'supply', 'h7', 'h9', 'contb_in', 'contb', 'h10', 'pat_in', 'pat', 'unl_in', 'unl', 'far']}}
-const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup']
+const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized']
 // ------------------------------
 const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', LETTERS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ', KEY = 'shape-file-'
 const mix = list => { let h = 0x811c9dc5; for (const v of list) { h ^= v+1; h = Math.imul(h, 0x01000193); h ^= h >>> 13 } return h >>> 0 }

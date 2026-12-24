@@ -108,7 +108,14 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Save codes are version 2, so their lists can grow. Codes from version 1 still load (tested).
 - Checked: `tools/tests/gags.py`, the save test, the playthrough. A speech recogniser made out most of the notice. Not checked: by ear, or a real phone.
 
-**Next:** the endings, the guard's art, level 2, and marking up `combat.json`.
+## The other side of the mirror (2026-12-23)
+- From FIT 10, stepping through any mirror leads first to a small first-person piece of the ward, reversed: a hall, a patient room, a records room. Five places to search; the bill is in the last one. Then the lights go, the walls bleed, and The Observer comes closer whenever you look away. Out by the mirror you came in by; you can leave early and come back. Once you have the bill, mirrors are ordinary again.
+- The bill (Belongings, Itemized Bill) lists every charge so far, the total, and four things billed but not received. Those four are names only.
+- Real modelled furniture, light and shadow worked out when the place loads (about 1 second here). The picture softens itself on slow machines.
+- Checked: `tools/tests/hunt.py` for all three patients at phone size, a sideways phone, and the other tests. Not checked: speed on a real phone, or by ear.
+- Art still wanted from KC: pictures of the four rewards.
+
+**Next:** the other hunts, the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.
