@@ -127,7 +127,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Works: walking and standing behind things, glass you show through, five gas areas with levers (2 and 3 come back), blue seams that turn yellow-green where the gas is on, wash basins, mirrors, saving at Reception, its own map, developer mode jumps and gas on/off.
 - The Lab Director: `director` in `combat.json`, `FOES.director` and `halves()` in `stage.js`; the ending is `ENDS` and `beaten()` in `room.js`. His pictures and the treatment's come from `tools/opening/make_lab.py`.
 - The treatment escape runs on level 2's own floor plan (`escape` in `tools/level2/plan.json`). Daniel's plumb bob swings; Mara's and Morgan's last two pictures melt into each other.
-- Seven enemies of its own (`floor: 2` in `combat.json`), each with a trick; a computer player loses about twice as much Vitality to them as to level 1's (`tools/tests/balance.py`). They never come at Reception, Treatment, the elevators, the Director's Office, or in the gas. Tests: `lab_foes.py`, pictures: `fights.py lab`.
+- The laboratory's own seven, from KC's sheet `enemies.png` (`lab: true` in `combat.json`), each with a trick; `lab_foes.py`, `fights.py lab`.
+- Seven more, rarer, from Ward Encounters II (`floor: 2` in `combat.json`), each with a trick; a computer player loses about twice as much Vitality to them as to level 1's (`tools/tests/balance.py`). They never come at Reception, Treatment, the elevators, the Director's Office, or in the gas. Tests: `lab_foes.py 0 rust`, pictures: `fights.py rust`.
 - Not there yet: things to pick up, the two hidden rooms, its own music, level 3 (the elevator accepts the key and says so).
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.

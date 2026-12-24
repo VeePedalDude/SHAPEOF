@@ -49,7 +49,7 @@ let tunes = []; const tune = () => { const [a, b] = tunes, back = a !== undefine
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C, room}) {
-  const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
+  const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
   music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
@@ -65,7 +65,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
     const choose = (nodes, box, start = 0) => new Promise((ok, no) => {                       // buttons, arrow keys or a finger
       const end = i => { box.onkeydown = null; nodes.forEach(b => b.disabled = true); ok(i) }; nodes.forEach((b, i) => b.onclick = () => { sfx('button_press'); end(i) }); box.end = end; nodes[start]?.focus({preventScroll: true}); sig.addEventListener('abort', () => no(sig.reason), {once: true})
       box.onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key], on = nodes.filter(b => !b.disabled && !b.hidden), i = on.indexOf(document.activeElement); if (d) { e.preventDefault(); sfx('cursor_click', .6); on[(i+d+on.length)%on.length].focus() } } })
-    const hurtFoe = async n => { if (foe.held) { n = Math.ceil(n/2); foe.held = false } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig) }
+    const hurtFoe = async n => { if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice) { n = T.slice; line = E.quirk } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
     const hurtMe = async n => { n = Math.max(1, Math.round(n)); const real = Math.min(n, my.current_vitality); my.current_vitality -= real; sfx('damage', 1.8); number(-n, true); S.meHit(n); desk(); show(); await wait(.65, sig) }
     const caught = async k => { if (has(k)) return false; my.status.push(k); S.curse(); sfx('rejection', 1.2); show(); await tell(1.9, C.statuses[k].name, C.statuses[k].text); return true }
 
@@ -80,7 +80,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       const buttons = q.options.map((v, i) => { const b = el('button', q.tiles ? {'aria-label': told(v)} : {textContent: v}); if (q.tiles) b.innerHTML = tile(v); b.dataset.i = i; return b }), black = has('incomplete') ? int(0, n-1) : -1; if (black >= 0) { buttons[black].textContent = '■■■■'; buttons[black].setAttribute('aria-label', 'Blacked out') }
       if (st.opinion) { st.opinion = false; const w = pick([...Array(n).keys()].filter(i => i !== q.answer)); buttons[w].hidden = true }
       const answers = el('div', {className: 'answers'+(q.tiles ? ' tiles' : who === 'Daniel' ? ' sums' : '')}, ...buttons), rows = q.row && el('div', {className: q.grid ? 'pat grid' : 'pat'}); if (rows) { rows.innerHTML = q.row.map(tile).join('')+'<b>?</b>'; rows.setAttribute('role', 'img'); rows.setAttribute('aria-label', 'Pattern: '+q.row.map(told).join('; ')) }
-      ask.replaceChildren(el('p', {textContent: VERB}), ...q.words.map(x => el('p', {className: 'q', textContent: x})), ...(rows ? [rows] : []), answers); timer.hidden = false; o.dataset.right = q.answer
+      ask.replaceChildren(el('p', {textContent: VERB}), ...q.words.map(x => el('p', {className: 'q', textContent: x})), ...(rows ? [rows] : []), answers); if (E.trait === 'fog') { answers.classList.add('fogged'); setTimeout(() => answers.classList.remove('fogged'), 3200) } timer.hidden = false; o.dataset.right = q.answer
       let t0 = performance.now(), then = t0; let swap = 3, tock = 0; const tick = setInterval(() => { const n0 = performance.now(); if (window.Dev?.open) t0 += n0-then; then = n0; const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
       const right = i === q.answer; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
@@ -96,6 +96,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
         else if (who === 'Mara') { st.streak = 0; await tell(.9, i < 0 ? 'Left unfinished.' : 'It does not close.', 'Pressure builds inside the suit.'); await hurtMe(T.mara_pressure+t) }
         else { st.suspended = T.morgan_suspended; st.shelter = 0; show(); await tell(1.2, i < 0 ? 'No testimony given.' : 'Contradictory testimony.', 'Permissions suspended.') }
       }
+      if (!right && E.trait === 'marks' && my.current_vitality > 0) { sfx('pen_scratch', 1.3); await tell(.8, E.quirk); await hurtMe(7) }
       return true
     }
     async function items() {
@@ -109,13 +110,17 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); S.hold(); sfx('restore'); show(); return tell(1.5, E.hold, E.holds || 'She does not move. Your next hit does half.') }
       st.turns++; for (let again = E.trait === 'twice' ? 2 : 1; again-- && my.current_vitality > 0;) {
       say(E.name, kind === 'special' ? E.special : E.hit); S.foeAct(kind); await wait(.72, sig)
-      let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
+      const stare = E.trait === 'eyes' && st.turns%3 === 0
+      let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*(E.trait === 'study' ? 1+.14*(st.turns-1) : 1)*(stare ? 2.1 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
       if (n) await hurtMe(n); if (my.current_vitality <= 0) return
       if (again) { await tell(.5, E.quirk); continue }
       if (E.trait === 'even' && n > 1 && foe.hp < E.hp) { const a = Math.min(E.hp-foe.hp, Math.round(n/2)); foe.hp += a; number(a); sfx('restore', .8); show(); await tell(.9, E.quirk) }
       if (E.trait === 'sign') { const a = Math.min(my.money, 3+int(0, 3)); if (a) { my.money -= a; sfx('pen_scratch', 1.2); await tell(1, E.quirk, `Money -${a}.`) } }
       if (E.trait === 'hollow') { const a = Math.min(my.current_focus, 5); if (a) { my.current_focus -= a; show(); await tell(.9, E.quirk, `Focus -${a}.`) } }
-      if (E.trait === 'clock' && st.turns === 1) await tell(1, E.quirk)
+      if (E.trait === 'study') await tell(.7, E.quirk)
+      if (E.trait === 'eyes') S.look?.([0, .45, 1][st.turns%3])
+      if (E.trait === 'eyes' && !stare) await tell(1.1, st.turns%3 === 2 ? 'The eyes are open.' : E.quirk, ...(st.turns%3 === 2 ? ['Brace yourself.'] : []))
+      if ((E.trait === 'clock' || E.trait === 'fog') && st.turns === 1) await tell(1, E.quirk)
       if (E.trait === 'revise' && kind === 'special' && (who === 'Morgan' || st.streak || st.carry)) { st.streak = st.carry = st.shelter = 0; if (who === 'Morgan') st.suspended = Math.max(st.suspended, 1); show(); await tell(1.1, E.quirk) }
       }
       if (kind === 'special' && my.current_vitality > 0) await caught(E.boss ? pick(E.statuses || ['review', 'outvoted', 'incomplete']) : E.status)
@@ -126,7 +131,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       for (;;) {
         st.guard = false; let used = false
         while (!used) {
-          say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
+          say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; if (E.trait === 'grip' && st.turns) { b[1+st.turns%2].disabled = true; say(E.quirk, 'What will you do?') } row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
           if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); S.run(); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
