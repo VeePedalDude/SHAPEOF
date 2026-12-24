@@ -73,6 +73,7 @@
 - Level 2's walls, doors, elevator and floor are KC's sheet `assets/source/level2/walls and floor.png` (KC, 2026-12-24). They join up: trim the end cap off a wall and the front rim off a floor piece where another follows
 - Level 2's furniture is KC's sheet `assets/source/level2/furniture.png`, twelve pieces (KC, 2026-12-24)
 - The Lab Director standing and dead is KC's `assets/source/level2/lab director, in the room.png` (KC, 2026-12-24). No blood in the art: it is added in the game
+- The Lab Director in a fight is KC's `assets/source/level2/lab director, fight.png` (KC, 2026-12-24). His face's halves match about the middle line, x = 512, so he can come apart down it
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
