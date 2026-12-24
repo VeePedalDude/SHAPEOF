@@ -71,6 +71,7 @@
 - Level 2: neon blue traces along the frames and seams (KC, 2026-12-24). To be drawn in code, not in the art, so they can pulse and change
 - Level 2's gas gear is KC's sheet `assets/source/level2/decontamination gear.png`: nine objects, each cuts out cleanly (KC, 2026-12-24)
 - Level 2's walls, doors, elevator and floor are KC's sheet `assets/source/level2/walls and floor.png` (KC, 2026-12-24). They join up: trim the end cap off a wall and the front rim off a floor piece where another follows
+- Level 2's furniture is KC's sheet `assets/source/level2/furniture.png`, twelve pieces (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
