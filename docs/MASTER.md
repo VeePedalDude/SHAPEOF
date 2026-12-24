@@ -33,6 +33,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
     python3 tools/tests/saves.py                saving, Continue and codes
     python3 tools/tests/hunt.py 0 1 2           the other side of the mirror, the bill
+    python3 tools/tests/dev.py                  developer mode: notes, jumps, switches
     python3 tools/tests/gags.py                 the call box and its voice, useless items, negative status, standing still
 Always build before testing or committing: it stamps file names so phones don't keep old files.
 
@@ -49,6 +50,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | How a fight looks and moves: enemy parts, attacks, hands, effects | top of `opening/stage.js` |
 | Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
 | Geometry and the map | `opening/ward.js` |
+| Developer mode (notes, jumps, cheats) | `opening/dev.js`, and `dev` near the end of `room.js`. A new fight, scene or place should get a button there |
 | Treatment escape (first person) | `opening/challenge.js` |
 | The other side of the mirrors (first person, clean) and the bill | `opening/hunt.js`; words and the bill's list in `combat.json` (`hunt`); getting in and the bill screen in `room.js` (`other()`, `invoice()`); The Observer's cutout: `tools/opening/make_hunt.py`. Surfaces are the title screen's (`window.SKINS`) |
 | Negative statuses, useless items, the call box notice | `opening/battle/combat.json` (`statuses`, `gives` on an item, `callbox`). The voice: `tools/opening/make_voice.py`, needs `apt-get install flite` |
@@ -95,3 +97,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Taken | By | Branch | Since |
 |---|---|---|---|
 | nothing right now | | | |
+
+## KC's notes
+
+KC tests with developer mode (tap the title's logo five times) and writes notes inside the game. In his private copy they are saved with the artifact, in the collection `notes`: read them with the artifact tools (`db_list`, slug `c63be02a-a194-4a39-96b5-ebb9e55daeff`, collection `notes`) at the start of a session about the game, and whenever he says he left notes. Each has `text`, `tag`, `when` and `at` (place, patient, FIT, status, position, screen, fps, errors, build, and a save `code` that puts you in the same run). They are KC's own words about the game. When one is dealt with, merge `{"done": true, "answer": "one short line"}` into it; he sees the answer in the List tab. Don't delete them. On GitHub Pages notes stay on the device, and he pastes them with Copy all.

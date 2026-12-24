@@ -14,7 +14,7 @@ const base = new URL('.', document.currentScript.src), stamp = new URL(document.
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) k in e && k !== 'role' ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e }
 const wait = (s, sig) => new Promise((ok, no) => { const t = setTimeout(ok, s*1000); sig.addEventListener('abort', () => { clearTimeout(t); no(sig.reason) }) })
 // Runs f(seconds, dt) every frame until it returns true
-const run = (f, sig) => new Promise((ok, no) => { let a, b; const go = ms => { if (sig.aborted) return no(sig.reason); a ??= ms; const dt = Math.min(.05, (ms-(b ?? ms))/1000); b = ms; let end; try { end = f((ms-a)/1000, dt) } catch (e) { return no(e) } end ? ok() : requestAnimationFrame(go) }; requestAnimationFrame(go) })
+const run = (f, sig) => new Promise((ok, no) => { let a, b; const go = ms => { if (sig.aborted) return no(sig.reason); if (window.Dev?.open) { if (b) a += ms-b; b = ms; return requestAnimationFrame(go) } a ??= ms; const dt = Math.min(.05, (ms-(b ?? ms))/1000); b = ms; let end; try { end = f((ms-a)/1000, dt) } catch (e) { return no(e) } end ? ok() : requestAnimationFrame(go) }; requestAnimationFrame(go) })
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 let root, host, text, quit, art = {}, chosen = 0, name = ''
 
@@ -147,12 +147,13 @@ async function start(h) {
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); j.combat = await fetch(file('battle/combat.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
     ready.catch(() => {}); let old = null
-    if (h.resume) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; old = await files(sig); if (!old) throw 'home'; chosen = old.who; name = old.file.file.name }
+    if (h.skip !== null && h.skip !== undefined) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; chosen = h.skip; name = 'TEST' }          // developer mode: straight to the first room
+    else if (h.resume) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; old = await files(sig); if (!old) throw 'home'; chosen = old.who; name = old.file.file.name }
     else { await ekg(sig); await ready; await form(sig); await sign(sig); await pick(sig) }
     await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n.startsWith('battle') ? host.ctx().currentTime-now.t : null}, hunt: o => Hunt({who: NAMES[chosen], art, el, file, ctx: host.ctx, isOn: () => on, sig, calm, sfx, ...o}), escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
   } catch (e) { if (!sig.aborted && e !== 'home') { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }
-const api = {active: false, start, now: () => now?.n, sound(v) { on = v; if (v) { loadBits().catch(console.warn); if (want) music(want) } else hush(.4) }}
+const api = {active: false, start, stop: () => quit?.abort('home'), now: () => now?.n, sound(v) { on = v; if (v) { loadBits().catch(console.warn); if (want) music(want) } else hush(.4) }}
 return api
 })()

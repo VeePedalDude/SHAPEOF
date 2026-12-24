@@ -159,7 +159,7 @@ function lockOne() {                             // never the door you're at, an
   for (const d of can) { const s = new Set(shutNow).add(d.i), home = steps(...cell, s)[cellOf(EXIT)]*CELL; if (home > left*WALK*.62) continue; if (ends(here).every(r => reach(r, s)[EXIT] >= 0 || reach(r, shutNow)[EXIT] < 0) && reach(here, s)[EXIT] >= 0 && (item.got || reach(here, s)[item.room] >= 0 || reach(here, shutNow)[item.room] < 0)) { d.locked = true; if (ac) { const far = Math.hypot((d.x+.5)*CELL-me.x, (d.y+.5)*CELL-me.z); cue('lock', Math.max(.35, 2-far*.05), .7) } slip = 1; return d.i } } return -1
 }
 function frame(ms) {
-  if (dead) return; requestAnimationFrame(frame); const dt = Math.min(.05, (ms-last)/1000 || 0); last = ms; tick(dt)
+  if (dead) return; requestAnimationFrame(frame); const dt = Math.min(.05, (ms-last)/1000 || 0); last = ms; if (!window.Dev?.open) tick(dt)
 }
 function size() { const W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1); ren.setPixelRatio(D); ren.setSize(W, H, false); const c = Math.max(2, Math.round(Math.min(W, H)*D/DOTS)); post.uniforms.cell.value = c; post.uniforms.res.value.set(cv.width, cv.height); rt.setSize(Math.ceil(cv.width/c)*2, Math.ceil(cv.height/c)*2); cam.aspect = W/H; cam.fov = W > H ? 68 : 84; cam.updateProjectionMatrix() }
 function tick(dt) {

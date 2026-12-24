@@ -232,8 +232,8 @@ async function battle(id) {                              // a fight; what happen
 }
 async function special() { if (await battle(C.special.enemy) !== 'won') return; my.met = true; await key(L.keys.find(k => k.id === C.special.key)); await given(C.special.enemy) }
 const given = id => { const q = C.items[C.enemies[id].drop[0]]; return fit(q.fit, q.taken) }          // what the special enemy and the boss leave can't be refused, and you can't get out without beating them
-function wander(step) {                                  // ordinary enemies find you while you walk; never at the nurses station
-  if (!ward || C.quiet.includes(w.here) || (roam += step) < C.tuning.walk_before || (rolled += step) < C.tuning.walk_step) return
+let quiet = false; function wander(step) {                                  // ordinary enemies find you while you walk; never at the nurses station
+  if (quiet || !ward || C.quiet.includes(w.here) || (roam += step) < C.tuning.walk_before || (rolled += step) < C.tuning.walk_step) return
   rolled = 0; if (Math.random() > C.tuning.walk_chance*(my.status.includes('complaint') ? 2 : 1)) return; const pool = Object.entries(C.enemies).filter(([, e]) => e.weight); let n = Math.random()*pool.reduce((a, [, e]) => a+e.weight, 0); trying(() => battle(pool.find(([, e]) => (n -= e.weight) < 0)[0]))
 }
 async function key(k) { my.bill('pickup'); my.keys.push(k.id); sfx('success'); await say('Belongings / Receipt', [k.name+' added to Belongings.']) }
@@ -472,7 +472,17 @@ function walk(dt) {
   for (const o of ward ? [0, .5, -.5, 1, -1, 1.35, -1.35] : [0, .5, -.5, 1, -1]) { const x = me.x+Math.cos(a+o)*v, y = me.y+Math.sin(a+o)*v/2; if (free(x, y)) { me.x = x; me.y = y; dist += v; return true } }
   return false
 }
-if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+// ---- developer mode's way in (dev.js) ----
+const dev = {
+  get escaping() { return away && !beyond }, set quiet(v) { quiet = v }, get quiet() { return quiet },
+  open() { my.open = my.called = my.lamp = true; w.left = true; if (!ward) place(true) },
+  first() { place(false); me.x = 256; me.y = 320; sign.textContent = '' }, fight(id) { dev.open(); trying(() => id === 'boss' ? nurse() : id === C.special.enemy ? special() : battle(id)) },
+  place(id) { dev.open(); const q = Ward.byId[id]; if (q.secret) Ward.shown.add(q.secret); if (id === 'ward') [me.x, me.y] = Ward.pt(V.desk.go); else { const [a, b, c, d] = q.rect, all = []; for (let i = a+.8; i < c-.5; i += .5) for (let j = b+.8; j < d-.5; j += .5) { const p = Ward.at(i, j); if (Ward.free(...p, w.doors)) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), p]) } if (!all.length) throw Error('no floor to stand on'); [me.x, me.y] = all.sort((p, k) => p[0]-k[0])[0][1] } cam.x = me.x; cam.y = me.y; target = want = null; route = []; gloom = 1 },
+  hunt() { dev.open(); my.itemized = false; trying(other) }, escape() { dev.place('treat'); my.treated = 0; my.improved = false; trying(treatment) }, after() { dev.place('boss'); trying(beaten) }, notice() { my.called = my.lamp = true; nags = C.callbox.presses-1; trying(nag) }, bill() { trying(invoice) },
+  fit(v) { my.fit = v; for (const q of L.secrets) q.fit <= v ? Ward.shown.add(q.id) : Ward.shown.delete(q.id) }, heal(v) { my.current_vitality = v || my.maximum_vitality; if (!v) my.current_focus = my.maximum_focus; readout() }, level() { B.levelUp(my, C); readout() },
+  unlock() { w.doors.forEach(d => d.locked = false) }, keys() { my.keys = L.keys.map(k => k.id); my.lift = 2 }, items() { for (const k in C.items) my.items[k] = Math.max(1, my.items[k] || 0) }, map() { my.directory = w.plan = true; for (const q of L.spaces) if (!q.secret) w.seen.add(q.id); my.rooms = true; w.doors.forEach(d => d.known = true) }
+}
+if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {dev, who: chosen, get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (busy) return; sfx('button_press'); if (doings() === filed) return ok(); trying(async () => { if (await ask('Return to title', 'Anything since your file was last saved will not be kept. Files are saved at the nurses station.', ['Leave anyway', 'Stay']) === 0) ok() }) }
   run((t, dt) => {

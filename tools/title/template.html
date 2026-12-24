@@ -27,6 +27,7 @@ nav button:not([aria-current=true]){color:#a79c88}
 <button id="snd" aria-pressed="false">Sound off</button>
 <div id="msg" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="opening/dev.js?v=/*STAMP*/"></script>
 <script src="opening/level/plan.js?v=/*STAMP*/"></script>
 <script src="opening/save.js?v=/*STAMP*/"></script>
 <script src="opening/ward.js?v=/*STAMP*/"></script>
@@ -320,7 +321,7 @@ opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
     const say = t => { $('msg').textContent = t; $('msg').classList.add('on') }, home = () => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }
     if (window.Opening) {
       const wasOn = !!song; if (song) hushSong(1.2)
-      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, resume: b.id === 'cont', failed: () => say('The next room did not load. Try again.'),
+      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, resume: b.id === 'cont', skip: window.Dev?.take(), failed: () => say('The next room did not load. Try again.'),
         done: () => setTimeout(() => { home(); if (wanted) playSong().catch(console.warn) }, $('msg').classList.contains('on') ? 2500 : 0)}), 1300)
       return
     }

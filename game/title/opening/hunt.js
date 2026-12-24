@@ -197,7 +197,7 @@ function tick(dt) {
   if (!still) hands.forEach((h, i) => { h.style.transform = `translate(${Math.sin(me.dist*2+i)*7}px,${Math.abs(Math.sin(me.dist*2))*9+Math.sin(clock*1.3+i)*3}px)` })
   ren.render(scene, cam)
 }
-function frame(ms) { if (dead && !box.isConnected) return; requestAnimationFrame(frame); const d = ms-last; last = ms; if (d > 0 && d < 200) slow = slow*.95+d*.05; if (slow > 30 && quality > .25 && clock > 2) { quality *= .78; slow = 16; size() } tick(Math.min(.05, d/1000 || 0)) }
+function frame(ms) { if (dead && !box.isConnected) return; requestAnimationFrame(frame); const d = ms-last; last = ms; if (d > 0 && d < 200) slow = slow*.95+d*.05; if (slow > 30 && quality > .25 && clock > 2) { quality *= .78; slow = 16; size() } if (!window.Dev?.open) tick(Math.min(.05, d/1000 || 0)) }
 // ---- input: the same as the escape ----
 const touch = matchMedia('(pointer:coarse)').matches
 cv.onpointerdown = e => { if (hold) return; try { cv.setPointerCapture(e.pointerId) } catch {} hold = {id: e.pointerId, stick: e.pointerType !== 'mouse', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY}; if (hold.stick && !busy) { stick.hidden = false; stick.style.left = e.clientX+'px'; stick.style.top = e.clientY+'px'; stick.firstChild.style.transform = '' } }

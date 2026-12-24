@@ -50,7 +50,7 @@ let tunes = []; const tune = () => { const [a, b] = tunes, back = a !== undefine
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
-  music(tune()); sfx('damage', .9)
+  music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: !!E.boss, my}), stage = Math.floor(my.fit/25)
     const hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, el('span', {textContent: E.name}), el('div', {className: 'ehp'}, hp)))
@@ -81,7 +81,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       if (st.opinion) { st.opinion = false; const w = pick([...Array(n).keys()].filter(i => i !== q.answer)); buttons[w].hidden = true }
       const answers = el('div', {className: 'answers'+(q.tiles ? ' tiles' : who === 'Daniel' ? ' sums' : '')}, ...buttons), rows = q.row && el('div', {className: q.grid ? 'pat grid' : 'pat'}); if (rows) { rows.innerHTML = q.row.map(tile).join('')+'<b>?</b>'; rows.setAttribute('role', 'img'); rows.setAttribute('aria-label', 'Pattern: '+q.row.map(told).join('; ')) }
       ask.replaceChildren(el('p', {textContent: VERB}), ...q.words.map(x => el('p', {className: 'q', textContent: x})), ...(rows ? [rows] : []), answers); timer.hidden = false; o.dataset.right = q.answer
-      const t0 = performance.now(); let swap = 3, tock = 0; const tick = setInterval(() => { const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
+      let t0 = performance.now(), then = t0; let swap = 3, tock = 0; const tick = setInterval(() => { const n0 = performance.now(); if (window.Dev?.open) t0 += n0-then; then = n0; const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
       const right = i === q.answer; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
       const power = tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
@@ -133,7 +133,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       done('won')
     })().catch(e => { if (!sig.aborted) { console.error(e); done('fled') } })
     async function lose() { music(''); row.replaceChildren(); S.fall(); o.classList.add('out'); await tell(1.8, 'Participation interrupted.'); done('lost') }
-    return () => {}
+    window.__fight.end = () => { S.die(); done('fled') }; return () => {}
   }).finally(() => { if (!sig.aborted) music('room') })
 }
 // ---- using something, in a fight or from the chart ----
