@@ -66,6 +66,7 @@
 - Developer mode, with notes KC can leave from inside the game (KC, 2026-12-23)
 - Level 1's fights are right as they are: how often they come, and how hard they are. Leave those numbers alone (KC, 2026-12-24, after playing Morgan)
 - Level 2 has a different look, and toxic decontamination areas that have to be switched off take the place of locked doors (KC, 2026-12-24)
+- Level 2 starts fresh with a very clean look, not one of the old wing paintings. Its boss is the Lab Director (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
@@ -93,4 +94,4 @@
 - Negative status list: which useless item gives what, the five new statuses, the colours, and that you get one by picking the item up (not by using it) are Claude's, waiting on KC. So are the call box notice's words
 - Standing still: 1 to 3 either way, even odds, once a minute (Claude's numbers)
 - The first-person hunt. KC said go ahead with the mirror as the way in (2026-12-23). Still Claude's, waiting on KC: the four other rewards on the bill (portable file, visitor list, staff elevator pass, itemized dispute; none built), every word in it, the bill always being in the last place you look, the lights failing and The Observer following once you have it (it does no harm), and needing FIT 10
-- Level 2: Claude suggested the Supported Continuance wing (teal, tanks and hoses) with toxic yellow-green as its look, and enemies from Ward Encounters II. KC has been given image prompts: the main scene, walls and floor, decontamination gear, furniture, the fight backdrop, the guard. The boss is still KC's to invent. Nothing is built until he picks
+- Level 2: KC has new image prompts for the clean look (main scene, walls and floor, decontamination gear, furniture, fight backdrop, guard, the Lab Director). What the Lab Director looks like is Claude's draft (a face with two identical halves), waiting on KC. Still open: whether you can run through the gas and lose health, and whether areas switch back on
