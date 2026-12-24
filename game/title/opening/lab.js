@@ -8,7 +8,7 @@ const THICK = .20, PUFFS = 26                 // how thick the gas looks, and ho
 const GAS = [196, 240, 44], BLUE = [54, 176, 255]          // the two colours of the seams
 const GHOST = .42                             // how clearly you show through glass
 // -------------------------
-const L = LEVEL2, [OX, OY] = L.origin, HW = L.hw, HH = L.hh, H = L.wall, CH = L.chunk, BODY = .3, [PX, PY] = L.paint
+const L = LEVEL2, [OX, OY] = L.origin, HW = L.hw, HH = L.hh, H = L.wall, CH = L.chunk, GAP = L.gutter, BODY = .3, [PX, PY] = L.paint
 const at = (a, b, z = 0) => [(a-b)*HW+OX, (a+b)*HH+OY-z], tile = (x, y) => { const d = (x-OX)/HW, s = (y-OY)/HH; return [(s+d)/2, (s-d)/2] }
 const inR = (r, a, b) => a >= r[0] && a < r[2] && b >= r[1] && b < r[3], pip = (q, x, y) => { let k = false; for (let i = 0, j = q.length-1; i < q.length; j = i++) { const [a, b] = q[i], [c, d] = q[j]; if ((b > y) !== (d > y) && x < (c-a)*(y-b)/(d-b)+a) k = !k } return k }
 // KC's painted room, measured on the picture itself (main room.png at three quarters of its size)
@@ -27,11 +27,11 @@ const space = (a, b) => L.spaces.find(s => !s.id.endsWith('_in') && inR(s.rect, 
 
 // ---- pictures: only fetched when you first come up here ----
 let loading = null; const pic = {}
-const load = () => loading ||= Promise.all([['props', 'props.webp'], ['lift_a', 'lift_a.png'], ['lift_b', 'lift_b.png'], ...L.chunks.flatMap(([i, j]) => ['c', 'g'].map(k => [k+i+'_'+j, k+i+'_'+j+'.webp']))].map(async ([k, f]) => { const im = el('img', {src: file('level2/'+f)}); await im.decode(); pic[k] = im })).catch(e => { loading = null; throw e })
-const has = new Set(L.chunks.map(q => q.join('_')))
+const load = () => loading ||= Promise.all([['props', 'props.webp'], ['lift_a', 'lift_a.png'], ['lift_b', 'lift_b.png'], ['seams', 'seams.webp'], ...Array.from({length: Math.ceil(L.chunks.length/16)}, (_, i) => ['floor'+i, `floor${i}.webp`])].map(async ([k, f]) => { const im = el('img', {src: file('level2/'+f)}); await im.decode(); pic[k] = im })).catch(e => { loading = null; throw e })
+const has = new Map(L.chunks.map((q, i) => [q.join('_'), i]))
 function ground(g, x0, y0, x1, y1, glow) {              // the picture, a square at a time; then the light in its seams
-  const each = f => { for (let j = Math.floor(y0/CH); j*CH < y1; j++) for (let i = Math.floor(x0/CH); i*CH < x1; i++) if (has.has(i+'_'+j)) f(i+'_'+j, i*CH, j*CH) }; each((k, x, y) => g.drawImage(pic['c'+k], x, y, CH+.5, CH+.5)); if (glow <= 0) return
-  g.globalCompositeOperation = 'lighter'; g.globalAlpha = glow; const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; each((k, x, y) => g.drawImage(pic['g'+k], x, y, CH, CH)); g.imageSmoothingEnabled = s; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
+  const each = f => { for (let j = Math.floor(y0/CH); j*CH < y1; j++) for (let i = Math.floor(x0/CH); i*CH < x1; i++) if (has.has(i+'_'+j)) f(has.get(i+'_'+j), i*CH, j*CH) }; each((k, x, y) => g.drawImage(pic['floor'+(k >> 4)], k%4*(CH+2*GAP)+GAP, (k >> 2)%4*(CH+2*GAP)+GAP, CH+.5, CH+.5, x, y, CH+.5, CH+.5)); if (glow <= 0) return
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = glow; const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; each((k, x, y) => g.drawImage(pic.seams, k%8*(CH/2+2*GAP)+GAP, (k >> 3)*(CH/2+2*GAP)+GAP, CH/2, CH/2, x, y, CH, CH)); g.imageSmoothingEnabled = s; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
 }
 const stamp = (g, k, x, y, s = 1) => { const [u, v, w, h] = L.sheet[k]; g.drawImage(pic.props, u, v, w, h, x, y, w*s, h*s) }, foot = (g, k, a, b) => { const [x, y] = at(a, b), [, , w, h] = L.sheet[k]; stamp(g, k, x-w/2, y-h+14) }
 let T = 0, view = [0, 0, 1, 1], pulse = .8

@@ -203,12 +203,19 @@ for q in P['gas']:
 glow=(glow*(1-cv2.GaussianBlur(cutm,(0,0),4).astype(np.float32)/255)).astype(np.uint8); off=cv2.resize(cv2.dilate(solid,np.ones((9,9),np.uint8)),(glow.shape[1],glow.shape[0])); glow=np.where(off>0,glow,glow//3).astype(np.uint8)
 img[solid==0]=(20,14,14)
 # ---- out ----
-webp=lambda n,a,q:cv2.imwrite(str(O/n),a,[cv2.IMWRITE_WEBP_QUALITY,q]); CHUNKS=[]; g3=np.zeros(3)
+webp=lambda n,a,q:cv2.imwrite(str(O/n),a,[cv2.IMWRITE_WEBP_QUALITY,q]); CHUNKS=[]; CS=[]; GS=[]
+G=4                                                                             # every square carries this much of its neighbours round it, so no line shows where they meet
+wide=cv2.copyMakeBorder(img,G,CH+G,G,CH+G,cv2.BORDER_CONSTANT,value=(20,14,14)); blue=cv2.copyMakeBorder(np.clip(glow[...,None].astype(np.float32)/255*np.array(BLUE),0,255).astype(np.uint8),G,CH+G,G,CH+G,cv2.BORDER_CONSTANT)
 for j in range(0,HT,CH):
     for i in range(0,W,CH):
-        a=solid[j:j+CH,i:i+CH]; g=glow[j//2:(j+CH)//2,i//2:(i+CH)//2]
-        if not a.any(): continue
-        n=f'{i//CH}_{j//CH}'; c=np.zeros((CH,CH,3),np.uint8); q=img[j:j+CH,i:i+CH]; c[:q.shape[0],:q.shape[1]]=q; webp(f'c{n}.webp',c,86); e=np.zeros((CH//2,CH//2,3),np.uint8); e[:g.shape[0],:g.shape[1]]=np.clip(g[...,None].astype(np.float32)/255*np.array(BLUE),0,255); webp(f'g{n}.webp',e,72); CHUNKS.append([i//CH,j//CH])
+        if not solid[j:j+CH,i:i+CH].any(): continue
+        CS.append(wide[j:j+CH+2*G,i:i+CH+2*G]); GS.append(blue[j//2:j//2+CH//2+2*G,i//2:i//2+CH//2+2*G]); CHUNKS.append([i//CH,j//CH])
+def sheet_of(cells,across,name,q):
+    n=cells[0].shape[0]; s=np.zeros((((len(cells)+across-1)//across)*n,across*n,3),np.uint8)
+    for i,c in enumerate(cells): s[i//across*n:i//across*n+n,i%across*n:i%across*n+n]=c
+    webp(name,s,q)
+for k in range(0,len(CS),16): sheet_of(CS[k:k+16],4,f'floor{k//16}.webp',86)          # sixteen squares to a sheet
+sheet_of(GS,8,'seams.webp',74)
 aw,x,y,row,at=1024,0,0,0,{}
 for k in sorted(SPR,key=lambda k:-SPR[k].shape[0]):
     h,w=SPR[k].shape[:2]
@@ -221,7 +228,7 @@ for pl,t in lo.items():                                                         
     n=t.shape[1]; h=t.shape[0]; o=np.zeros((h+int(n*.52)+2,n,4),np.uint8)
     for i in range(n): y=int((n-1-i if pl=='a' else i)*.52); o[y:y+h,i]=t[:,i]
     o[...,:3]=(o[...,:3]*.92).astype(np.uint8); cv2.imwrite(str(O/f'lift_{pl}.png'),o)
-data=dict(size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'])
+data=dict(size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'])
 (O/'plan.js').write_text('// Made by tools/level2/build_level2.py from tools/level2/plan.json. Change that file, not this one.\nwindow.LEVEL2 = '+json.dumps(data,separators=(',',':'),default=float)+'\n')
 cv2.imwrite('/tmp/l2.png',img); cv2.imwrite('/tmp/l2g.png',cv2.add(img,cv2.resize(np.clip(glow[...,None].astype(np.float32)/255*np.array(BLUE),0,255).astype(np.uint8),(W,HT))))
 print(len(CHUNKS),'squares',sum(p.stat().st_size for p in O.iterdir())//1024,'KB; walls',len(WALLS),'covers',len(COVERS))
