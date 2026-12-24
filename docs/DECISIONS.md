@@ -69,6 +69,7 @@
 - Level 2 starts fresh with a very clean look, not one of the old wing paintings. Its boss is the Lab Director (KC, 2026-12-24)
 - Level 2's main room is KC's picture `assets/source/level2/main room.png` (2:1 isometric, checked against the patients; a person is about 100 pixels tall in it). `arrival, straight on.png` is an earlier try at the wrong angle, kept as a possible arrival shot (KC, 2026-12-24)
 - Level 2: neon blue traces along the frames and seams (KC, 2026-12-24). To be drawn in code, not in the art, so they can pulse and change
+- Level 2's gas gear is KC's sheet `assets/source/level2/decontamination gear.png`: nine objects, each cuts out cleanly (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
