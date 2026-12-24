@@ -1,0 +1,29 @@
+"""Level 2, the laboratory: the ride up, that every room and lever can be reached and in what order, the gas, saving there, and pictures of it. python3 tools/tests/lab.py [who]"""
+import sys; from playwright.sync_api import sync_playwright; from game import Game
+who=int(sys.argv[1]) if len(sys.argv)>1 else 0
+FLOOD="""()=>{const l=__room.lab,G=.25,key=(a,b)=>a+','+b,L=l.L,run=clear=>{const s=[Math.round(L.start[0]/G),Math.round(L.start[1]/G)],seen=new Set([key(...s)]),q=[s];while(q.length){const [a,b]=q.pop();for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=a+i,y=b+j,k=key(x,y);if(seen.has(k))continue;const u=x*G,v=y*G;if(!l.free(...l.at(u,v)))continue;if(l.gas.some(g=>!clear.has(g.id)&&u>=g.rect[0]&&u<g.rect[2]&&v>=g.rect[1]&&v<g.rect[3]))continue;seen.add(k);q.push([x,y])}}return seen},near=(seen,[a,b],r)=>{for(const k of seen){const [x,y]=k.split(',').map(v=>v*G);if(Math.hypot(x-a,y-b)<r)return true}return false}
+ const clear=new Set(),order=[];let seen=run(clear);for(let n=0;n<9;n++){const g=l.gas.find(g=>!clear.has(g.id)&&near(seen,g.lever,1.4));if(!g)break;clear.add(g.id);order.push(g.id);seen=run(clear)}
+ const rooms=L.spaces.filter(s=>!s.id.endsWith('_in')),bad=rooms.filter(s=>![...seen].some(k=>{const [x,y]=k.split(',').map(v=>v*G);return x>s.rect[0]&&x<s.rect[2]&&y>s.rect[1]&&y<s.rect[3]})).map(s=>s.id),stuck=Object.entries(__room.THINGS).filter(([k,t])=>!near(seen,l.tile(...t.go),.6)).map(q=>q[0]);
+ const main=run(new Set(['g1','g3','g4']));return{order,bad,stuck,director:near(main,L.director,2.5)}}"""
+with sync_playwright() as p:
+    g=Game(p,who,384,686,True); ok=lambda c,m:(print(('ok    ' if c else 'FAIL  ')+m),fails.append(m) if not c else 0); fails=[]
+    g.js("()=>{__room.my.lift=2;__room.me.x=__room.THINGS.lift.go[0];__room.me.y=__room.THINGS.lift.go[1]}"); g.wait(400); g.tap('#op .act'); t=g.talk(); g.g.wait_for_function("__room.floor===2&&!__room.busy",timeout=30000); ok(True,f'the elevator goes up ({t})'); g.wait(1800); g.shot('lab_arrive')
+    r=g.js(FLOOD); print(r); ok(not r['bad'],'every room can be reached'); ok(not r['stuck'],'everything you can use can be walked to'); ok(len(r['order'])==5,'every lever can be reached without walking through gas'); ok(r['director'],'levers 1, 3 and 4 are enough to reach the Director')
+    for n,a,b in(('gas3',9.4,-5),('gas2',21,34.4),('gas4',9.5,-13.4)): g.js("([a,b])=>{__room.enter(a,b);__room.my.current_vitality=50}",[a,b]); g.wait(900); g.shot('lab_'+n)
+    g.js("__room.my.current_vitality=50")
+    # through the gas: it hurts, it doesn't stop you
+    v=g.js("__room.my.current_vitality"); g.js("()=>{const r=__room.lab.gas[1].rect;__room.enter(r[0]-1,34.5)}"); [g.g.keyboard.down(k) for k in('ArrowRight','ArrowDown')]; g.g.wait_for_function("__room.lab.tile(__room.me.x,__room.me.y)[0]>25.4",timeout=60000); [g.g.keyboard.up(k) for k in('ArrowRight','ArrowDown')]; n=v-g.js("__room.my.current_vitality"); ok(5<n<v,f'running through an area takes {n} of {v} Vitality'); g.wait(1200)
+    for i in range(5):                                                          # every lever, by hand
+        g.js("i=>{const l=__room.lab,t=__room.THINGS['lever_'+l.gas[i].id];const [a,b]=l.tile(...t.go);__room.enter(a,b)}",i); g.wait(300); g.tap('#op .act'); g.wait(2200)
+        if i in(0,2): g.shot(f'lab_lever{i+1}')
+        g.g.wait_for_function("!__room.busy",timeout=20000); ok(not g.js(f"__room.lab.gas[{i}].on"),f'lever {i+1} shuts its area off')
+    g.js("()=>{__room.lab.gas[1].left=1}"); g.wait(2500); ok(g.js("__room.lab.gas[1].on&&!__room.lab.gas[0].on"),'area 2 comes back by itself, area 1 does not')
+    code=g.js("__room.written()"); f=g.js("c=>Files.unpack(c)",code); ok(f['ward']==2 and f['locked']==['g2'],f'the code holds level 2 ({len(code)} characters)')
+    for n,a,b in(('reception',9,15),('reception_desk',15.4,12),('behind_chamber',1.6,9.5),('west_hall',-3,9.3),('north_corridor',9.4,-1),('north_hall',10,-12.5),('gown',-22,10.6),('wash',-25,24),('stub',-16,11.5),('specimen',37,6),('cold',37,16),('observe',-11,-24),('treat',-10,-3.4),('quar',28,-23),('office',9.6,-29),('records',-7.4,43),('glove',37,32),('lift',28.6,-39)): g.js("([a,b])=>{__room.enter(a,b)}",[a,b]); g.wait(700); g.shot('lab_'+n)
+    g.js("__room.my.current_vitality=3;__room.lab.gas[4].on=true"); g.js("__room.enter(17,-12.5)"); t=g.talk(); ok(g.js("__room.lab.name(__room.me.x,__room.me.y)")=='Elevator' and g.js("__room.my.current_vitality>3"),f'running out of Vitality in the gas wakes you at the elevator ({t})')
+    g.tap('#op .open-map'); g.wait(500); g.shot('lab_map'); g.tap('#op .plan>button'); g.wait(300)
+    g.js("__room.dev.place('ward')"); g.wait(500); ok(g.js("__room.floor")==1 and g.js("__room.w.doors.length")==11,'developer mode can jump back to level 1'); g.js("__room.dev.place2('office')"); g.wait(800); ok(g.js("__room.floor")==2,'and up again')
+    g.js("__room.dev.gas(true);__room.lab.gas[0].on=false;__room.my.xp=7"); code=g.js("__room.written()")                                   # out, and back in with nothing but the code
+    g.g.reload(); g.g.wait_for_function("getComputedStyle(document.getElementById('ui')).visibility!=='hidden'",timeout=60000); g.tap('#cont'); g.g.wait_for_selector('#op .files.on .drawer',timeout=60000); g.wait(400); g.g.fill('.files textarea',code); g.tap('.choose'); g.g.wait_for_selector('#op .room.on',timeout=60000); g.g.wait_for_function("window.__room&&__room.floor===2",timeout=60000); g.wait(900); g.shot('lab_continue')
+    ok(g.js("__room.lab.name(__room.me.x,__room.me.y)==='Reception'&&!__room.lab.gas[0].on&&__room.lab.gas[3].on&&__room.my.xp===7&&__room.my.lift===2"),'the code brings you back to Reception on level 2, with area 1 still off')
+    print('errors:',g.errors); ok(not g.errors,'no errors'); g.close(); print('ALL GOOD' if not fails else f'{len(fails)} FAILED'); sys.exit(bool(fails))

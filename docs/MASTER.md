@@ -21,13 +21,16 @@ For any chat (or person) picking this game up cold. Read this first, then `DECIS
 ## Where it stands
 Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail; moving fights and the new fight music.
 
-**Not built:** endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors.
+**In progress:** level 2, the laboratory: walkable, no fights or treatment yet (`STATUS.md`).
+**Not built:** endings, what is behind Ward 03's two closed red doors.
 **Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights taking on the room's colour, seeing enemies coming, phone vibration.
 
 ## Run it
     sh tools/setup.sh               once per machine (about 3 minutes; makes .work/, not in git)
     sh tools/build.sh               after any change in game/title/opening or tools/title/template.html
     sh tools/build.sh level         after any change in tools/level
+    sh tools/build.sh level2        after any change in tools/level2
+    python3 tools/tests/lab.py 0                level 2: every room, lever and gas area, and pictures of them
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
@@ -41,6 +44,9 @@ Always build before testing or committing: it stamps file names so phones don't 
 | To change | Go to |
 |---|---|
 | Rooms, halls, doors, keys, mirrors, hidden places | `tools/level/plan.json` |
+| Level 2: rooms, halls, gas areas, levers, furniture | `tools/level2/plan.json` |
+| Level 2: how it is drawn, brightness, the blue | top of `tools/level2/build_level2.py` |
+| Level 2: how much gas hurts, how thick it is, what stands in front of you, its map | `opening/lab.js`; what you can use there: `enter()` in `room.js` |
 | Furniture | near the end of `tools/level/build_level.py` |
 | What is on a room's walls and floor | the two lists at the top of `tools/level/detail.py` |
 | Room light: colours, brightness, how many lamps fail | top of `tools/level/light.py` |
@@ -65,9 +71,9 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Pictures cut from KC's art | `tools/opening/make_*.py` |
 | Title screen | `tools/title/template.html` |
 
-`opening/` means `game/title/opening/`. KC's original art, notes and the old ROM are in `reference/archive_2026-12-21/` (look, but nothing in it is decided). Best notes there: `03_Documentation/Recovered_Design_Notes.md`. Art still unused: "Ward Encounters II" (eight enemies, kept for level 2), "The Exit Opens to Endless Hospitals", the six-wing sheet.
+`opening/` means `game/title/opening/`. KC's original art, notes and the old ROM are in `reference/archive_2026-12-21/` (look, but nothing in it is decided). Best notes there: `03_Documentation/Recovered_Design_Notes.md`. Art still unused: "Ward Encounters II" (eight enemies, for level 2), "The Exit Opens to Endless Hospitals", the six-wing sheet.
 
-**Made by scripts, never edit by hand:** `game/title/index.html`, everything in `opening/level/`, `opening/turn_*.png`, `ambience.wav/json`, `sfx.wav/json`, and the pictures and music in `opening/`.
+**Made by scripts, never edit by hand:** `game/title/index.html`, everything in `opening/level/` and `opening/level2/`, `opening/turn_*.png`, `ambience.wav/json`, `sfx.wav/json`, and the pictures and music in `opening/`.
 
 ## How it fits together
 - `plan.json` → `build_level.py` draws the level flat (`level.png`), works out what hides what (`hidden.png`), bakes one light per lamp (`light.webp`) and writes `level/plan.js`. The game, the map and the treatment escape all read that one plan.

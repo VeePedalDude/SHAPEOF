@@ -22,7 +22,7 @@ const FLOOR1 = [[256,204],[474,302],[256,414],[38,291]], BLOCK1 = [{x:229,y:215,
 const w = Ward.start(), L = Ward.L, V = Ward.PAINTED, S = Ward.S, cam = {x: 0, y: 0, k: 1, ox: 0, oy: 0}     // where you are, what you've seen, every door
 let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, ward = false, lockIn = 60, mark = null
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
-const free = (x, y) => ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
+const free = (x, y) => F === 2 ? lab.free(x, y) : ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
 const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, found: new Set(), met: false, itemized: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
@@ -34,6 +34,7 @@ const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k] >= 1).map
 const cv = el('canvas', {tabIndex: 0, 'aria-label': 'Hospital ward. Arrow keys walk, Enter uses what is nearby, C opens the patient chart, M opens the ward survey.'}), pulse = el('canvas', {width: 264, height: 52})
 const bar = el('div', {className: 'bar'}), num = el('span'), vit = el('div', {className: 'vit', role: 'img'}, pulse, bar, num), act = el('button', {className: 'act'}), hint = el('p', {className: 'foot', textContent: 'Hold a finger on the floor or use the arrow keys to walk'})
 const back = el('button', {className: 'back', textContent: 'Return to title'}), chartB = el('button', {className: 'open-chart', textContent: 'Patient chart'}), mapB = el('button', {className: 'open-chart open-map', textContent: 'Ward survey'}), sign = el('p', {className: 'where', role: 'status'}), ills = el('button', {className: 'ills', 'aria-label': 'Negative status. Open the patient chart', hidden: true})
+let F = 1; const lab = Lab({el, art, calm, file: sound.file, sound, sfx, sig})          // F: which floor of the hospital you are on. Floor 2 is lab.js
 let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []; const amb = Ambience({...sound, sig}); let away = false, beyond = false
 music('room')
 const s = await show('room', sig, cv, vit, ills, hint, act, back, chartB, mapB, sign), p = pulse.getContext('2d')
@@ -129,15 +130,15 @@ async function fit(n, why) {
   await say('Adaptation', lines); for (const q of fresh) { Ward.shown.add(q.id); fading[q.id] = 1 } if (stage() > was) await mirror()
 }
 const ask = (title, words, options) => layer('talk care', (o, ok) => { const b = options.map((t, i) => el('button', {textContent: t, onclick: () => { sfx('button_press'); ok(i) }})); o.append(el('div', {className: 'note'}, sheet(el('strong', {textContent: title}), el('p', {textContent: words})), el('div', {className: 'row'}, ...b))); b[0].focus(); return () => ok(-1) })
-async function station() {                               // basic care only: everything past this share has to be found
-  sfx('button_press'); const offers = ['Request care', 'Save file', ...(my.asked ? ['Request statement'] : []), 'Step back'], pick = offers[await ask('Nurses Station', 'Your continued presence has been recognized. Consult the directory before interpreting absence as an exit.', offers)]
+async function station(at = 'Nurses Station') {                               // basic care only: everything past this share has to be found
+  sfx('button_press'); const offers = ['Request care', 'Save file', ...(my.asked ? ['Request statement'] : []), 'Step back'], pick = offers[await ask(at, 'Your continued presence has been recognized. Consult the directory before interpreting absence as an exit.', offers)]
   if (pick === 'Save file') return record(); if (pick === 'Request statement') return statement(); if (pick !== 'Request care') return; my.bill('care')
-  const n = Math.round(my.maximum_vitality*C.station.care)-my.current_vitality; if (n <= 0) return say('Nurses Station', ['You are well enough to continue.', 'Further care must be found.'])
-  busy++; try { await health(n) } finally { busy-- } await say('Nurses Station', ['Basic care has been provided.', 'Further care must be found.'])
+  const n = Math.round(my.maximum_vitality*C.station.care)-my.current_vitality; if (n <= 0) return say(at, ['You are well enough to continue.', 'Further care must be found.'])
+  busy++; try { await health(n) } finally { busy-- } await say(at, ['Basic care has been provided.', 'Further care must be found.'])
 }
 // ---- the file: the only place a run is kept. save.js turns it into a code ----
 const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized'], doings = () => Object.entries(my.log).reduce((a, [k, n]) => a+(k === 'step' ? 0 : n), 0); let filed = 0          // filed = how much had been done at the last save
-const written = () => Files.pack({who: chosen, ward: 1, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, locked: w.doors.filter(d => d.locked).map(d => d.id), known: w.doors.filter(d => d.known).map(d => d.id), seen: [...w.seen], found: [...my.found], items: my.items, log: my.log})
+const written = () => Files.pack({who: chosen, ward: F, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, locked: F === 2 ? lab.gas.filter(q => q.on).map(q => q.id) : w.doors.filter(d => d.locked).map(d => d.id), known: F === 2 ? lab.gas.filter(q => q.known).map(q => q.id) : w.doors.filter(d => d.known).map(d => d.id), seen: [...w.seen], found: [...my.found], items: my.items, log: my.log})
 async function record() {
   const old = Files.read(chosen); let keep = true; if (old && old.run !== my.run) { const n = await ask('Another file', `${NAME} already has a file here: Level ${old.file.level}, FIT ${old.file.fit}%. Replace it?`, ['Replace it', 'Keep it']); if (n < 0) return; keep = n === 0 }
   my.bill('save'); const code = written(), kept = keep && Files.keep(chosen, code, my.run); filed = doings(); sfx('pen_scratch', 1.2)
@@ -150,6 +151,7 @@ async function record() {
 function restore(f) {                                    // a file, back into the run. You wake where you left it: at the nurses station
   const T = C.tuning, base = text.stats[chosen], up = f.level-1; Object.assign(my, {level: f.level, xp: f.xp, maximum_vitality: base.maximum_vitality+up*T.level_vitality, maximum_focus: base.maximum_focus+up*T.level_focus, money: f.money, fit: Math.min(100, f.fit), pills: f.pills, treated: f.treated, lift: f.lift, status: [...f.status], keys: [...f.keys], items: {...f.items}, found: new Set(f.found), called: true, lamp: true, open: true}); my.current_vitality = Math.max(1, Math.min(my.maximum_vitality, f.vitality)); my.current_focus = Math.min(my.maximum_focus, f.focus)
   for (const k of ['containment', 'burden', 'doubt']) my[k] = base[k]+up*(k === my.gift ? 2 : 1); for (const k of FLAGS) my[k] = f.flags.includes(k); Object.assign(my.log, f.log)
+  if (f.ward === 2) { floor(2); w.left = true; f.seen.forEach(q => w.seen.add(q)); for (const q of lab.gas) { q.on = q.back > 0 || f.locked.includes(q.id); q.k = q.on ? 1 : 0; q.known = f.known.includes(q.id) } my.keys = [...f.keys]; my.found = new Set(f.found); my.treated = f.treated; enter(...DESK2); me.back = true; filed = doings(); return }
   w.left = true; w.plan = my.directory; f.seen.forEach(q => w.seen.add(q)); for (const d of w.doors) { d.locked = f.locked.includes(d.id); d.known = f.known.includes(d.id) } for (const q of L.secrets) if (q.fit <= my.fit) Ward.shown.add(q.id)
   if (my.beaten) absent(); place(true); [me.x, me.y] = Ward.pt(V.desk.go); cam.x = me.x; cam.y = me.y; me.back = true; filed = doings()
 }
@@ -191,14 +193,14 @@ async function keypad(q, opened) {
 // ---- the level ----
 const close = (go, r) => (x, y) => Math.hypot(x-go[0], (y-go[1])*2) < r, around = (x, y, l, t, r, b) => [x-l, y-t, x+r, y+b]
 function place(out) {                                    // false = the first room, true = the level
-  s.classList.toggle('wide', out); size = ''; ward = out; keys.clear(); target = want = near = null; route = []; mark = null
+  s.classList.toggle('wide', out); s.classList.remove('lab'); size = ''; ward = out; keys.clear(); target = want = near = null; route = []; mark = null
   if (!out) { THINGS = FIRST; w.here = 'cell'; [me.x, me.y] = ARRIVE1; me.back = me.right = false; return }
   [me.x, me.y] = Ward.pt(V.cell.go); me.right = true; me.back = false; cam.x = me.x; cam.y = me.y; THINGS = {}; const box = h => [...Ward.pt(h.slice(0, 2)), ...Ward.pt(h.slice(2))], thing = (id, label, hit, go, r, use, on = () => true) => { THINGS[id] = {label, hit, go, near: close(go, r), on, use} }
   for (const d of w.doors) { const [a, b] = d.at, [x, y] = Ward.at(a, b), side = () => { const [p, q] = Ward.tile(me.x, me.y), back = d.wall === 'a' ? p < a : q < b; return Ward.at(...(d.wall === 'a' ? [a+(back ? -1 : 1), b] : [a, b+(back ? -1 : 1)])) }
     THINGS['door_'+d.id] = {label: d.lock === 'key' ? 'Locked door' : 'Keypad', hit: around(x, y, 46, 125, 46, 26), get go() { return side() }, near: (u, v) => close(side(), 52)(u, v), on: () => d.locked, use: () => unlock(d)} }
   thing('cell', 'To Protected Difference', box(V.cell.hit), Ward.pt(V.cell.go), 40, () => travel(false))
   V.shut.forEach((q, i) => thing('shut'+i, 'Locked door', box(q.hit), Ward.pt(q.go), 40, async () => { await rattle(q, ...Ward.pt(q.lamp)); return say('Locked', ['This door needs a key.']) }))
-  thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, station)
+  thing('desk', 'Nurses Station', box(V.desk.hit), Ward.pt(V.desk.go), 60, () => station())
   for (const m of L.mirrors) { const [x, y] = Ward.at(m.a, m.b); thing('mirror_'+m.id, 'Mirror', around(x, y, 34, 105, 34, 10), Ward.at(m.a, m.b+1.1), 58, () => look(m), () => !Ward.veil(m.a, m.b+1)) }
   thing('stairs', 'Stairs', box(V.stairs.hit), Ward.pt(V.stairs.go), 44, () => { sfx('rejection'); return say('Scripted access', ['Discharge requires the Ward Adjudicant consent.']) })
   { const [x, y] = Ward.at(...L.lift); thing('lift', 'Elevator', around(x, y, 110, 180, 110, 60), Ward.at(L.lift[0]+1, L.lift[1]), 90, elevator) }
@@ -210,7 +212,9 @@ function place(out) {                                    // false = the first ro
   C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, async () => { const f = C.items[k].fit; if (f && await ask(C.items[k].name, C.items[k].text, ['Take it', 'Leave it']) !== 0) return; my.bill('pickup'); my.found.add(i); my.items[k] = (my.items[k] || 0)+1; sfx('plastic', 1.4); await say('Belongings / Receipt', [C.items[k].name+' added to Belongings.', ...(f ? [] : [C.items[k].text]), ...B.afflict(my, C, k)]); if (f) await fit(f, C.items[k].taken) }, () => !my.found.has(i) && !Ward.veil(a, b)) })
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
 }
-function zone() {                                        // where in the level this is
+function zone() {
+  if (F === 2) { const [a, b] = lab.tile(me.x, me.y), n = lab.name(me.x, me.y); w.here = lab.space(a, b); w.seen.add(w.here); w.trail.add(Math.round(a/2)*2+','+Math.round(b/2)*2); if (n && n !== mark && !eye) { mark = n; sign.textContent = n; if (!calm.matches) sign.animate([{opacity: 0}, {opacity: 1}], {duration: 700}) } return }
+                                        // where in the level this is
   const [a, b] = Ward.tile(me.x, me.y), id = Ward.space(a, b); w.seen.add(id); w.here = id; if (!my.rooms && NAMED.every(q => w.seen.has(q))) trying(() => { my.rooms = true; return fit(C.fit.rooms, 'Every room has been seen.') }); const n = Ward.name(me.x, me.y); if (n && n !== mark) { if (mark) gloom = 1; mark = n; sign.textContent = n; if (!calm.matches) sign.animate([{opacity: 0}, {opacity: 1}], {duration: 700}) }
   if (STAIN.some(q => Math.hypot(q[0]-a, q[1]-b) < q[2])) wetFeet = 1;
   w.trail.add(Math.round(a/2)*2+','+Math.round(b/2)*2); for (const d of w.doors) if (!d.known && Math.hypot(d.at[0]-a, d.at[1]-b) < 7) d.known = true
@@ -224,7 +228,7 @@ async function battle(id) {                              // a fight; what happen
   keys.clear(); target = want = held = null; route = []; s.classList.add('flash'); sfx('mechanical_unlock', 1.2); busy++; try { await wait(.45, sig) } finally { busy--; s.classList.remove('flash') }
   const end = await B.fight({s, sig, my, who: NAME, id, layer, C}); readout(); roam = 0; idle = 0
   my.bill(end); if (end === 'lost') {                                  // back to the first room, with KC's own words from the call box
-    s.classList.add('dark'); await wait(.4, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); my.status.splice(0); readout(); place(false); me.x = 256; me.y = 330; sign.textContent = 'Protected Difference'; await wait(.5, sig); s.classList.remove('dark')
+    s.classList.add('dark'); await wait(.4, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); my.status.splice(0); readout(); if (F === 2) enter(...lab.L.start); else { place(false); me.x = 256; me.y = 330; sign.textContent = 'Protected Difference' } await wait(.5, sig); s.classList.remove('dark')
     const lost = Math.min(my.xp, Math.ceil(B.next(my, C)*C.tuning.lost_xp)); my.xp -= lost
     await say('Call box', ['If you find yourself here again, you will not have failed.', 'We will simply understand you better.', ...(lost ? [`XP -${lost}.`] : [])])
   }
@@ -233,7 +237,7 @@ async function battle(id) {                              // a fight; what happen
 async function special() { if (await battle(C.special.enemy) !== 'won') return; my.met = true; await key(L.keys.find(k => k.id === C.special.key)); await given(C.special.enemy) }
 const given = id => { const q = C.items[C.enemies[id].drop[0]]; return fit(q.fit, q.taken) }          // what the special enemy and the boss leave can't be refused, and you can't get out without beating them
 let quiet = false; function wander(step) {                                  // ordinary enemies find you while you walk; never at the nurses station
-  if (quiet || !ward || C.quiet.includes(w.here) || (roam += step) < C.tuning.walk_before || (rolled += step) < C.tuning.walk_step) return
+  if (quiet || !ward || F === 2 || C.quiet.includes(w.here) || (roam += step) < C.tuning.walk_before || (rolled += step) < C.tuning.walk_step) return
   rolled = 0; if (Math.random() > C.tuning.walk_chance*(my.status.includes('complaint') ? 2 : 1)) return; const pool = Object.entries(C.enemies).filter(([, e]) => e.weight); let n = Math.random()*pool.reduce((a, [, e]) => a+e.weight, 0); trying(() => battle(pool.find(([, e]) => (n -= e.weight) < 0)[0]))
 }
 async function key(k) { my.bill('pickup'); my.keys.push(k.id); sfx('success'); await say('Belongings / Receipt', [k.name+' added to Belongings.']) }
@@ -248,7 +252,38 @@ async function wash() {                                  // every wash basin tak
 }
 async function elevator() {
   if (!my.lift) { sfx('rejection'); return say('Elevator', ['This floor is not authorized for travel.', 'Discharge requires the Ward Adjudicant consent.']) }
-  my.bill('lift'); sfx('mechanical_unlock', 1.4); cab.to = 1; await wait(1.3, sig); await say('Elevator', ['Elevator key accepted.', `Level ${my.lift} is not built yet.`]); cab.to = 0          // PLACEHOLDER: this is where the next level starts
+  my.bill('lift'); sfx('mechanical_unlock', 1.4); cab.to = 1; await wait(1.3, sig); await say('Elevator', ['Elevator key accepted.']); await ascend(); cab.to = cab.open = 0
+}
+// ---- level 2, the laboratory (lab.js) ----
+const DESK2 = [15.4, 13.4], kept = {}                     // where you stand at Reception; what the other floor was like when you left it
+function floor(n) {                                      // changes floors. Keys, finds and treatments belong to a floor
+  if (F === n) return; kept[F] = {w: {...w}, keys: my.keys, found: my.found, treated: my.treated, improved: my.improved}; const q = kept[n] || {w: {here: '', seen: new Set(), plan: false, trail: new Set(), doors: []}, keys: [], found: new Set(), treated: 0, improved: false}
+  Object.assign(w, q.w, {left: true}); Object.assign(my, {keys: q.keys, found: q.found, treated: q.treated, improved: q.improved}); F = n; mark = null
+}
+function enter(a, b) {                                   // stands you somewhere on level 2
+  s.classList.add('wide', 'lab'); size = ''; ward = true; keys.clear(); target = want = near = null; route = []; mark = null; [me.x, me.y] = lab.at(a, b); cam.x = me.x; cam.y = me.y-24; THINGS = {}
+  const thing = (id, label, a, b, [l, t, r, d], go, reach, use, on = () => true) => { const [x, y] = lab.at(a, b), p = lab.at(...go); THINGS[id] = {label, hit: around(x, y, l, t, r, d), go: p, near: close(p, reach), on, use} }, P = lab.L
+  for (const q of lab.gas) { const [a, b] = q.lever, side = [[1.1, 0], [0, 1.1], [-1.1, 0], [0, -1.1]].map(([i, j]) => [a+i, b+j]).find(p => lab.free(...lab.at(...p))); thing('lever_'+q.id, 'Lever', a, b, [34, 80, 34, 16], side, 58, () => shutOff(q), () => q.on) }
+  P.sinks.forEach(([a, b, m], i) => thing('sink'+i, 'Wash basin', a, b, [50, 80, 50, 24], m ? [a, b+1.2] : [a+1.2, b], 52, wash)); P.mirrors.forEach(([a, b, m], i) => thing('glass'+i, 'Mirror', a, b, [36, 130, 36, 20], m ? [a, b+1.1] : [a+1.1, b], 52, () => mirror()))
+  thing('desk2', 'Reception', 12.4, 10.8, [230, 110, 190, 70], DESK2, 64, () => station('Reception'))
+  thing('chair2', 'Treatment', ...P.chair, [60, 130, 60, 30], [P.chair[0]+1.6, P.chair[1]], 80, () => { sfx('rejection'); return say('Treatment', ['PLACEHOLDER. The treatment on this floor is not built yet.']) })
+  thing('director', 'The Lab Director', ...P.director, [60, 200, 60, 20], [P.director[0], P.director[1]+1.7], 90, () => { sfx('rejection'); return say('The Lab Director', ['PLACEHOLDER. This fight is not built yet.']) })
+  for (const q of P.lifts) { const [a, b] = q.at; thing('lift_'+q.id, 'Elevator', a, b, [80, 160, 80, 40], q.wall === 'a' ? [a+1, b] : [a, b+1], 70, () => { sfx('rejection'); return say('Elevator', ['This floor is not authorized for travel.']) }) }
+}
+async function ascend() {                                // the ride up
+  s.classList.add('dark'); music(''); await lab.load(); floor(2); my.bill('lift'); await wait(.9, sig); enter(...lab.L.start); me.right = true; me.back = false; sfx('tray', 1.2); lab.lifts.up = 1; music('room'); await wait(.3, sig); s.classList.remove('dark'); over(1.2, k => { lab.lifts.up = 1-k }).catch(() => {})
+}
+let eye = null                                           // somewhere else the camera is looking
+async function shutOff(q) {                              // a lever: the camera goes to see what it did
+  my.bill('key'); sfx('mechanical_unlock', 1.5); await wait(.25, sig); eye = lab.at((q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2); await wait(1.1, sig); lab.pull(q); q.known = true; sfx('success'); sign.textContent = `Area ${q.n} clear`+(q.back ? `, ${q.back} seconds` : ''); await wait(1.7, sig); eye = null; mark = null; await wait(.5, sig)
+}
+async function gassed(n) {                               // what the gas takes. It doesn't stop you walking
+  my.current_vitality = Math.max(0, my.current_vitality-n); readout(); sfx('damage', .6); hit = {n: -n, t: clock, brief: true}; if (my.current_vitality) return
+  await trying(async () => { s.classList.add('dark'); await wait(.5, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); readout(); hit = null; enter(...lab.L.start); await wait(.4, sig); s.classList.remove('dark'); await say('Continuity / Interruption', ['Participation interrupted.']) })
+}
+const you2 = c => c.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
+function floor2() {                                      // level 2, up to your feet
+  lab.back(g, clock, [-cam.ox/cam.k, -cam.oy/cam.k, (innerWidth-cam.ox)/cam.k, (innerHeight-cam.oy)/cam.k], me.x, me.y); g.save(); lab.floors(g); g.clip(); g.globalAlpha = .13; g.translate(0, me.y*2-2); g.scale(1, -1); you2(g); g.restore()          // the floor is polished
 }
 async function nurse() {
   const won = await layer('nurse', (o, ok) => { sfx('damage', 1.2)
@@ -299,13 +334,13 @@ async function directory() {
   await say('Ward directory', ['Architecture recorded. A plan is not a visit.', 'Live locks remain unconfirmed.'])
 }
 const survey = () => layer('survey', (o, ok) => {        // the map
-  my.bill('survey'); sfx('paper_turn'); const cv = el('canvas', {role: 'img'}), note = el('p', {className: 'note-line', role: 'status'}), name = ward ? Ward.name(me.x, me.y) || Ward.byId[w.here.replace('_in', '')]?.name || 'the ward' : 'Protected Difference'
+  my.bill('survey'); sfx('paper_turn'); const cv = el('canvas', {role: 'img'}), note = el('p', {className: 'note-line', role: 'status'}), Q = F === 2 ? lab : Ward, name = F === 2 ? lab.name(me.x, me.y) || lab.byId[w.here.replace('_in', '')]?.name : ward ? Ward.name(me.x, me.y) || Ward.byId[w.here.replace('_in', '')]?.name || 'the ward' : 'Protected Difference'
   const key = (c, t) => el('span', {}, el('i', {className: c}), t), quit = el('button', {textContent: 'Return', onclick: () => { sfx('paper_turn', .8); ok() }})
-  const f = ward ? Ward.tile(me.x, me.y) : w.left ? [-2.5, 6.5] : [((me.x-256)/31.1+(me.y-204)/14.5)/14, ((me.y-204)/14.5-(me.x-256)/31.1)/14].map(v => Math.max(0, Math.min(1, v)))
-  Ward.survey(cv, w, f, art.map, text.map); cv.style.setProperty('--ar', cv.width/cv.height)
-  note.textContent = w.left ? 'You are in: '+name : 'There is nothing beyond the room.'; cv.setAttribute('aria-label', w.left ? `Map. You are in ${name}. Rooms visited: ${L.spaces.filter(q => q.name && w.seen.has(q.id)).map(q => q.name).join(', ')}.` : 'Map: one room. '+note.textContent)
-  if (w.left) cv.onclick = e => { const b = cv.getBoundingClientRect(), q = Ward.found((e.clientX-b.left)*cv.width/b.width, (e.clientY-b.top)*cv.height/b.height, w); if (q) { sfx('cursor_click'); note.textContent = q.name+(q.seen ? '' : ': not visited') } }
-  o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'plan'+(w.left ? '' : ' alone')}, el('h2', {textContent: 'WARD SURVEY'}), el('h3', {textContent: 'PROTECTED DIFFERENCE'}), cv, note, el('div', {className: 'legend'}, ...(w.left ? [key('you', 'You'), key('lock', 'Locked'), key('open', 'Open'), key('hatch', 'Unsurveyed')] : [key('you', 'You')])), quit)); quit.focus()
+  const f = ward ? Q.tile(me.x, me.y) : w.left ? [-2.5, 6.5] : [((me.x-256)/31.1+(me.y-204)/14.5)/14, ((me.y-204)/14.5-(me.x-256)/31.1)/14].map(v => Math.max(0, Math.min(1, v)))
+  Q.survey(cv, w, f, art.map, text.map); cv.style.setProperty('--ar', cv.width/cv.height)
+  note.textContent = w.left ? 'You are in: '+name : 'There is nothing beyond the room.'; cv.setAttribute('aria-label', w.left ? `Map. You are in ${name}. Rooms visited: ${Q.L.spaces.filter(q => q.name && w.seen.has(q.id)).map(q => q.name).join(', ')}.` : 'Map: one room. '+note.textContent)
+  if (w.left) cv.onclick = e => { const b = cv.getBoundingClientRect(), q = Q.found((e.clientX-b.left)*cv.width/b.width, (e.clientY-b.top)*cv.height/b.height, w); if (q) { sfx('cursor_click'); note.textContent = q.name+(q.seen ? '' : ': not visited') } }
+  o.style.setProperty('--tray', `url(${art.tray.src})`); o.append(el('div', {className: 'plan'+(w.left ? '' : ' alone')}, el('h2', {textContent: 'WARD SURVEY'}), el('h3', {textContent: F === 2 ? 'LEVEL 2' : 'PROTECTED DIFFERENCE'}), cv, note, el('div', {className: 'legend'}, ...(F === 2 ? [key('you', 'You'), key('gas', 'Gas'), key('clear', 'Clear')] : w.left ? [key('you', 'You'), key('lock', 'Locked'), key('open', 'Open'), key('hatch', 'Unsurveyed')] : [key('you', 'You')])), quit)); quit.focus()
   o.onkeydown = e => { if (e.key === 'm') { e.stopPropagation(); quit.click() } }; return () => quit.click()
 })
 
@@ -424,12 +459,12 @@ function screens() {                                     // the monitor in the T
 }
 const FLOORS = {maintenance: 'grit', supply: 'grit', boss: 'soft', far: 'soft', unlisted: 'soft'}
 function tread() {                                       // a foot comes down: what the floor says, and what you leave on it
-  if (!ward) return amb.step('tile', 0); const [a, b] = Ward.tile(me.x, me.y), kind = Ward.byId[w.here]?.kind; amb.step(FLOORS[kind] || 'tile', wetFeet); foot = -foot
+  if (!ward || F === 2) return amb.step('tile', 0); const [a, b] = Ward.tile(me.x, me.y), kind = Ward.byId[w.here]?.kind; amb.step(FLOORS[kind] || 'tile', wetFeet); foot = -foot
   if (wetFeet > .06) { hid || cover(); const i = hid[Math.round(me.y/S)*L.size[0]+Math.round(me.x/S)]; if (!i || L.planes[i]?.[0] === 'w') prints.push([me.x, me.y, Math.atan2(aim[1], aim[0]), foot, .95*Math.sqrt(wetFeet), clock]); if (prints.length > 90) prints.shift(); wetFeet *= .84 }
 }
 const aim = [1, 0], lit = []; let elsewhere = []
 function listen(t, dt) {                                 // hands the ward's sounds their places
-  const x = me.x/S, y = me.y/S, how = away || s.querySelector(':scope>.battle') ? 'fight' : s.querySelector(':scope>.over') ? 'menu' : 'walk'; if (!ward) return amb.hear(t, 0, 0, how, [[0, 0, .9]], () => [40*(Math.random()-.5)*8, 60])
+  const x = me.x/S, y = me.y/S, how = away || s.querySelector(':scope>.battle') ? 'fight' : s.querySelector(':scope>.over') ? 'menu' : 'walk'; if (F === 2) { const q = how === 'fight' ? 0 : 1; return amb.hear(t, x, y, how, [], () => q ? [x+(Math.random()-.5)*300, y+(Math.random()-.5)*150] : null) } if (!ward) return amb.hear(t, 0, 0, how, [[0, 0, .9]], () => [40*(Math.random()-.5)*8, 60])
   const tubes = []; L.lights.forEach((q, i) => { const [a, b] = Ward.at(q.pos[0], q.pos[1]).map(v => v/S), p = lamps.power[i] || 0; if (Math.hypot(a-x, (b-y)*2) > 200) { lit[i] = p; return } if (p > .02) tubes.push([a, b, p]); const was = lit[i] ?? p; if (q.mood === 'fail' && !calm.matches) { if (was > .3 && p < .06) amb.at('tink', a, b, {v: .36}); if (was < .06 && p > .3) amb.at('strike', a, b, {v: .3}) } lit[i] = p })
   if (!my.beaten && w.here === 'boss') { const n = Math.floor(clock*1.25/6.283); if (lit.breath !== n) { lit.breath = n; const [a, b] = Ward.at(...L.nurse); amb.at('breath', a/S, b/S, {v: 1.1, reach: 6}) } }
   amb.hear(t, x, y, how, tubes, () => { const [a, b] = Ward.tile(me.x, me.y), can = L.spaces.filter(q => q.name && !q.painted && q.id !== w.here && !hiddenAway(q.secret)).map(q => [(q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2]).filter(([c, d]) => { const n = Math.hypot(c-a, d-b); return n > 5 && n < 22 }), p = can[Math.floor(Math.random()*can.length)]; return p && Ward.at(...p).map(v => v/S) })
@@ -476,14 +511,14 @@ function walk(dt) {
 // ---- developer mode's way in (dev.js) ----
 const dev = {
   get escaping() { return away && !beyond }, set quiet(v) { quiet = v }, get quiet() { return quiet },
-  open() { my.open = my.called = my.lamp = true; w.left = true; if (!ward) place(true) },
-  lie() { my.beaten = true; absent() }, first() { place(false); me.x = 256; me.y = 320; sign.textContent = '' }, fight(id) { dev.open(); trying(() => id === 'boss' ? nurse() : id === C.special.enemy ? special() : battle(id)) },
-  place(id) { dev.open(); const q = Ward.byId[id]; if (q.secret) Ward.shown.add(q.secret); if (id === 'ward') [me.x, me.y] = Ward.pt(V.desk.go); else { const [a, b, c, d] = q.rect, all = []; for (let i = a+.8; i < c-.5; i += .5) for (let j = b+.8; j < d-.5; j += .5) { const p = Ward.at(i, j); if (Ward.free(...p, w.doors)) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), p]) } if (!all.length) throw Error('no floor to stand on'); [me.x, me.y] = all.sort((p, k) => p[0]-k[0])[0][1] } cam.x = me.x; cam.y = me.y; target = want = null; route = []; gloom = 1 },
+  open() { my.open = my.called = my.lamp = true; w.left = true; if (!ward) place(true) }, down() { if (F === 2) { floor(1); place(true) } }, async place2(id) { my.open = my.called = my.lamp = true; my.lift = Math.max(2, my.lift); await lab.load(); floor(2); const [a, b, c, d] = lab.byId[id].rect, all = []; for (let i = a+.6; i < c-.4; i += .5) for (let j = b+.6; j < d-.4; j += .5) if (lab.free(...lab.at(i, j))) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), i, j]); const q = id === 'reception' ? [0, ...DESK2] : all.sort((p, k) => p[0]-k[0])[0]; enter(q[1], q[2]) }, gas(v) { for (const q of lab.gas) { q.on = v; q.left = v ? 0 : q.back } },
+  lie() { my.beaten = true; absent() }, first() { if (F === 2) floor(1); place(false); me.x = 256; me.y = 320; sign.textContent = '' }, fight(id) { dev.open(); trying(() => id === 'boss' ? nurse() : id === C.special.enemy ? special() : battle(id)) },
+  place(id) { dev.down(); dev.open(); const q = Ward.byId[id]; if (q.secret) Ward.shown.add(q.secret); if (id === 'ward') [me.x, me.y] = Ward.pt(V.desk.go); else { const [a, b, c, d] = q.rect, all = []; for (let i = a+.8; i < c-.5; i += .5) for (let j = b+.8; j < d-.5; j += .5) { const p = Ward.at(i, j); if (Ward.free(...p, w.doors)) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), p]) } if (!all.length) throw Error('no floor to stand on'); [me.x, me.y] = all.sort((p, k) => p[0]-k[0])[0][1] } cam.x = me.x; cam.y = me.y; target = want = null; route = []; gloom = 1 },
   hunt() { dev.open(); my.itemized = false; trying(other) }, escape() { dev.place('treat'); my.treated = 0; my.improved = false; trying(treatment) }, after() { dev.place('boss'); trying(beaten) }, notice() { my.called = my.lamp = true; nags = C.callbox.presses-1; trying(nag) }, bill() { trying(invoice) },
   fit(v) { my.fit = v; for (const q of L.secrets) q.fit <= v ? Ward.shown.add(q.id) : Ward.shown.delete(q.id) }, heal(v) { my.current_vitality = v || my.maximum_vitality; if (!v) my.current_focus = my.maximum_focus; readout() }, level() { B.levelUp(my, C); readout() },
   unlock() { w.doors.forEach(d => d.locked = false) }, keys() { my.keys = L.keys.map(k => k.id); my.lift = 2 }, items() { for (const k in C.items) my.items[k] = Math.max(1, my.items[k] || 0) }, map() { my.directory = w.plan = true; for (const q of L.spaces) if (!q.secret) w.seen.add(q.id); my.rooms = true; w.doors.forEach(d => d.known = true) }
 }
-if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {dev, who: chosen, get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+if (file?.file.ward === 2) await lab.load(); if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {dev, lab, enter, ascend, where: () => F === 2 ? lab.name(me.x, me.y) || w.here : Ward.name(me.x, me.y) || w.here, get floor() { return F },  who: chosen, get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (busy) return; sfx('button_press'); if (doings() === filed) return ok(); trying(async () => { if (await ask('Return to title', 'Anything since your file was last saved will not be kept. Files are saved at the nurses station.', ['Leave anyway', 'Stay']) === 0) ok() }) }
   run((t, dt) => {
@@ -491,15 +526,15 @@ await new Promise((ok, no) => {
     const wide = ward, full = ROOM
     if (wide) {
       const W = innerWidth, H = innerHeight; cam.k = Math.sqrt(W*H)/(V.wide/V.size); if (key !== size) { size = key; cv.width = Math.round(W*d); cv.height = Math.round(H*d); cv.style.width = W+'px'; cv.style.height = H+'px' } z = cam.k*d
-      const e = 1-Math.exp(-dt*4), H2 = H/2; cam.x += (me.x-cam.x)*e; cam.y += (me.y-24-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
+      const e = 1-Math.exp(-dt*4), H2 = H/2; const to = eye || [me.x, me.y-24]; cam.x += (to[0]-cam.x)*e; cam.y += (to[1]-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
     if (beyond) return
-    const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health((Math.random() < .5 ? -1 : 1)*(1+Math.floor(Math.random()*IDLE_MOST)))) await interrupted() }) }
+    const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (F === 2) { const n = lab.tick(dt, me.x, me.y, !busy); if (n) gassed(n) } if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health((Math.random() < .5 ? -1 : 1)*(1+Math.floor(Math.random()*IDLE_MOST)))) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true; tread() }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()
     symptoms(); act.hidden = !near || busy > 0; hint.style.visibility = act.hidden ? '' : 'hidden'; if (near && act.textContent !== THINGS[near].label) act.textContent = THINGS[near].label
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, wide ? cam.ox*d : 0, wide ? cam.oy*d : 0); g.imageSmoothingEnabled = !wide || z < 2; g.imageSmoothingQuality = 'high'; if (wide) { g.imageSmoothingEnabled = false; scenery() } else g.drawImage(art.room, 0, 0, ...full)
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, wide ? cam.ox*d : 0, wide ? cam.oy*d : 0); g.imageSmoothingEnabled = !wide || z < 2; g.imageSmoothingQuality = 'high'; if (F === 2 && wide) { g.imageSmoothingEnabled = z < 2; floor2() } else if (wide) { g.imageSmoothingEnabled = false; scenery() } else g.drawImage(art.room, 0, 0, ...full)
     if (!wide) {
     if (my.open) g.drawImage(art.door_open, 970*K, 230*K, 200*K, 490*K)
     if (my.lamp) { g.globalAlpha = my.open || calm.matches ? 1 : .72+.28*Math.sin(t*3.2); g.drawImage(art.lamp, 1172*K, 414*K, 38*K, 46*K); g.globalAlpha = 1 }
@@ -510,14 +545,15 @@ await new Promise((ok, no) => {
     if (guard && guard.y < me.y) club()
     g.save(); g.translate(me.x, me.y-(lying ? 14*lying : 0)); if (lying) g.rotate((me.back ? 1 : -1)*1.45*lying)
     if (my.status.length) aura(t)
-    if (wide) g.drawImage(figures[0].body, -figures[0].foot[0], -FOOT[chosen][1]); else g.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
+    if (wide && F !== 2) g.drawImage(figures[0].body, -figures[0].foot[0], -FOOT[chosen][1]); else g.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, -(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), -FOOT[chosen][1], 144, 128)
     g.restore(); if (guard && guard.y >= me.y) club()
     listen(t, dt)
-    if (wide) { for (const q of crowd) if (q.near) stand(q); front(); lamps.air(g, t); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); if (gloom > 0) { gloom = Math.max(0, gloom-dt/.8); if (!calm.matches) { g.fillStyle = `rgba(0,0,0,${.6*gloom*gloom})`; g.fillRect(0, 0, cv.width, cv.height) } } g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) }
+    if (F === 2 && wide) { g.imageSmoothingEnabled = z < 2; lab.front(g, me.x, me.y, you2); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) } else if (wide) { for (const q of crowd) if (q.near) stand(q); front(); lamps.air(g, t); g.setTransform(1, 0, 0, 1, 0, 0); lamps.corners(g, cv.width, cv.height); if (gloom > 0) { gloom = Math.max(0, gloom-dt/.8); if (!calm.matches) { g.fillStyle = `rgba(0,0,0,${.6*gloom*gloom})`; g.fillRect(0, 0, cv.width, cv.height) } } g.setTransform(z, 0, 0, z, cam.ox*d, cam.oy*d) }
     const shadeAll = () => wide ? g.fillRect(-cam.ox/cam.k, -cam.oy/cam.k, innerWidth/cam.k, innerHeight/cam.k) : g.fillRect(0, 0, ...full)
     let shade = calm.matches || wide ? 0 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .93 ? .16 : .03+.02*Math.sin(t*9)                                    // tired fluorescent tube
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,0,0,${shade})`; shadeAll()
-    if (hit) { const u = Math.min(1, (t-hit.t)/PULSE); const c = Math.max(0, Math.sin(Math.PI*Math.min(1, u*1.1)))*.75, k = v => Math.round(255-(255-v)*c); g.globalCompositeOperation = 'multiply'; g.fillStyle = hit.n < 0 ? `rgb(255,${k(40)},${k(32)})` : `rgb(${k(60)},255,${k(110)})`; shadeAll() }
+    if (hit?.brief && t-hit.t > PULSE*.9) hit = null
+    if (hit && !hit.brief) { const u = Math.min(1, (t-hit.t)/PULSE); const c = Math.max(0, Math.sin(Math.PI*Math.min(1, u*1.1)))*.75, k = v => Math.round(255-(255-v)*c); g.globalCompositeOperation = 'multiply'; g.fillStyle = hit.n < 0 ? `rgb(255,${k(40)},${k(32)})` : `rgb(${k(60)},255,${k(110)})`; shadeAll() }
     g.globalCompositeOperation = 'source-over'
     if (hit) { const u = Math.min(1, (t-hit.t)/PULSE); g.font = '30px VT323,monospace'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#000'; g.fillStyle = hit.n < 0 ? '#ff5a45' : '#5dff94'; const w = (hit.n > 0 ? '+' : '-')+Math.abs(hit.n), y = me.y-100-u*22; g.strokeText(w, me.x, y); g.fillText(w, me.x, y) }
     const f = my.current_vitality/my.maximum_vitality, beatTime = f > .5 ? 1.07 : f > .25 ? .53 : .36                                          // the trace quickens as Vitality falls, and ends flat

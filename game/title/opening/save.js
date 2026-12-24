@@ -7,8 +7,10 @@ const VERSION = 2, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11,
 const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker']
 const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave']
 const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save']
+const spare = (list, n) => [...list, ...Array.from({length: n-list.length}, (_, i) => 'spare'+(list.length+i))]
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
-  rooms: ['ward', 'h1', 'med_in', 'med', 'h2', 'treat_in', 'treat', 'boss_in', 'boss', 'lift_in', 'lift', 'h3', 'conta_in', 'conta', 'maint_in', 'maint', 'wait_in', 'wait', 'assess_in', 'assess', 'h5', 'h6', 'supply_in', 'supply', 'h7', 'h9', 'contb_in', 'contb', 'h10', 'pat_in', 'pat', 'unl_in', 'unl', 'far']}}
+  rooms: ['ward', 'h1', 'med_in', 'med', 'h2', 'treat_in', 'treat', 'boss_in', 'boss', 'lift_in', 'lift', 'h3', 'conta_in', 'conta', 'maint_in', 'maint', 'wait_in', 'wait', 'assess_in', 'assess', 'h5', 'h6', 'supply_in', 'supply', 'h7', 'h9', 'contb_in', 'contb', 'h10', 'pat_in', 'pat', 'unl_in', 'unl', 'far']},
+  2: {keys: spare([], 3), doors: spare(['g1', 'g2', 'g3', 'g4', 'g5'], 11), found: 17, rooms: spare(['reception', 'arrive', 'south', 'records', 'west', 'gown', 'wash', 'glove', 'east', 'specimen', 'cold', 'north', 'observe', 'treat', 'quar', 'office', 'lift', 'pn', 'pw', 'pe', 'sc', 'wc', 'ec', 'nc', 'dc'], 34)}}          // level 2: doors are its gas areas. Name a spare when something new needs a place; never reorder
 const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized']
 // ------------------------------
 const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', LETTERS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ', KEY = 'shape-file-'

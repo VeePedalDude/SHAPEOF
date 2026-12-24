@@ -75,6 +75,8 @@
 - The Lab Director standing and dead is KC's `assets/source/level2/lab director, in the room.png` (KC, 2026-12-24). No blood in the art: it is added in the game
 - The Lab Director in a fight is KC's `assets/source/level2/lab director, fight.png` (KC, 2026-12-24). His face's halves match about the middle line, x = 512, so he can come apart down it
 - The Lab Director's two attacks and three-step defeat are KC's `assets/source/level2/lab director, attacks and defeat.png` (KC, 2026-12-24)
+- Mara's treatment on level 2 is KC's `assets/source/level2/treatment, mara.png`, four panels (KC, 2026-12-24)
+- Level 2's map "seems fine", so it is built from the draft; KC gives his final word once he has walked it (KC, 2026-12-24). Keep it easy to move
 - The same guard appears on every level, in the same white uniform, to tie the hospital together. He is KC's `assets/source/characters/guard.png` (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
@@ -104,4 +106,5 @@
 - The first-person hunt. KC said go ahead with the mirror as the way in (2026-12-23). Still Claude's, waiting on KC: the four other rewards on the bill (portable file, visitor list, staff elevator pass, itemized dispute; none built), every word in it, the bill always being in the last place you look, the lights failing and The Observer following once you have it (it does no harm), and needing FIT 10
 - Level 2: KC has new image prompts for the clean look (main scene, walls and floor, decontamination gear, furniture, fight backdrop, guard, the Lab Director). What the Lab Director looks like is Claude's draft (a face with two identical halves), waiting on KC. Still open: whether you can run through the gas and lose health, and whether areas switch back on
 - Level 2 gas, unless KC says otherwise: you can run through it and lose health, and a few areas switch back on by themselves (Claude's defaults)
-- Level 2's map: Claude's draft is `docs/level2_map_draft.png` (rooms, five gas areas with their levers, two hidden rooms at FIT 30 and 40). Not approved yet, and nothing is built from it
+- Level 2's map: Claude's draft is `docs/level2_map_draft.png` (rooms, five gas areas with their levers, two hidden rooms at FIT 30 and 40). Built 2026-12-24 without the hidden rooms, waiting on KC's walk through it
+- Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
