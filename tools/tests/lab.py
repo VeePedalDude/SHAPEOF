@@ -7,7 +7,7 @@ FLOOD="""()=>{const l=__room.lab,G=.25,key=(a,b)=>a+','+b,L=l.L,run=clear=>{cons
  const main=run(new Set(['g1','g3','g4']));return{order,bad,stuck,director:near(main,L.director,2.5)}}"""
 with sync_playwright() as p:
     g=Game(p,who,384,686,True); ok=lambda c,m:(print(('ok    ' if c else 'FAIL  ')+m),fails.append(m) if not c else 0); fails=[]
-    g.js("()=>{__room.my.lift=2;__room.me.x=__room.THINGS.lift.go[0];__room.me.y=__room.THINGS.lift.go[1]}"); g.wait(400); g.tap('#op .act'); t=g.talk(); g.g.wait_for_function("__room.floor===2&&!__room.busy",timeout=30000); ok(True,f'the elevator goes up ({t})'); g.wait(1800); g.shot('lab_arrive')
+    g.js("()=>{__room.my.lift=2;__room.me.x=__room.THINGS.lift.go[0];__room.me.y=__room.THINGS.lift.go[1]}"); g.wait(400); g.tap('#op .act'); g.g.wait_for_selector('.over.cabin'); g.wait(500); g.shot('cabin_in'); g.g.wait_for_selector('.cabin .near',timeout=60000); g.wait(900); g.shot('cabin_choose'); g.g.locator('.cabin .dot[data-floor="4"]').click(); g.wait(200); t=g.g.locator('.cabin p').text_content(); g.ride(2); g.wait(1500); g.shot('cabin_ride'); g.g.wait_for_function("__room.floor===2&&!__room.busy",timeout=30000); ok(True,f'the elevator goes up ({t})'); g.wait(1800); g.shot('lab_arrive')
     r=g.js(FLOOD); print(r); ok(not r['bad'],'every room can be reached'); ok(not r['stuck'],'everything you can use can be walked to'); ok(len(r['order'])==5,'every lever can be reached without walking through gas'); ok(r['director'],'levers 1, 3 and 4 are enough to reach the Director')
     for n,a,b in(('gas3',9.4,-5),('gas2',21,34.4),('gas4',9.5,-13.4)): g.js("([a,b])=>{__room.enter(a,b);__room.my.current_vitality=50}",[a,b]); g.wait(900); g.shot('lab_'+n)
     g.js("__room.my.current_vitality=50")

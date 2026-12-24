@@ -28,6 +28,8 @@ class Game:
         q='.over.talk:not(.care)'; s.g.wait_for_selector(q,timeout=60000); o=[]
         while s.g.locator(q).count(): o.append(s.g.locator('.over.talk p').text_content()); s.tap('.over.talk>button'); s.wait(140)
         return o
+    def ride(s,n):                                       # inside the elevator: press a floor and arrive
+        s.g.wait_for_selector('.over.cabin .near',timeout=60000); s.wait(900); s.g.locator(f'.cabin .dot[data-floor="{n}"]').click()
     def more(s): s.wait(450); return s.talk() if s.g.locator('.over.talk:not(.care)').count() else []
     def win(s):                                          # plays a fight with right answers and never runs out of Vitality
         s.g.wait_for_selector('.over.battle',timeout=20000)

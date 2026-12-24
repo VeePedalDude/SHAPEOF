@@ -82,7 +82,7 @@
 - Level 2's fight background is KC's `assets/source/level2/fight background.png` (KC, 2026-12-24)
 - Level 2 has its own, stronger enemies, added to the pool (KC, 2026-12-24)
 - The laboratory's own enemies are KC's sheet `assets/source/level2/enemies.png`, all but the one with the gas handle for a head, which he left out (KC, 2026-12-24)
-- The Lab Director leaves the elevator key. It opens the next floor and also goes back to the first (KC, 2026-12-24). The elevator may get its own art
+- The Lab Director leaves the elevator key. It opens the next floor and also goes back to the first (KC, 2026-12-24). The elevator's inside is KC's picture, `assets/source/elevator.png` (doors closed and open; KC, 2026-12-24)
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)
 - The special item is also a strong attack in a fight, with a serious cooldown, and you see it when it is used (KC, 2026-12-24)
@@ -121,6 +121,7 @@
 - Level 2 gas, unless KC says otherwise: you can run through it and lose health, and a few areas switch back on by themselves (Claude's defaults)
 - Level 2's map: Claude's draft is `docs/level2_map_draft.png` (rooms, five gas areas with their levers, two hidden rooms at FIT 30 and 40). Built 2026-12-24 without the hidden rooms, waiting on KC's walk through it
 - The Lab Director's fight, Claude's until KC says: he comes apart down the middle as he loses health, with light in the gap that turns from blue to gas green; health 228, hits 17 to 24; the names Open Hand, Closer Look and Both Halves Agree and his lines; closing up again halves your next hit; he can leave you Measured, Clean Hands or Under Review; he leaves no item
+- The elevator ride, Claude's until KC says: a panel of six (1 at the bottom, matching the six planned levels), about 1.5 seconds a floor, warm light behind the doors on level 1 and blue-white on level 2, the motor hum and two-note bell
 - Level 2's ending and treatment, Claude's until KC says: the same guard scene as level 1, waking at Reception with the key to level 3; the escape starts in Treatment and ends at the elevator you arrived in, and gas fills the ways instead of doors locking; the same time, level-up and FIT 5 as level 1
 - Level 2's seven enemies come from KC's "Ward Encounters II" (The Observer stays behind the mirrors). Claude's until KC says: their numbers, move names, lines and tricks (`trait` in `combat.json`), and that level 1's enemies still turn up there a quarter as often. Level 2's never come down to level 1
 - The laboratory's seven, Claude's until KC says: their names (One Size, The Specimen, The Close Study, Both Hands, The Cross Section, The Peer Review, Best Before), numbers, lines and tricks. The rusty seven still turn up about a third as often (`floor2` in `combat.json`)
