@@ -57,6 +57,8 @@
 | 2026-12-23 | Fights need a lot more movement; the fight music needs more aggressive synth sounds; the music rig gets a drum machine for the missing drums |
 | 2026-12-23 | The fight drums should be crunchier (`bus.crunch` in the metal kit) |
 - Saving is old school (KC, 2026-12-23, from a list of options): at the nurses station, with a code to write down
+- The long save code stays, and the slip doesn't mention that Continue has the file anyway: some players will write it all down (KC, 2026-12-23). If the browser can't keep the file, the slip still says so plainly
+- Little gags like that one get added through the game (KC, 2026-12-23)
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out

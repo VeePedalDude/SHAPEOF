@@ -16,7 +16,7 @@ def alter(g,who,done):                                       # a run with someth
 with sync_playwright() as p:
     for who in (0,1,2):
         print(['Mara','Daniel','Morgan'][who]); g=Game(p,who,390,780,True); alter(g,who,who>0); g.put(*g.js("(()=>{const[x,y]=__room.Ward.pt(__room.Ward.PAINTED.desk.go);return __room.Ward.tile(x,y)})()"))
-        code,words=save(g,f'save_code{who}'); was=g.js(STATE); check('kept on this device','Continue will find it' in words,words); check('nothing covers the code',g.js("document.documentElement.scrollWidth<=innerWidth"))
+        code,words=save(g,f'save_code{who}'); was=g.js(STATE); check('kept on this device','Retain this code' in words and 'not kept' not in words,words); check('nothing covers the code',g.js("document.documentElement.scrollWidth<=innerWidth"))
         g.tap('.back'); g.wait(500); check('leaving right after a save asks nothing',g.g.locator('.over.care').count()==0); g.g.wait_for_selector('#op',state='detached',timeout=20000)
         g.g.reload(); g.wait(500); files(g); g.shot(f'save_files{who}'); check('one file listed',g.g.locator('.file:not(:disabled)').count()==1)
         g.tap('.file:not(:disabled)'); up(g); now=g.js(STATE); diff={k:(was.get(k),now.get(k)) for k in {*was,*now} if was.get(k)!=now.get(k)}; check('everything came back by Continue',not diff,diff); g.shot(f'save_back{who}')
