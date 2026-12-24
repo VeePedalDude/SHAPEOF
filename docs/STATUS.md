@@ -131,10 +131,10 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Seven more, rarer, from Ward Encounters II (`floor: 2` in `combat.json`), each with a trick; a computer player loses about twice as much Vitality to them as to level 1's (`tools/tests/balance.py`). They never come at Reception, Treatment, the elevators, the Director's Office, or in the gas. Tests: `lab_foes.py 0 rust`, pictures: `fights.py rust`.
 - 16 things to pick up (`floor2.found` in `combat.json`), nine of them new kinds; drawings for using them in `useitem.js`. New enemies drop some of them.
 - With the Director's key the elevator asks which floor. Both floors are remembered, also by the save code (`save.js`, VERSION 3; older codes still load).
-- The special item each patient carries from boss to boss is in Belongings, shown changing right after a boss, and full size when tapped (`behold()` in `room.js`). Daniel's and Mara's six stages are in; Morgan's says PLACEHOLDER until her sheet comes (`tools/opening/make_keepsakes.py`, then add the name to `drawn` in `combat.json`).
+- The special item each patient carries from boss to boss is in Belongings, shown changing right after a boss, and full size when tapped (`behold()` in `room.js`). All three patients' six stages are in (`tools/opening/make_keepsakes.py`, then add the name to `drawn` in `combat.json`).
 - In a fight the special item is a fifth button: `unleash()` in `battle.js`, `keepsake()` in `stage.js`, numbers in `keepsakes`. The cooldown is saved. Test: `keepsake.py`.
 - `tools/tests/lab_items.py` picks up and uses everything and rides the elevator both ways.
-- Not there yet: a mini boss, the special items' pictures, elevator art, the two hidden rooms, its own music, level 3.
+- Not there yet: a mini boss, elevator art, the two hidden rooms, its own music, level 3.
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.
 - Checked: `tools/tests/lab.py` (every room reachable, all five levers reachable without touching gas, 1, 3 and 4 alone open the way to the Director, the gas, saving and coming back by code), pictures of every room at phone size, level 1's playthrough and save tests. Not checked: a real phone, or by ear (the gas hisses).
