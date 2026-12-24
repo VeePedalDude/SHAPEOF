@@ -94,6 +94,20 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Checked: `tools/tests/saves.py` for all three patients, 40,000 random runs through the code and back, the playthrough. Not checked: a real phone.
 - `index.html` and `.nojekyll` at the top of the repo are for GitHub Pages, which KC has to switch on (Settings, Pages, branch main, root). The game would then be at veepedaldude.github.io/SHAPEOF.
 
+## Gags and the negative status list (2026-12-23)
+| Status | From | What it does | Aura |
+|---|---|---|---|
+| Uneven Footing | Left Slipper | You walk slower | orange |
+| Unfiled | Discarded Clip | Fights give half the XP | bone |
+| On Hold | Continuity Token | They go first in every fight | blue |
+| Complaint on File | Complaint Form | They find you twice as often | pink |
+| Very Brave | Participation Sticker | You can't guard | yellow |
+| Carried Over, Visiting Hours, Incomplete, Clean Hands, Measured, Outvoted, Pending Discharge, Under Review | enemies, in fights | as before | a colour each |
+
+- Names are listed under the Vitality bar too. Wash basins clear them all, a Sanitizing Wipe clears one, losing a fight clears them.
+- Save codes are version 2, so their lists can grow. Codes from version 1 still load (tested).
+- Checked: `tools/tests/gags.py`, the save test, the playthrough. A speech recogniser made out most of the notice. Not checked: by ear, or a real phone.
+
 **Next:** the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,

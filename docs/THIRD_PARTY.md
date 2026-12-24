@@ -15,3 +15,4 @@
 | SHRUB (Xfer Inc.) | No longer used. Earlier title music was played on it and recorded; firmware was never in the repo or the game | https://xferrecords.com | All rights reserved, free to use; not open source |
 | fm1-emu | Ran SHRUB for the recordings; not in the repo | https://github.com/joakimeriksson/fm1-emu | MIT |
 | Silkscreen | Opening: form headings | Google Fonts | SIL OFL 1.1 |
+| Flite 2.2 (kal16 voice) | Reads the call box's robot notice into `voice0-3.mp3`; the program is not in the repo | https://github.com/festvox/flite | BSD-style (Carnegie Mellon) |

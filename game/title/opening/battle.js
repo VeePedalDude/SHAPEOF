@@ -55,7 +55,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
     o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row))
     const show = () => { hp.style.width = foe.hp/E.hp*100+'%'; const f = my.current_vitality/my.maximum_vitality; stats.classList.toggle('low', f < .26)
       const extra = who === 'Mara' ? ['Closure', st.streak+' / '+T.mara_streak] : who === 'Daniel' ? ['Carried', st.carry] : ['Shelter', st.shelter]
-      stats.replaceChildren(el('strong', {textContent: who}), ...[['Vitality', my.current_vitality+'/'+my.maximum_vitality], ['Focus', my.current_focus], ['FIT', my.fit+'%'], extra].map(([a, b]) => el('p', {}, a, el('span', {textContent: b}))), ...my.status.map(k => el('em', {textContent: C.statuses[k]?.name || k}))) }
+      stats.replaceChildren(el('strong', {textContent: who}), ...[['Vitality', my.current_vitality+'/'+my.maximum_vitality], ['Focus', my.current_focus], ['FIT', my.fit+'%'], extra].map(([a, b]) => el('p', {}, a, el('span', {textContent: b}))), ...my.status.map(k => el('em', {textContent: C.statuses[k]?.name || k, style: `--ill:${C.statuses[k]?.color}`}))) }
     const say = (...t) => { ask.replaceChildren(...t.map(x => el('p', {textContent: x}))) }, tell = async (secs, ...t) => { say(...t); await wait(secs, sig) }
     const move = (n, f, ms) => { if (!calm.matches) n.animate(f, {duration: ms, easing: 'ease-out'}) }, desk = () => move(o.querySelector('.desk2'), [{transform: 'translate(5px,4px)'}, {transform: 'translate(-4px,-2px)'}, {transform: 'none'}], 240)
     const number = (n, mine) => { pop.textContent = (n > 0 ? '+' : '-')+Math.abs(n); pop.className = 'pop now '+(mine ? 'mine ' : '')+(n > 0 ? 'good' : ''); pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = '' }
@@ -110,11 +110,12 @@ async function fight({s, sig, my, who, id, layer, C}) {
     }
     (async () => {
       show(); await tell(1.3, E.boss ? 'Your discharge requires her consent.' : `${E.name} would like a word.`)
+      if (has('hold')) { await tell(1.4, C.statuses.hold.name, 'They go first.'); await enemy(); if (my.current_vitality <= 0) return lose() }
       for (;;) {
         st.guard = false; let used = false
         while (!used) {
           say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
-          if (i === 0) used = await act(); else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
+          if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); S.run(); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
         if (foe.hp <= 0) break; if (my.current_vitality <= 0) return lose()
@@ -123,7 +124,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
       }
       // won
       music(''); sfx('success'); S.die(); row.replaceChildren()
-      const money = int(...E.money), lines = [`XP +${E.xp}`]; my.xp += E.xp; my.money += money; if (money) lines.push(`Money +${money}`); if (E.drop && R() < E.drop[1]) { my.items[E.drop[0]] = (my.items[E.drop[0]] || 0)+1; lines.push(C.items[E.drop[0]].name) }
+      const money = int(...E.money), xp = has('unfiled') ? Math.ceil(E.xp/2) : E.xp, lines = [`XP +${xp}`]; my.xp += xp; my.money += money; if (money) lines.push(`Money +${money}`); if (E.drop && R() < E.drop[1]) { my.items[E.drop[0]] = (my.items[E.drop[0]] || 0)+1; lines.push(C.items[E.drop[0]].name, ...afflict(my, C, E.drop[0])); show() }
       await tell(1.2, E.end); const go = async (...t) => { say(...t); const b = el('button', {textContent: 'Continue'}); row.replaceChildren(b); await choose([b], row); row.replaceChildren() }; await go(...lines)
       while (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); sfx('restore', 1.6); show(); await go(`Level ${my.level}`, `Vitality +${T.level_vitality}, Focus +${T.level_focus}, ${my.gift[0].toUpperCase()+my.gift.slice(1)} +2`, 'Improvement has been recorded.') }
       done('won')
@@ -141,5 +142,7 @@ function use(my, k, C, st) {
   if (q.focus) { const n = Math.min(my.maximum_focus-my.current_focus, Math.round(q.focus*half)); if (!n) return {lines: ['Your Focus is already full.']}; my.items[k]--; my.current_focus += n; return {n, lines: [`Focus +${n}.`], good: true} }
   return {lines: ['It has no use here.']}
 }
-return {fight, use, levelUp, next, sums, pattern}
+// Useless items each leave a negative status on whoever picks them up ("gives" in combat.json)
+const afflict = (my, C, k) => { const s = C.items[k].gives; if (!s || my.status.includes(s)) return []; my.status.push(s); return [`${C.statuses[s].name}. ${C.statuses[s].text}`] }
+return {fight, use, afflict, levelUp, next, sums, pattern}
 }

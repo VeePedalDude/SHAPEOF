@@ -59,6 +59,9 @@
 - Saving is old school (KC, 2026-12-23, from a list of options): at the nurses station, with a code to write down
 - The long save code stays, and the slip doesn't mention that Continue has the file anyway: some players will write it all down (KC, 2026-12-23). If the browser can't keep the file, the slip still says so plainly
 - Little gags like that one get added through the game (KC, 2026-12-23)
+- The call box takes 1 health for each further press; ten in a row and a robot voice reads an overly wordy administrative warning, then it takes 10 (KC, 2026-12-23)
+- Every useless item has a negative status; whoever has a negative status pulses with a coloured aura (KC, 2026-12-23)
+- Standing still randomly gives or takes health (KC, 2026-12-23)
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -82,3 +85,5 @@
 - Does the finished game stay in the browser?
 - Which engine? (Depends on the two above.)
 - Saving: the words on the slip and the Continue screen, one file per patient, and saves costing debt are Claude's, waiting on KC
+- Negative status list: which useless item gives what, the five new statuses, the colours, and that you get one by picking the item up (not by using it) are Claude's, waiting on KC. So are the call box notice's words
+- Standing still: 1 to 3 either way, even odds, once a minute (Claude's numbers)

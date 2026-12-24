@@ -32,14 +32,19 @@
  },
  "special": {"enemy": "examiner", "key": "office", "at": [-15.8, -26.4]},
  "statuses": {
-  "carried": {"name": "Carried Over", "text": "You lose Vitality each turn, and more every turn after."},
-  "visiting": {"name": "Visiting Hours", "text": "You can't flee until the visit is over."},
-  "incomplete": {"name": "Incomplete", "text": "One answer is blacked out. It may be the right one."},
-  "clean": {"name": "Clean Hands", "text": "You can't use items in a fight. Your hands are too clean."},
-  "measured": {"name": "Measured", "text": "They know exactly where you end. Hits hurt more."},
-  "outvoted": {"name": "Outvoted", "text": "The answers trade places while you read."},
-  "pending": {"name": "Pending Discharge", "text": "You are nearly not a patient. Healing works half as well."},
-  "review": {"name": "Under Review", "text": "You have a third less time to answer."}
+  "carried": {"color": "#ff4636", "name": "Carried Over", "text": "You lose Vitality each turn, and more every turn after."},
+  "visiting": {"color": "#b98cff", "name": "Visiting Hours", "text": "You can't flee until the visit is over."},
+  "incomplete": {"color": "#8f8f98", "name": "Incomplete", "text": "One answer is blacked out. It may be the right one."},
+  "clean": {"color": "#9ff5ff", "name": "Clean Hands", "text": "You can't use items in a fight. Your hands are too clean."},
+  "measured": {"color": "#c8ff4a", "name": "Measured", "text": "They know exactly where you end. Hits hurt more."},
+  "outvoted": {"color": "#ff8a2a", "name": "Outvoted", "text": "The answers trade places while you read."},
+  "pending": {"color": "#5dffb0", "name": "Pending Discharge", "text": "You are nearly not a patient. Healing works half as well."},
+  "review": {"color": "#d13cff", "name": "Under Review", "text": "You have a third less time to answer."},
+    "uneven": {"color": "#e8a33d", "name": "Uneven Footing", "text": "One foot is wearing a slipper. You walk slower."},
+    "unfiled": {"color": "#d8d2c0", "name": "Unfiled", "text": "Your records came loose. Fights give half the XP."},
+    "hold": {"color": "#4fb4ff", "name": "On Hold", "text": "Your request is in the queue. They go first in every fight."},
+    "complaint": {"color": "#ff5fa8", "name": "Complaint on File", "text": "Someone will be with you. Someone will keep being with you. They find you twice as often."},
+    "brave": {"color": "#ffe04a", "name": "Very Brave", "text": "You are too brave to guard."}
  },
  "items": {
   "broth": {"name": "Lukewarm Broth", "text": "It was warm for someone.", "vitality": 25},
@@ -52,16 +57,29 @@
   "badge": {"name": "Her Shift Badge", "text": "It is still on duty. The photo is of you.", "fit": 5, "taken": "Her Shift Badge is pinned to your chest."},
   "tooth": {"name": "Labeled Tooth", "text": "The label has your room number on it. You have all of yours.", "fit": 5, "taken": "You counted again. The tooth is yours."},
   "shard": {"name": "Piece of Mirror", "text": "It shows the back of your head.", "fit": 3, "taken": "The Piece of Mirror turned around."},
-  "clip": {"name": "Discarded Clip", "text": "A record no longer requires its fastener."},
-  "token": {"name": "Continuity Token", "text": "A continuity request for an unavailable recipient."},
-  "slipper": {"name": "Left Slipper", "text": "The right one is on another floor.", "gag": ["You put it on.", "You take it off."]},
-  "form": {"name": "Complaint Form", "text": "Filled out in advance, for your convenience.", "gag": ["Your complaint has been resolved.", "No action was taken."]},
-  "sticker": {"name": "Participation Sticker", "text": "It says I WAS VERY BRAVE. It is not made out to you.", "gag": ["You put the sticker on.", "Nothing improves."]}
+  "clip": {"gives": "unfiled", "name": "Discarded Clip", "text": "A record no longer requires its fastener."},
+  "token": {"gives": "hold", "name": "Continuity Token", "text": "A continuity request for an unavailable recipient."},
+  "slipper": {"gives": "uneven", "name": "Left Slipper", "text": "The right one is on another floor.", "gag": ["You put it on.", "You take it off."]},
+  "form": {"gives": "complaint", "name": "Complaint Form", "text": "Filled out in advance, for your convenience.", "gag": ["Your complaint has been resolved.", "No action was taken."]},
+  "sticker": {"gives": "brave", "name": "Participation Sticker", "text": "It says I WAS VERY BRAVE. It is not made out to you.", "gag": ["You put the sticker on.", "Nothing improves."]}
  },
  "found": [["broth", 14.6, -20], ["slip", -16, 6.4], ["form", 35.4, -11.4], ["clip", -15.6, -8.6], ["token", 15.6, -7], ["salts", 22.4, 21], ["broth", -28.4, 9], ["sticker", 2.6, -40.4], ["slipper", -26, -30.6], ["saline", 34.6, 6], ["wipe", 12.6, 16.6], ["opinion", 22.6, -33.4], ["tooth", 35.6, -26.4], ["saline", 29.4, -25.2], ["shard", 35.4, 15.4], ["salts", 29.4, 20.6], ["wipe", 36, 20.4]],
  "morgan": [
   [["Who denied Jesus three times?", "Peter", "Thomas", "Judas"], ["Who built the ark?", "Noah", "Moses", "Abraham"], ["Who was swallowed by a great fish?", "Jonah", "Job", "Joel"], ["Who killed Abel?", "Cain", "Seth", "Enoch"], ["In which town was Jesus born?", "Bethlehem", "Nazareth", "Jericho"], ["Who betrayed Jesus for thirty pieces of silver?", "Judas Iscariot", "Pontius Pilate", "Barabbas"], ["What did God make on the first day?", "Light", "Animals", "The moon"], ["Who fought Goliath?", "David", "Samson", "Gideon"], ["Who led the Israelites out of Egypt?", "Moses", "Joshua", "Solomon"], ["Who was thrown into a den of lions?", "Daniel", "Ezekiel", "Elijah"], ["What is the first book of the Bible?", "Genesis", "Exodus", "Matthew"], ["Who baptized Jesus?", "John the Baptist", "Peter", "Paul"]],
   [["Which apostle took Judas's place?", "Matthias", "Barnabas", "Silas"], ["Who was the first king of Israel?", "Saul", "David", "Solomon"], ["Who was carried to heaven in a whirlwind?", "Elijah", "Elisha", "Isaiah"], ["On the road to which city was Saul struck blind?", "Damascus", "Emmaus", "Jericho"], ["How many days had Lazarus been in the tomb?", "Four", "Three", "Seven"], ["Who explained Pharaoh's dreams?", "Joseph", "Daniel", "Jacob"], ["Who was Abraham's wife?", "Sarah", "Rebekah", "Rachel"], ["In Islam, which angel brought the Quran to Muhammad?", "Jibril (Gabriel)", "Mikail (Michael)", "Israfil"], ["Which is the Jewish Day of Atonement?", "Yom Kippur", "Purim", "Hanukkah"], ["Which Gospel is not one of the Synoptics?", "John", "Mark", "Luke"], ["Who wrestled until daybreak and was renamed Israel?", "Jacob", "Isaac", "Esau"], ["Who asked to touch the wounds before he would believe?", "Thomas", "Andrew", "Philip"]],
   [["Which council of 325 condemned Arius?", "Nicaea", "Chalcedon", "Ephesus"], ["Who wrote The City of God?", "Augustine", "Aquinas", "Jerome"], ["What does a theodicy try to explain?", "Evil, if God is good", "The Trinity", "The end of the world"], ["Which council of 451 defined Christ's two natures?", "Chalcedon", "Nicaea", "Trent"], ["Apophatic theology describes God by:", "What God is not", "What God has done", "What God commands"], ["Who wrote the Summa Theologiae?", "Aquinas", "Augustine", "Anselm"], ["Who argued for God as that than which nothing greater can be conceived?", "Anselm", "Pascal", "Luther"], ["Filioque: the Spirit proceeds from the Father and:", "The Son", "The Church", "The Law"], ["Which teaching held that Christ only seemed to have a body?", "Docetism", "Arianism", "Pelagianism"], ["Pelagius was condemned for denying:", "Original sin", "The Resurrection", "The Virgin Birth"], ["Eschatology is the study of:", "Last things", "Angels", "The Church"], ["Who made the Latin translation called the Vulgate?", "Jerome", "Ambrose", "Origen"]]
- ]
+ ],
+  "callbox": {
+    "_": "KC: after the first call, every press costs 1 Vitality. Ten in a row and a robot voice reads this out, then takes 10. After changing the words, run tools/opening/make_voice.py",
+    "presses": 10,
+    "cost": 1,
+    "penalty": 10,
+    "title": "CALL BOX — AUTOMATED NOTICE",
+    "pages": [
+      "Attention, resident. This device has recorded ten consecutive requests for assistance, nine of which were made in the absence of a documented need, and one of which is this one.",
+      "Pursuant to the Continuity of Reassurance Policy, section eleven, subsection eleven, repeated use of the call box constitutes use of the call box, and will be treated as such.",
+      "Ten units of vitality will now be withheld for administrative purposes. These units are not lost. They are being held, and may be requested by pressing the call box.",
+      "Do not press the call box again unless this is an emergency. In an emergency, do not press the call box. Thank you for your patients."
+    ]
+  }
 }

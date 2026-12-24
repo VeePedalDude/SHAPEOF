@@ -32,6 +32,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
     python3 tools/tests/saves.py                saving, Continue and codes
+    python3 tools/tests/gags.py                 the call box and its voice, useless items, negative status, standing still
 Always build before testing or committing: it stamps file names so phones don't keep old files.
 
 ## Where things are
@@ -48,6 +49,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
 | Geometry and the map | `opening/ward.js` |
 | Treatment escape (first person) | `opening/challenge.js` |
+| Negative statuses, useless items, the call box notice | `opening/battle/combat.json` (`statuses`, `gives` on an item, `callbox`). The voice: `tools/opening/make_voice.py`, needs `apt-get install flite` |
 | Saving: the code, and this browser's copies | `opening/save.js` (what goes in: `written()` and `restore()` in `room.js`; the Continue screen: `files()` in `opening.js`) |
 | Screens before the first room, loading, music player | `opening/opening.js` |
 | Ward sounds: volumes and timing / the sounds themselves | `opening/ambience.js` / `tools/opening/make_ambience.py` |
