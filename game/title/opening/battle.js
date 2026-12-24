@@ -48,7 +48,7 @@ function levelUp(my, C) { const T = C.tuning; my.level++; my.maximum_vitality +=
 let tunes = []; const tune = () => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return back ? 'battle_back' : 'battle' }
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
-async function fight({s, sig, my, who, id, layer, C, room}) {
+async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = null}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
   music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
@@ -65,7 +65,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
     const choose = (nodes, box, start = 0) => new Promise((ok, no) => {                       // buttons, arrow keys or a finger
       const end = i => { box.onkeydown = null; nodes.forEach(b => b.disabled = true); ok(i) }; nodes.forEach((b, i) => b.onclick = () => { sfx('button_press'); end(i) }); box.end = end; nodes[start]?.focus({preventScroll: true}); sig.addEventListener('abort', () => no(sig.reason), {once: true})
       box.onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key], on = nodes.filter(b => !b.disabled && !b.hidden), i = on.indexOf(document.activeElement); if (d) { e.preventDefault(); sfx('cursor_click', .6); on[(i+d+on.length)%on.length].focus() } } })
-    const hurtFoe = async n => { if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice) { n = T.slice; line = E.quirk } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
+    const hurtFoe = async (n, pure) => { if (pure) foe.held = false; if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3 && !pure) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice && !pure) { n = T.slice; line = E.quirk } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
     const hurtMe = async n => { n = Math.max(1, Math.round(n)); const real = Math.min(n, my.current_vitality); my.current_vitality -= real; sfx('damage', 1.8); number(-n, true); S.meHit(n); desk(); show(); await wait(.65, sig) }
     const caught = async k => { if (has(k)) return false; my.status.push(k); S.curse(); sfx('rejection', 1.2); show(); await tell(1.9, C.statuses[k].name, C.statuses[k].text); return true }
 
@@ -100,6 +100,10 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       if (!right && E.trait === 'marks' && my.current_vitality > 0) { sfx('pen_scratch', 1.3); await tell(.8, E.quirk); await hurtMe(7) }
       return true
     }
+    async function unleash() {                           // the thing they carry, once in a long while (KC)
+      const K = C.keepsakes; my.bill('item'); my.cool = K.rest; st.cooled = true; row.replaceChildren(); say(K[who]); music(''); sfx('mechanical_unlock', 1.4); S.keepsake(picture, keep); for (const [secs, n] of [[.5, 'lub'], [.45, 'dub'], [.4, 'lub'], [.3, 'dub'], [.25, who === 'Daniel' ? 'pen_scratch' : 'tray']]) { await wait(secs, sig); sfx(n, 1.8) } await wait(.35, sig)
+      say(K[who], K.use[who]); sfx('damage', 2.6); await hurtFoe((K.power+K.each*(keep-1))*(1+my.burden*T.burden_power/2), true); music(tunes[0] ? 'battle_back' : 'battle'); await tell(.6, K.use[who]); return true
+    }
     async function items() {
       if (has('clean')) { await tell(1.6, C.statuses.clean.text); return false }
       const own = Object.keys(my.items).filter(k => my.items[k] && (C.items[k].vitality || C.items[k].focus || C.items[k].cure || C.items[k].fight || C.items[k].gag)); if (!own.length) { await tell(1.1, 'Nothing here would help.'); return false }
@@ -132,8 +136,8 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       for (;;) {
         st.guard = false; let used = false
         while (!used) {
-          say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; if (E.trait === 'grip' && st.turns) { b[1+st.turns%2].disabled = true; say(E.quirk, 'What will you do?') } row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
-          if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items()
+          say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; if (E.trait === 'grip' && st.turns) { b[1+st.turns%2].disabled = true; say(E.quirk, 'What will you do?') } if (keep) { const k = el('button', {className: 'keepsake'}, el('span', {textContent: C.keepsakes[who]}), el('small', {textContent: my.cool ? `Ready after ${my.cool} more ${my.cool === 1 ? 'win' : 'wins'}` : 'Ready'})); k.disabled = !!my.cool; b.push(k) } row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
+          if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items(); else if (i === 4) used = await unleash()
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); S.run(); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
         if (foe.hp <= 0 && E.trait === 'again' && !st.again) { st.again = true; S.back?.(); await wait(.9, sig); foe.hp = Math.round(E.hp*.4); show(); sfx('dub', 1.6); await tell(1.3, E.quirk) }
@@ -142,7 +146,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
         if (has('carried')) { await tell(.6, 'Carried Over'); await hurtMe(st.bleed++); if (my.current_vitality <= 0) return lose() }
       }
       // won
-      music(''); sfx('success'); S.die(); row.replaceChildren()
+      if (my.cool && !st.cooled) my.cool--; music(''); sfx('success'); S.die(); row.replaceChildren()
       const money = int(...E.money), xp = has('unfiled') ? Math.ceil(E.xp/2) : E.xp, lines = [`XP +${xp}`]; my.xp += xp; my.money += money; if (money) lines.push(`Money +${money}`); if (E.drop && R() < E.drop[1]) { my.items[E.drop[0]] = (my.items[E.drop[0]] || 0)+1; lines.push(C.items[E.drop[0]].name, ...afflict(my, C, E.drop[0])); show() }
       await tell(1.2, E.end); const go = async (...t) => { say(...t); const b = el('button', {textContent: 'Continue'}); row.replaceChildren(b); await choose([b], row); row.replaceChildren() }; await go(...lines)
       while (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); sfx('restore', 1.6); show(); await go(`Level ${my.level}`, `Vitality +${T.level_vitality}, Focus +${T.level_focus}, ${my.gift[0].toUpperCase()+my.gift.slice(1)} +2`, 'Improvement has been recorded.') }

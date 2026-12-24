@@ -34,6 +34,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     python3 tools/tests/lab_boss.py 0           level 2: the Lab Director, his ending, the treatment
     python3 tools/tests/lab_foes.py 0           level 2: each enemy's trick, and that walking finds them
     python3 tools/tests/lab_items.py 0          level 2's items, the elevator both ways, saving both floors
+    python3 tools/tests/keepsake.py 1           the special item in a fight, and its cooldown
     python3 tools/tests/balance.py              every fight played on paper, to compare the levels
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png

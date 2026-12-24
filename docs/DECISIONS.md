@@ -85,6 +85,7 @@
 - The Lab Director leaves the elevator key. It opens the next floor and also goes back to the first (KC, 2026-12-24). The elevator may get its own art
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)
+- The special item is also a strong attack in a fight, with a serious cooldown, and you see it when it is used (KC, 2026-12-24)
 - Daniel's chalkboard is KC's `assets/source/keepsakes/chalkboard, daniel.png`, six stages (KC, 2026-12-24)
 - The same guard appears on every level, in the same white uniform, to tie the hospital together. He is KC's `assets/source/characters/guard.png` (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
@@ -121,6 +122,6 @@
 - Level 2's seven enemies come from KC's "Ward Encounters II" (The Observer stays behind the mirrors). Claude's until KC says: their numbers, move names, lines and tricks (`trait` in `combat.json`), and that level 1's enemies still turn up there a quarter as often. Level 2's never come down to level 1
 - The laboratory's seven, Claude's until KC says: their names (One Size, The Specimen, The Close Study, Both Hands, The Cross Section, The Peer Review, Best Before), numbers, lines and tricks. The rusty seven still turn up about a third as often (`floor2` in `combat.json`)
 - Level 2's items, Claude's until KC says: Whole Blood, Stimulant Ampoule, Adrenaline Pen, Broad Spectrum, Fresh Filter; the useless Jar of Air, Third Glove, Control Group, Used Hairnet; the new statuses Control Group (medicine fails half the time) and Lightheaded (gas hurts twice as much); where they lie and who drops them
-- The names Children's Puzzle, Chalkboard and Altar, and whether they ever do anything besides being looked at
+- The names Children's Puzzle, Chalkboard and Altar. The attack: 44 damage plus 14 for every stage after the first, nothing softens it, it takes a turn, and then six fights have to be won before it works again (`keepsakes` in `combat.json`); its three lines
 - Level 2 has no mini boss yet. Claude suggests Quarantine, behind gas area 5. Who it is waits on KC
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
