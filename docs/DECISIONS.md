@@ -72,6 +72,7 @@
 - Level 2's gas gear is KC's sheet `assets/source/level2/decontamination gear.png`: nine objects, each cuts out cleanly (KC, 2026-12-24)
 - Level 2's walls, doors, elevator and floor are KC's sheet `assets/source/level2/walls and floor.png` (KC, 2026-12-24). They join up: trim the end cap off a wall and the front rim off a floor piece where another follows
 - Level 2's furniture is KC's sheet `assets/source/level2/furniture.png`, twelve pieces (KC, 2026-12-24)
+- The Lab Director standing and dead is KC's `assets/source/level2/lab director, in the room.png` (KC, 2026-12-24). No blood in the art: it is added in the game
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
@@ -101,3 +102,4 @@
 - The first-person hunt. KC said go ahead with the mirror as the way in (2026-12-23). Still Claude's, waiting on KC: the four other rewards on the bill (portable file, visitor list, staff elevator pass, itemized dispute; none built), every word in it, the bill always being in the last place you look, the lights failing and The Observer following once you have it (it does no harm), and needing FIT 10
 - Level 2: KC has new image prompts for the clean look (main scene, walls and floor, decontamination gear, furniture, fight backdrop, guard, the Lab Director). What the Lab Director looks like is Claude's draft (a face with two identical halves), waiting on KC. Still open: whether you can run through the gas and lose health, and whether areas switch back on
 - Level 2 gas, unless KC says otherwise: you can run through it and lose health, and a few areas switch back on by themselves (Claude's defaults)
+- Level 2's map: Claude's draft is `docs/level2_map_draft.png` (rooms, five gas areas with their levers, two hidden rooms at FIT 30 and 40). Not approved yet, and nothing is built from it
