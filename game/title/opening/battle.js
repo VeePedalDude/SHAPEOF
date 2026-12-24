@@ -84,7 +84,8 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       let t0 = performance.now(), then = t0; let swap = 3, tock = 0; const tick = setInterval(() => { const n0 = performance.now(); if (window.Dev?.open) t0 += n0-then; then = n0; const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
       const right = i === q.answer; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
-      const power = tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
+      const surge = right && st.surge ? 2 : 1; if (right) st.surge = false
+      const power = surge*tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
       const go = async special => { S.mine(t, special); sfx('tray', 1.1); await wait(S.LAND, sig) }
       if (right) {
         if (who === 'Daniel') { const c = st.carry; st.carry = 0; if (c) await tell(.9, 'The burden is transferred.'); await go(c > 0); await hurtFoe(power+c) }
@@ -154,10 +155,13 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
 // ---- using something, in a fight or from the chart ----
 function use(my, k, C, st) {
   const q = C.items[k], half = my.status.includes('pending') ? .5 : 1; if (q.gag) return {lines: q.gag}
-  if (q.fight) { if (!st) return {lines: ['This is for a fight.']}; my.items[k]--; if (q.fight === 'slip') st.slip = 15; else st.opinion = true; return {lines: [q.name, 'Applied to your next question.'], good: true} }
+  if (q.fight) { if (!st) return {lines: ['This is for a fight.']}; my.items[k]--; if (q.fight === 'slip') st.slip = 15; else if (q.fight === 'surge') st.surge = true; else st.opinion = true; return {lines: [q.name, 'Applied to your next question.'], good: true} }
+  if (q.mask) { my.items[k]--; my.mask = (my.mask || 0)+q.mask; return {lines: ['The gas can\u2019t reach you for a while.'], good: true} }
+  if (q.cure > 1 && my.status.length) { my.items[k]--; const all = my.status.splice(0).map(s => C.statuses[s]?.name || s); return {lines: [all.join(', ')+' removed.'], good: true} }
   if (q.cure) { if (!my.status.length) return {lines: ['No negative status to remove.']}; my.items[k]--; const s = my.status.pop(); return {lines: [(C.statuses[s]?.name || s)+' removed.'], good: true} }
-  if (q.vitality) { const n = Math.min(my.maximum_vitality-my.current_vitality, Math.round(q.vitality*half)); if (!n) return {lines: ['Your Vitality is already full.']}; my.items[k]--; my.current_vitality += n; return {n, lines: [`Vitality +${n}.`], good: true} }
-  if (q.focus) { const n = Math.min(my.maximum_focus-my.current_focus, Math.round(q.focus*half)); if (!n) return {lines: ['Your Focus is already full.']}; my.items[k]--; my.current_focus += n; return {n, lines: [`Focus +${n}.`], good: true} }
+  const dud = () => my.status.includes('placebo') && R() < .5 && (my.items[k]--, true), NOTHING = {lines: ['Nothing happens.', 'You may be in the control group.'], good: true}
+  if (q.vitality) { const n = Math.min(my.maximum_vitality-my.current_vitality, Math.round((q.full ? my.maximum_vitality : q.vitality)*half)); if (!n) return {lines: ['Your Vitality is already full.']}; if (dud()) return NOTHING; my.items[k]--; my.current_vitality += n; return {n, lines: [`Vitality +${n}.`], good: true} }
+  if (q.focus) { const n = Math.min(my.maximum_focus-my.current_focus, Math.round((q.full ? my.maximum_focus : q.focus)*half)); if (!n) return {lines: ['Your Focus is already full.']}; if (dud()) return NOTHING; my.items[k]--; my.current_focus += n; return {n, lines: [`Focus +${n}.`], good: true} }
   return {lines: ['It has no use here.']}
 }
 // Useless items each leave a negative status on whoever picks them up ("gives" in combat.json)

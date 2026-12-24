@@ -3,9 +3,9 @@
 window.Files = (() => {
 // ---- what a code can hold ----
 // Codes people wrote down must keep working. Only ever ADD to the END of these lists; the code says how long each one was. Never touch FIRST, the lengths in version 1. If anything else has to change, raise VERSION and keep reading the old kinds.
-const VERSION = 2, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11, seen: 34, found: 17, items: 15, log: 20}
-const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker']
-const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave']
+const VERSION = 3, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11, seen: 34, found: 17, items: 15, log: 20}
+const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet']
+const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave', 'placebo', 'lightheaded']
 const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save']
 const spare = (list, n) => [...list, ...Array.from({length: n-list.length}, (_, i) => 'spare'+(list.length+i))]
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
@@ -17,11 +17,13 @@ const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', LETTERS = ' ABCDEFGHIJKLMNOPQRST
 const mix = list => { let h = 0x811c9dc5; for (const v of list) { h ^= v+1; h = Math.imul(h, 0x01000193); h ^= h >>> 13 } return h >>> 0 }
 const noise = seed => { let s = seed*2654435761+0x5ba9e >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s >>> 9 & 31 } }
 function layout(b, f, kind = VERSION) {                       // one walk through everything, for writing and for reading. b.n(value, bits), b.v(value, bits per step) for numbers of any size
-  f.who = b.n(f.who, 2); f.ward = b.n(f.ward, 3); const L = LEVELS[f.ward]; if (!L || f.who > 2) throw Error('unknown')
+  f.who = b.n(f.who, 2); f.ward = b.n(f.ward, 3); let L = LEVELS[f.ward]; if (!L || f.who > 2) throw Error('unknown')
   const n = b.n(f.name?.length, 4); f.name = Array.from({length: n}, (_, i) => LETTERS[b.n(LETTERS.indexOf(f.name?.[i]), 5)]).join('')
   f.level = b.v(f.level, 3); f.xp = b.v(f.xp, 5); f.vitality = b.v(f.vitality, 6); f.focus = b.v(f.focus, 5); f.money = b.v(f.money, 5); f.fit = b.n(f.fit, 7); f.pills = b.v(f.pills, 1); f.treated = b.n(f.treated, 2); f.lift = b.n(f.lift, 3)
-  const upTo = (k, all) => all.slice(0, FIRST[k]+(kind > 1 ? b.v(all.length-FIRST[k], 2) : 0)), set = (k, list) => { const all = upTo(k, list), had = new Set(f[k]); f[k] = all.filter(q => b.n(had.has(q) ? 1 : 0, 1)) }, count = (k, list, by) => { const all = upTo(k, list), had = f[k] || {}, o = {}; for (const q of all) { const v = b.n(had[q] ? 1 : 0, 1) && b.v(had[q]-1, by)+1; if (v) o[q] = v } f[k] = o }
-  set('flags', FLAGS); set('status', STATUS); set('keys', L.keys); set('locked', L.doors); set('known', L.doors); set('seen', L.rooms); set('found', Array.from({length: L.found}, (_, i) => i)); count('items', ITEMS, 1); count('log', COSTS, 4); return f
+  const upTo = (k, all) => all.slice(0, FIRST[k]+(kind > 1 ? b.v(all.length-FIRST[k], 2) : 0)), set = (k, list, o = f) => { const all = upTo(k, list), had = new Set(o[k]); o[k] = all.filter(q => b.n(had.has(q) ? 1 : 0, 1)) }, count = (k, list, by) => { const all = upTo(k, list), had = f[k] || {}, o = {}; for (const q of all) { const v = b.n(had[q] ? 1 : 0, 1) && b.v(had[q]-1, by)+1; if (v) o[q] = v } f[k] = o }
+  set('flags', FLAGS); set('status', STATUS); set('keys', L.keys); set('locked', L.doors); set('known', L.doors); set('seen', L.rooms); set('found', Array.from({length: L.found}, (_, i) => i)); count('items', ITEMS, 1); count('log', COSTS, 4)
+  if (kind > 2) { const m = b.n(f.others?.length, 3); f.others = Array.from({length: m}, (_, i) => { const o = {...f.others?.[i]}; o.ward = b.n(o.ward, 3); L = LEVELS[o.ward]; if (!L) throw Error('unknown'); o.treated = b.n(o.treated, 2); o.improved = !!b.n(o.improved ? 1 : 0, 1); set('keys', L.keys, o); set('locked', L.doors, o); set('known', L.doors, o); set('seen', L.rooms, o); set('found', Array.from({length: L.found}, (_, j) => j), o); return o }) } else f.others = []          // the other floors you have been on
+  return f
 }
 function pack(f) {                            // a run, as a code
   const bits = [], n = (v, k) => { v = Math.max(0, Math.min(2**k-1, Math.floor(v) || 0)); for (let i = k; i--;) bits.push(Math.floor(v/2**i)%2); return v }, v = (x, k) => { x = Math.max(0, Math.floor(x) || 0); let q = x; do { n(q%2**k, k); q = Math.floor(q/2**k); n(q ? 1 : 0, 1) } while (q); return x }

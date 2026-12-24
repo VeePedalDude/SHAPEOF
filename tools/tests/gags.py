@@ -12,7 +12,7 @@ with sync_playwright() as p:
     d=[]
     for _ in range(24): n=vit(); J("__room.my.current_vitality=60;__room.idle(61);0"); g.g.wait_for_function('__room.my.current_vitality!==60'); d.append(vit()-60); idle()
     check('standing still gives or takes 1 to 3',min(d)<0<max(d) and max(map(abs,d))<=3 and 0 not in d,d); g.close()
-    g=Game(p,1,390,780,True); J=g.js; useless=J("Object.entries(__room.C.items).filter(([k,q])=>q.gives).map(([k,q])=>[k,q.gives])"); check('all five useless items leave something',len(useless)==5,useless); n=0
+    g=Game(p,1,390,780,True); J=g.js; useless=J("Object.entries(__room.C.items).filter(([k,q])=>q.gives).map(([k,q])=>[k,q.gives])"); check('every useless item leaves something',len(useless)==9 and J("Object.values(__room.C.items).filter(q=>q.gag&&!q.gives).length")==0,useless); n=0
     for k,s in useless:
         i,a,b=J("k=>{const i=__room.C.found.findIndex(q=>q[0]===k);return i<0?[-1,0,0]:[i,...__room.C.found[i].slice(1)]}",k)
         if i<0: print('   note  not lying around on this level:',k); continue

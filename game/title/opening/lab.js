@@ -74,7 +74,8 @@ function back(g, t, box, x, y) {
   for (const q of things()) if (!ahead(q, me)) q.draw(g)
 }
 function floors(g) { g.beginPath(); for (const s of L.spaces) path(g, shape(s.rect)) }
-const things = () => [...gas.map(q => ({r: [q.lever[0]-.4, q.lever[1]-.4, q.lever[0]+.4, q.lever[1]+.4], draw: g => { if (!inView(...at(...q.lever), 120)) return; foot(g, q.on ? 'lever_up' : 'lever_down', ...q.lever); const [x, y] = at(...q.lever), c = q.on ? GAS : BLUE; g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(x, y-30, 0, x, y-30, 46); G.addColorStop(0, `rgba(${c},.34)`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(x-46, y-76, 92, 92); g.globalCompositeOperation = 'source-over' }})), {r: [D[0]-.4, D[1]-.4, D[0]+.4, D[1]+.4], draw: g => { if (inView(...at(...D), 220)) foot(g, down ? 'director_dead' : 'director', ...D) }}]
+let extra = () => []
+const things = () => [...extra(), ...gas.map(q => ({r: [q.lever[0]-.4, q.lever[1]-.4, q.lever[0]+.4, q.lever[1]+.4], draw: g => { if (!inView(...at(...q.lever), 120)) return; foot(g, q.on ? 'lever_up' : 'lever_down', ...q.lever); const [x, y] = at(...q.lever), c = q.on ? GAS : BLUE; g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(x, y-30, 0, x, y-30, 46); G.addColorStop(0, `rgba(${c},.34)`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(x-46, y-76, 92, 92); g.globalCompositeOperation = 'source-over' }})), {r: [D[0]-.4, D[1]-.4, D[0]+.4, D[1]+.4], draw: g => { if (inView(...at(...D), 220)) foot(g, down ? 'director_dead' : 'director', ...D) }}]
 const ahead = (q, me) => !(me[0] >= q.r[2] || me[1] >= q.r[3])          // is it between you and the camera?
 function front(g, x, y, you) {                          // whatever stands between you and the camera is drawn again, over you. you(context) draws you once more, faintly, behind glass
   const me = tile(x, y), list = [], X0 = x-70, Y0 = y-150, X1 = x+70, Y1 = y+130, hit = (a, b, c, d) => a < X1 && c > X0 && b < Y1 && d > Y0, panes = [], redo = q => { g.save(); g.beginPath(); g.rect(X0, Y0, X1-X0, Y1-Y0); g.clip(); g.beginPath(); q(); g.clip('evenodd'); ground(g, X0, Y0, X1, Y1, pulse); g.restore() }
@@ -99,5 +100,5 @@ function survey(cv, w, me) {
   const x = X(me[0]), y = Y(me[1]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-20); g.lineTo(x+17, y+15); g.lineTo(x-17, y+15); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-13); g.lineTo(x+11, y+11); g.lineTo(x-11, y+11); g.fill()
 }
 const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0, s = L.spaces.find(s => s.name && inR(s.rect, a, b) && shows(w, s)); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
-return {L, at, tile, free, floors, get down() { return down }, set down(v) { down = v }, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
+return {L, at, tile, free, floors, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
 }

@@ -12,7 +12,7 @@ with sync_playwright() as p:
     t=g.talk(); ok('Elevator key added' in t[0] and 'Level 3' in ' '.join(t),f'he falls, the guard comes, and there is a key ({t})'); r=g.js("({at:__room.lab.name(__room.me.x,__room.me.y),v:__room.my.current_vitality,m:__room.my.maximum_vitality,lift:__room.my.lift,split:__room.my.split})"); ok(r['at']=='Reception' and r['split'] and r['lift']==3 and r['v']==round(r['m']*.1),f'you wake at Reception with a tenth of your Vitality {r}')
     g.js("()=>{const[a,b]=__room.lab.L.director;__room.enter(a+1,b+2)}"); g.wait(900); g.shot('labboss_body'); ok('director' not in g.js("Object.keys(__room.THINGS).filter(k=>__room.THINGS[k].on())"),'he can only be fought once')
     f=g.js("Files.unpack(__room.written())"); ok('split' in f['flags'],'the code remembers it')
-    g.js("()=>{const t=__room.THINGS.lift_next,[a,b]=__room.lab.tile(...t.go);__room.enter(a,b)}"); g.wait(500); g.tap('#op .act'); g.wait(1700); g.shot('labboss_lift'); t=g.talk(); ok('accepted' in t[0],f'the key opens the way up ({t})')
+    g.js("()=>{const t=__room.THINGS.lift_next,[a,b]=__room.lab.tile(...t.go);__room.enter(a,b)}"); g.wait(500); g.tap('#op .act'); g.wait(1700); g.g.wait_for_selector('.over.care .row button'); g.shot('labboss_lift'); g.g.locator('.over.care .row button',has_text='Level 3').click(); t=g.talk(); ok('Level 3' in t[0],f'the key opens the elevator ({t})')
     # the treatment
     g.js("__room.dev.heal()"); g.js("()=>{const t=__room.THINGS.chair2,[a,b]=__room.lab.tile(...t.go);__room.enter(a,b)}"); g.wait(500); g.tap('#op .act'); g.g.wait_for_function("window.__c&&__c.mode==='card'"); g.wait(900); g.shot('lab_treat_card'); g.js("__c.begin()")
     for i,s in enumerate((2,3.4,2.2,.9,.9,1)): g.wait(int(s*1000)); g.shot(f'lab_treat_{i}')

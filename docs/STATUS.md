@@ -129,7 +129,11 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - The treatment escape runs on level 2's own floor plan (`escape` in `tools/level2/plan.json`). Daniel's plumb bob swings; Mara's and Morgan's last two pictures melt into each other.
 - The laboratory's own seven, from KC's sheet `enemies.png` (`lab: true` in `combat.json`), each with a trick; `lab_foes.py`, `fights.py lab`.
 - Seven more, rarer, from Ward Encounters II (`floor: 2` in `combat.json`), each with a trick; a computer player loses about twice as much Vitality to them as to level 1's (`tools/tests/balance.py`). They never come at Reception, Treatment, the elevators, the Director's Office, or in the gas. Tests: `lab_foes.py 0 rust`, pictures: `fights.py rust`.
-- Not there yet: things to pick up, the two hidden rooms, its own music, level 3 (the elevator accepts the key and says so).
+- 16 things to pick up (`floor2.found` in `combat.json`), nine of them new kinds; drawings for using them in `useitem.js`. New enemies drop some of them.
+- With the Director's key the elevator asks which floor. Both floors are remembered, also by the save code (`save.js`, VERSION 3; older codes still load).
+- The special item each patient carries from boss to boss is in Belongings, but its pictures are PLACEHOLDER: put them at `art.keep_<name><stage>`.
+- `tools/tests/lab_items.py` picks up and uses everything and rides the elevator both ways.
+- Not there yet: a mini boss, the special items' pictures, elevator art, the two hidden rooms, its own music, level 3.
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.
 - Checked: `tools/tests/lab.py` (every room reachable, all five levers reachable without touching gas, 1, 3 and 4 alone open the way to the Director, the gas, saving and coming back by code), pictures of every room at phone size, level 1's playthrough and save tests. Not checked: a real phone, or by ear (the gas hisses).

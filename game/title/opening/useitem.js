@@ -2,7 +2,7 @@
 // UseItem(k, {el, calm, sfx, gain}) gives {node, done}. gain = {name, from, to, max} or nothing. A tap skips to the end.
 window.UseItem = (() => {
 const SECONDS = 1.9, FILL = .8                                // how long the picture takes, then the bar
-const W = 72, H = 52, INK = '#241a13', RED = '#8d1a14', clamp = v => Math.max(0, Math.min(1, v)), part = (t, a, b) => clamp((t-a)/(b-a)), soft = k => k*k*(3-2*k)
+const W = 72, H = 52, INK = '#241a13', RED = '#8d1a14', clamp = v => Math.max(0, Math.min(1, v)), rndo = i => { const q = Math.sin(i*127.1)*43758.5453; return q-Math.floor(q) }, part = (t, a, b) => clamp((t-a)/(b-a)), soft = k => k*k*(3-2*k)
 const draw = {                                                // each: g = the picture, t = 0 to 1, r(x, y, w, h, colour) = a block
   broth(g, t, r) {                                            // lifted, tipped, emptied
     const up = soft(part(t, .15, .4))-soft(part(t, .82, 1)), left = 1-soft(part(t, .4, .8)); r(12, 46, 48, 2, '#9a8061')
@@ -33,12 +33,43 @@ const draw = {                                                // each: g = the p
     const on = soft(part(t, .1, .3)), off = part(t, .66, 1); r(0, 0, W, H, '#b9ad93'); for (let i = 0; i < 18; i++) r(i*4, 0, 1, H, '#a99d83'); r(8, 0, 3, H, '#8f836b'); for (let i = 0; i < 4; i++) r(8, 6+i*13, 3, 3, '#efe6cf')
     g.save(); g.translate(40, -20+on*46+off*off*46); g.rotate(-.12+off*1.3+(on === 1 && !off ? Math.sin(t*60)*.03 : 0)); const s = 1+(1-on)*.5; g.scale(s, s); g.beginPath(); for (let i = 0; i < 20; i++) { const a = i*Math.PI/10, q = i%2 ? 15 : 18; g.lineTo(Math.cos(a)*q, Math.sin(a)*q) } g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(0, 0, 13.5, 0, 7); g.fillStyle = '#ffd94a'; g.fill(); r(-6, -5, 3, 4, INK); r(3, -5, 3, 4, INK); r(-6, 5, 12, 2, INK); r(-8, 7, 3, 2, INK); r(5, 7, 3, 2, INK); g.restore()
   },
+  transfusion(g, t, r) {                                      // the bag empties, the arm fills
+    const k = soft(part(t, .12, .9)), h = Math.round(20*(1-k)); r(14, 2, 24, 2, INK); r(25, 2, 2, 5, INK); r(16, 6, 20, 25, INK); r(17, 7, 18, 23, '#f1e7dc'); r(18, 29-h, 16, h, '#a5140f'); r(18, 29-h, 16, h ? 1 : 0, '#d9483a'); r(20, 11, 11, 7, '#fbf5e6'); for (let i = 0; i < 3; i++) r(22, 12+i*2, 7-i*2, 1, INK); r(25, 31, 2, 6, '#a5140f'); for (let i = 0; i < 22; i++) r(26+i, 37+Math.round(Math.sin(i/7)*3), 1, 2, i/22 < part(t, .1, .3) ? '#a5140f' : '#c9bfb0')
+    r(40, 30, 30, 15, INK); r(41, 31, 29, 13, '#d9b79c'); r(41, 31+Math.round(13*(1-k)), 29, Math.round(13*k), '#cf8d76'); r(45, 34, 5, 6, '#f7f3e8'); r(47, 36, 2, 2, RED)
+  },
+  ampoule(g, t, r) {                                          // snapped, then everything is very clear
+    const snap = part(t, .2, .28), a = part(t, .4, 1); if (a > 0) for (let i = 0; i < 16; i++) { const v = i/16*6.283, l = 10+18*((a*2+i*.13)%1); g.globalAlpha = Math.max(0, 1-(a*2+i*.13)%1); r(Math.round(36+Math.cos(v)*l), Math.round(28+Math.sin(v)*l*.8), 2, 2, i%2 ? '#e8b93a' : '#c4611f') } g.globalAlpha = 1
+    r(30, 20, 12, 26, INK); r(31, 21, 10, 24, '#e9d9a8'); const h = Math.round(18*(1-soft(part(t, .4, .85)))); r(31, 44-h, 10, h, '#e09a22'); r(32, 22, 1, 21, '#fffbe6'); g.save(); g.translate(36+snap*13, 16-snap*4+snap*snap*20); g.rotate(snap*1.5); r(-3, -10, 6, 13, INK); r(-2, -9, 4, 11, '#e9d9a8'); g.restore()
+  },
+  broad(g, t, r) {                                            // everything on the dish goes out, one by one
+    g.fillStyle = INK; g.beginPath(); g.ellipse(36, 27, 27, 21, 0, 0, 7); g.fill(); g.fillStyle = '#efe6cd'; g.beginPath(); g.ellipse(36, 27, 25, 19, 0, 0, 7); g.fill(); const C = ['#ff4636', '#b98cff', '#5dffb0', '#ff8a2a', '#4fb4ff', '#c8ff4a', '#ff5fa8', '#d13cff', '#e8a33d']
+    for (let i = 0; i < 26; i++) { const v = i*2.4, d = 3+i*.78, x = 36+Math.cos(v)*d*1.1, y = 27+Math.sin(v)*d*.82, gone = part(t, .2+d/22*.55, .3+d/22*.55), q = Math.round((3+i%3)*(1-gone)); if (q) { r(Math.round(x-q/2)-1, Math.round(y-q/2)-1, q+2, q+2, INK); r(Math.round(x-q/2), Math.round(y-q/2), q, q, C[i%9]) } } const w = part(t, .12, .3); r(32, Math.round(-14+w*36), 8, 8, INK); r(33, Math.round(-13+w*36), 6, 6, '#ffffff')
+  },
+  filter(g, t, r) {                                           // twisted on; the green stops at it
+    const on = soft(part(t, .1, .35)); r(4, 0, 30, H, '#cdbf9e'); for (let i = 0; i < 24; i++) { const v = (t*1.4+rndo(i))%1, x = -6+v*44, stop = on > .9 && x > 26; if (stop) continue; g.globalAlpha = .6; r(Math.round(x), Math.round(6+rndo(i+9)*40), 4, 3, '#a8d62c') } g.globalAlpha = 1
+    r(46, 10, 22, 32, INK); r(47, 11, 20, 30, '#7d8a8c'); r(52, 15, 12, 10, INK); r(53, 16, 10, 8, '#dfe9ea'); g.save(); g.translate(35+(1-on)*-24, 28); g.rotate((1-on)*3); r(-7, -10, 15, 20, INK); r(-6, -9, 13, 18, '#e9ecec'); for (let i = 0; i < 4; i++) r(-4, -7+i*4, 9, 2, '#98a5a8'); g.restore()
+  },
+  airjar(g, t, r) {                                           // opened. Closed
+    const up = soft(part(t, .15, .35))-soft(part(t, .6, .8)); r(12, 47, 48, 2, '#9a8061'); r(24, 18, 24, 29, INK); r(25, 19, 22, 27, '#dfeaea'); r(26, 20, 2, 25, '#ffffff'); r(28, 28, 16, 9, '#fbf5e6'); r(31, 31, 2, 3, INK); r(35, 31, 2, 3, INK); r(39, 31, 2, 3, INK); r(23, 13-Math.round(up*9), 26, 6, INK); r(24, 14-Math.round(up*9), 24, 4, '#aab4b6')
+    if (up > .2) for (let i = 0; i < 5; i++) { g.globalAlpha = up*.6; r(28+i*4, Math.round(12-((t*30+i*4)%10)), 1, 3, '#7d8a8c') } g.globalAlpha = 1
+  },
+  glove(g, t, r) {                                            // which hand
+    const x = Math.round(Math.sin(part(t, .1, .9)*6.283*1.5)*17); for (const s of [-1, 1]) { r(36+s*17-7, 30, 14, 22, INK); r(36+s*17-6, 31, 12, 21, '#d9b79c'); for (let i = 0; i < 4; i++) { r(36+s*17-8+i*4, 21, 4, 10, INK); r(36+s*17-7+i*4, 22, 3, 10, '#d9b79c') } }
+    r(36+x-8, 24, 16, 20, INK); r(36+x-7, 25, 14, 18, '#f1f1f4'); for (let i = 0; i < 5; i++) { r(36+x-9+i*4, 13+(i%4 ? 0 : 3), 4, 13, INK); r(36+x-8+i*4, 14+(i%4 ? 0 : 3), 2, 12, '#f1f1f4') } r(36+x-7, 40, 14, 2, '#b9b9c6')
+  },
+  control(g, t, r) {                                          // you look closely. Nothing
+    g.fillStyle = INK; g.beginPath(); g.ellipse(36, 32, 25, 15, 0, 0, 7); g.fill(); g.fillStyle = '#e7ecea'; g.beginPath(); g.ellipse(36, 31, 23, 13, 0, 0, 7); g.fill(); g.fillStyle = '#f7faf8'; g.beginPath(); g.ellipse(36, 32, 19, 10, 0, 0, 7); g.fill(); const x = 36+Math.sin(part(t, .1, .9)*6.283)*13, y = 25+Math.cos(part(t, .1, .9)*6.283)*5
+    g.fillStyle = INK; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); r(Math.round(x+7), Math.round(y+7), 4, 4, INK); r(Math.round(x+10), Math.round(y+10), 4, 4, INK); r(Math.round(x+13), Math.round(y+13), 4, 4, INK); r(Math.round(x-5), Math.round(y-5), 3, 2, '#d5e4e6')
+  },
+  hairnet(g, t, r) {                                          // on. It moves a little
+    const on = soft(part(t, .12, .36)), y = -20+on*28; r(22, 18, 28, 34, INK); r(23, 19, 26, 33, '#d9b79c'); r(28, 31, 4, 3, INK); r(40, 31, 4, 3, INK); r(32, 42, 8, 1, '#8c6a55'); g.save(); g.translate(36, y+14); g.fillStyle = 'rgba(240,240,246,.75)'; g.beginPath(); g.arc(0, 0, 17, Math.PI, 0); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; for (let i = -3; i < 4; i++) { g.beginPath(); g.moveTo(i*5, 0); g.lineTo(i*2.6, -16); g.stroke() } g.beginPath(); g.arc(0, 0, 17, Math.PI, 0); g.stroke(); r(-18, -1, 36, 3, '#f1f1f4'); for (let i = 0; i < 9; i++) r(Math.round(-12+i*3+Math.sin(t*26+i*2)*1.6), Math.round(-9+Math.sin(t*19+i)*2), 1, 6, '#5b3a22'); g.restore()
+  },
   pill(g, t, r) {                                             // one, into the cup
     const tip = soft(part(t, .1, .35)), k = part(t, .38, .62), y = 14+k*k*24; g.save(); g.translate(24, 17); g.rotate(tip*1.9); r(-7, -9, 14, 22, INK); r(-6, -8, 12, 20, '#c9742c'); r(-5, -2, 10, 9, '#f4ecd6'); for (let i = 0; i < 3; i++) r(-3, i*2, 6-i, 1, RED); r(-8, -13, 16, 5, INK); if (tip < .3) r(-7, -12, 14, 3, '#efe9d6'); g.restore()
     r(39, 34, 20, 14, INK); r(40, 34, 18, 13, '#efe9d6'); r(42, 36, 2, 9, '#ffffff'); if (t > .36 && k < 1) { g.save(); g.translate(41+k*8, y); g.rotate(k*7); r(-4, -2, 4, 4, RED); r(0, -2, 4, 4, '#f4ecd6'); g.restore() } if (k === 1) { const j = Math.abs(Math.sin(part(t, .62, .8)*9))*(1-part(t, .62, .8))*3; r(46, 32-j, 4, 3, RED); r(50, 32-j, 4, 3, '#f7f0dc') }
   }
 }
-const CUES = {broth: [[.4, 'plastic']], saline: [[.08, 'plastic']], salts: [[.18, 'tray']], wipe: [[.12, 'paper_turn'], [.5, 'paper_turn']], slipper: [[.3, 'mara_shuffle'], [.8, 'mara_shuffle']], form: [[.4, 'button_press'], [.76, 'paper_turn']], sticker: [[.28, 'plastic'], [.7, 'paper_turn']], pill: [[.12, 'plastic'], [.6, 'tray']]}
+const CUES = {transfusion: [[.1, 'plastic'], [.5, 'lub'], [.7, 'lub']], ampoule: [[.2, 'tray'], [.45, 'lub'], [.6, 'dub'], [.72, 'lub'], [.82, 'dub']], broad: [[.28, 'tray']], filter: [[.12, 'plastic'], [.34, 'button_press']], airjar: [[.16, 'tray'], [.78, 'tray']], glove: [[.2, 'plastic'], [.6, 'plastic']], control: [[.1, 'cursor_click']], hairnet: [[.3, 'plastic']], broth: [[.4, 'plastic']], saline: [[.08, 'plastic']], salts: [[.18, 'tray']], wipe: [[.12, 'paper_turn'], [.5, 'paper_turn']], slipper: [[.3, 'mara_shuffle'], [.8, 'mara_shuffle']], form: [[.4, 'button_press'], [.76, 'paper_turn']], sticker: [[.28, 'plastic'], [.7, 'paper_turn']], pill: [[.12, 'plastic'], [.6, 'tray']]}
 return Object.assign((k, {el, calm, sfx, gain}) => {
   const cv = el('canvas', {width: W*2, height: H*2}), g = cv.getContext('2d'), bar = gain && el('i'), num = gain && el('b'), node = el('div', {className: 'using', role: 'img', 'aria-label': gain ? `${gain.name} ${gain.from} to ${gain.to}` : ''}, cv, ...(gain ? [el('p', {className: 'gain'}, el('span', {textContent: gain.name}), el('u', {}, bar), num)] : [])), cues = [...(CUES[k] || [])]
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h) }, show = (t, f) => { g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H); g.save(); draw[k]?.(g, t, r); g.restore(); if (gain) { const v = gain.from+(gain.to-gain.from)*soft(f); bar.style.width = v/gain.max*100+'%'; num.textContent = `${Math.round(v)}/${gain.max}` } }
