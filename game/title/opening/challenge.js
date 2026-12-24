@@ -1,6 +1,6 @@
 // The treatment room escape. Played from the ward (room.js); a stand-alone copy for trying ideas is in tools/challenge_sample.
 // It returns {won, level}, or null if the patient backs out.
-window.Challenge = ({who, parent, file, ctx, isOn, sig}) => new Promise(done => {
+window.Challenge = ({who, parent, file, ctx, isOn, sig, floor = 1}) => new Promise(done => {
 const PAGE = `<style>:host{position:fixed;inset:0;z-index:4;background:#050505;color:#e0ddc5;font:22px/1.2 VT323,ui-monospace,monospace;user-select:none;-webkit-user-select:none}*{box-sizing:border-box}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}[hidden]{display:none!important}
 #hud{position:fixed;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:14px;align-items:center;font-size:26px;color:#eef4f4;background:#0a0812;padding:3px 10px;pointer-events:none}#hud i{width:13px;height:13px;border-radius:50%;background:#ff3a2c;animation:b 1.1s steps(2) infinite}@keyframes b{to{opacity:0}}
@@ -23,26 +23,30 @@ const ITEM_TRIP = 270, ITEM_AWAY = 45            // metres: the whole trip with 
 const RED_DOT = .055                             // size of the red light over the right way out, in metres. 0 = none
 const GRAIN = .26, TEAR = .5                     // how noisy the camera is, and how often the picture slips
 const DOTS = 200                                 // dots across the short side of the screen: fewer = coarser
-const START_ROOM = 'treat', EXIT_ROOM = 'lift'   // where it begins, and the way out: the elevator (stand-in choice)
+const LAB = floor === 2, PLAN = LAB ? LEVEL2.escape : LEVEL.escape, START_ROOM = PLAN.start || 'treat', EXIT_ROOM = PLAN.exit || 'lift'   // where it begins, and the way out: the elevator (stand-in choice). On level 2 the ways fill with gas instead of locking
 const CELL = 1.4, TALL = 2.9
 // the same level as the game, from tools/level/plan.json: [name, column, row, width, depth, furniture], and the ways between
-const ESC = LEVEL.escape, ROOMS = ESC.rooms, LINKS = ESC.ways.map(w => [w.a, w.b]), START = ROOMS.findIndex(r => r[0] === START_ROOM), EXIT = ROOMS.findIndex(r => r[0] === EXIT_ROOM)
+const ESC = PLAN, ROOMS = ESC.rooms, LINKS = ESC.ways.map(w => [w.a, w.b]), START = ROOMS.findIndex(r => r[0] === START_ROOM), EXIT = ROOMS.findIndex(r => r[0] === EXIT_ROOM)
 // what is shown before the run: picture, where it looks and how close (start, end), seconds, how far the picture has broken down (start, end), words
 const WHO = who || 'mara', WORDS = 'Your position has been accommodated.', SHOTS = {        // each patient has their own set of KC's pictures (tools/opening/make_scenes.py)
   mara: [['positioning',[.5,.5,1],[.46,.42,.6],3.2,0,0,''],['monitoring',[.46,.55,1],[.5,.34,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.32,.6,.66],2.2,.12,.5,''],['eye',[.4,.55,.8],[.262,.84,.2],2.8,.5,1,'']],
   daniel: [['positioning',[.42,.5,1],[.63,.5,.8],3.2,0,0,''],['monitoring',[.45,.5,1],[.4,.26,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.36,.5,.66],2.2,.12,.5,''],['eye',[.4,.6,.8],[.41,.83,.2],2.8,.5,1,'']],
   morgan: [['positioning',[.5,.5,1],[.42,.36,.6],3.2,0,0,''],['monitoring',[.46,.5,1],[.41,.25,.5],3.4,0,.12,WORDS],['beam',[.45,.5,1],[.42,.44,.66],2.2,.12,.5,''],['eye',[.4,.6,.8],[.37,.78,.2],2.8,.5,1,'']]}[WHO]
+// level 2: KC's four panels each. The last two are the same view, so the picture turns into the next one (mix), or plays the frames between (swing)
+const LABS = {mara: [[.5,.5,1],[.5,.42,.6],[.5,.5,1],[.5,.36,.62],[.5,.5,1],[.5,.45,.7],[.5,.45,.7],[.5,.42,.34]], daniel: [[.5,.5,1],[.54,.34,.5],[.5,.5,1],[.5,.24,.6],[.45,.5,1],[.45,.62,.8],[.45,.62,.8],[.40,.82,.36]], morgan: [[.5,.5,1],[.5,.36,.5],[.5,.5,1],[.5,.34,.6],[.45,.5,1],[.40,.5,.7],[.40,.5,.7],[.36,.47,.32]]}[WHO]
+if (LAB) SHOTS.splice(0, 9, ...[[3.2,0,0,''],[3.4,0,.10,WORDS],[2.4,.10,.22,''],[3.4,.22,1,'']].map((q, i) => ['lab'+(i+1), LABS[i*2], LABS[i*2+1], ...q]))
+const SWING = LAB && WHO === 'daniel' ? 7 : 0
 // -------------------------
 const holder = document.createElement('div'), R = holder.attachShadow({mode: 'open'}), off = new AbortController(), life = {signal: off.signal}; R.innerHTML = PAGE; parent.append(holder)
 const $ = s => R.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)'), [GW, GH] = ESC.size, T = THREE, cv = $('#view'), rnd = Math.random
 const ren = new T.WebGLRenderer({canvas: cv, antialias: false}), load = new T.TextureLoader(), tex = n => { const t = load.load(file('challenge/'+n+'.webp')); t.wrapS = t.wrapT = T.RepeatWrapping; return t }
 const cam = new T.PerspectiveCamera(74, 1, .05, 60), scene = new T.Scene(), rt = new T.WebGLRenderTarget(64, 64); rt.texture.minFilter = rt.texture.magFilter = T.LinearFilter; cam.rotation.order = 'YXZ'; scene.background = new T.Color(0)
 // ---- the camera's eye: dots, grain, slips ----
-const post = new T.ShaderMaterial({depthTest: false, uniforms: {pic: {value: null}, res: {value: new T.Vector2()}, cell: {value: 4}, amt: {value: 0}, t: {value: 0}, crop: {value: new T.Vector4(.5, .5, 1, 1)}, red: {value: 0}, slip: {value: 0}, grain: {value: GRAIN}, led: {value: 0}, shut: {value: 0}, flash: {value: 0}},
-  vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;uniform sampler2D pic;uniform vec2 res;uniform float cell,amt,t,red,slip,grain,shut,flash,led;uniform vec4 crop;
+const post = new T.ShaderMaterial({depthTest: false, uniforms: {pic: {value: null}, res: {value: new T.Vector2()}, cell: {value: 4}, amt: {value: 0}, t: {value: 0}, crop: {value: new T.Vector4(.5, .5, 1, 1)}, red: {value: 0}, slip: {value: 0}, grain: {value: GRAIN}, led: {value: 0}, shut: {value: 0}, flash: {value: 0}, pic2: {value: null}, fade: {value: 0}},
+  vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `precision highp float;uniform sampler2D pic,pic2;uniform float fade;uniform vec2 res;uniform float cell,amt,t,red,slip,grain,shut,flash,led;uniform vec4 crop;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float bayer(vec2 p){p=mod(floor(p),4.);float x=p.x,y=p.y,r;vec2 a=mod(p,2.),b=floor(p/2.);float m=a.x<.5?(a.y<.5?0.:3.):(a.y<.5?2.:1.),n=b.x<.5?(b.y<.5?0.:3.):(b.y<.5?2.:1.);return (4.*m+n+.5)/16.;}
-vec3 look(vec2 q){return texture2D(pic,crop.xy+(q-.5)*crop.zw).rgb;}
+vec3 look(vec2 q){vec2 k=crop.xy+(q-.5)*crop.zw;vec3 a=texture2D(pic,k).rgb;return fade>0.?mix(a,texture2D(pic2,k).rgb,fade):a;}
 void main(){vec2 f=gl_FragCoord.xy,uv=f/res;float band=step(.86,h(vec2(floor(uv.y*22.),floor(t*9.))))*slip;uv.x+=band*(h(vec2(floor(uv.y*22.),floor(t*17.)))-.5)*.16;
 vec2 c=floor(uv*res/cell),m=(c+.5)*cell/res;vec3 full=look(uv);const vec3 Y=vec3(.3,.59,.11);vec2 z=.25*cell/res;float a1=dot(look(m+z),Y),a2=dot(look(m-z),Y),a3=dot(look(m+vec2(z.x,-z.y)),Y),a4=dot(look(m+vec2(-z.x,z.y)),Y);float l=mix((a1+a2+a3+a4)*.25,max(max(a1,a2),max(a3,a4)),.55);
 l=clamp(l,0.,1.);l=mix(l,l*l*(3.-2.*l),.6)*1.14-.05*amt;float roll=fract(uv.y*.7+t*.07);l*=1.-.22*smoothstep(.0,.08,roll)*smoothstep(.2,.08,roll);
@@ -62,7 +66,9 @@ function blocksOf(cols, rows, shift, joint, lo, hi, base) {   // every block its
 const beat = {value: 0}, skin = (t, gain = 1) => new T.ShaderMaterial({side: T.DoubleSide, uniforms: {map: {value: typeof t === 'string' ? tex(t) : t}, gain: {value: gain}, t: beat},
   vertexShader: 'attribute float lamp;attribute float ph;varying vec2 u;varying vec3 p;varying float l,k;void main(){u=uv;l=lamp;k=ph;vec4 q=modelViewMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*q;}',
   extensions: {derivatives: true}, fragmentShader: 'uniform sampler2D map;uniform float gain,t;varying vec2 u;varying vec3 p;varying float l,k;void main(){float d=length(p);vec3 n=normalize(cross(dFdx(p),dFdy(p)));float a=abs(dot(n,p/d)),f=.25+.75*a;float w=sin(t*(3.+k*5.)+k*40.)*sin(t*7.3+k*17.)>.6*k+.35?.25:1.;float c=texture2D(map,u).r;c=clamp((c-.36)*1.75+.42,0.,1.);gl_FragColor=vec4(vec3(c*gain*(min(1.05,f*1.5/(1.+d*d*.05))+l*w*.5)*smoothstep(24.,7.,d)),1.);}'})
-const SKIN = {wallA: skin(blocksOf(3, 6, .5, .95, .12, .74, 1), 1), floor: skin(blocksOf(2, 2, 0, .1, .2, .62, 0), .9), concrete: skin('concrete', .3), metal: skin('metal', 1.9), sheet: skin('sheet', 1.25), doorR: skin('doorR', 1.7)}
+const SKIN = {wallA: LAB ? skin(blocksOf(2, 2, 0, .12, .56, .72, 0), 1) : skin(blocksOf(3, 6, .5, .95, .12, .74, 1), 1), floor: skin(blocksOf(2, 2, 0, .1, .2, .62, 0), .9), concrete: skin('concrete', .3), metal: skin('metal', 1.9), sheet: skin('sheet', 1.25), doorR: skin('doorR', 1.7)}
+// a way filled with gas: thick, rolling upward. You can't get through it here
+const GASSED = new T.ShaderMaterial({side: T.DoubleSide, transparent: true, uniforms: {t: beat}, vertexShader: 'varying vec2 u;varying float d;void main(){u=uv;vec4 q=modelViewMatrix*vec4(position,1.);d=length(q.xyz);gl_Position=projectionMatrix*q;}', fragmentShader: 'uniform float t;varying vec2 u;varying float d;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=u*vec2(3.,5.)-vec2(0.,t*.9);float v=n(p)*.55+n(p*2.3+7.)*.3+n(p*5.1)*.15;v=smoothstep(.22,.72,v)*(1.2-u.y*.12);gl_FragColor=vec4(vec3(v*1.25*smoothstep(26.,5.,d)),.94);}'})
 const glow = new T.MeshBasicMaterial({color: 0xffffff, side: T.DoubleSide})
 let grid, blocks, doors, world, lamps, spots, item, plan, leds, led, ledT = 0
 const LINE = new T.ShaderMaterial({vertexShader: 'varying float d;void main(){vec4 q=modelViewMatrix*vec4(position,1.);d=length(q.xyz);q.xyz*=.996;gl_Position=projectionMatrix*q;}', fragmentShader: 'varying float d;void main(){gl_FragColor=vec4(vec3(1.5/(1.+d*d*.012)),1.);}'})
@@ -108,7 +114,7 @@ function build() {
   ROOMS.forEach((q, i) => { const m = mid(i); FURNISH[q[5]](m.x0*CELL, m.y0*CELL, m.w*CELL, m.h*CELL, i) })
   const lampMesh = []; for (const [x, z] of lamps) { const m = new T.Mesh(new T.BoxGeometry(1.3, .06, .22), glow); m.position.set(x, TALL-.06, z); world.add(m) }
   for (const d of doors) { if (!d.gate) continue; const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL, w = CELL, f = d.across ? (a, y, b, c, h, e) => box('metal', X+b, y, Z+a, e, h, c) : (a, y, b, c, h, e) => box('metal', X+a, y, Z+b, c, h, e); f(-w/2, 0, -.12, .16, TALL, .24); f(w/2-.16, 0, -.12, .16, TALL, .24); f(-w/2, 2.3, -.12, w, TALL-2.3, .24)
-    const g = new T.PlaneGeometry(w-.32, 2.3); g.translate((w-.32)/2, 1.15, 0); const n = g.attributes.position.count, l = lampAt(X, 1.4, Z); g.setAttribute('lamp', new T.Float32BufferAttribute(Array(n).fill(l[0]), 1)); g.setAttribute('ph', new T.Float32BufferAttribute(Array(n).fill(l[1]), 1)); d.leaf = new T.Mesh(g, SKIN.doorR); d.leaf.position.set(d.across ? X : X-w/2+.16, 0, d.across ? Z+w/2-.16 : Z); d.turn = d.across ? Math.PI/2 : 0; world.add(d.leaf) }
+    const g = new T.PlaneGeometry(w-.32, 2.3); g.translate((w-.32)/2, 1.15, 0); const n = g.attributes.position.count, l = lampAt(X, 1.4, Z); g.setAttribute('lamp', new T.Float32BufferAttribute(Array(n).fill(l[0]), 1)); g.setAttribute('ph', new T.Float32BufferAttribute(Array(n).fill(l[1]), 1)); d.leaf = new T.Mesh(g, LAB ? GASSED : SKIN.doorR); d.leaf.position.set(d.across ? X : X-w/2+.16, 0, d.across ? Z+w/2-.16 : Z); d.turn = d.across ? Math.PI/2 : 0; world.add(d.leaf) }
   // the way out: the elevator doors, with light behind them
   const e = mid(EXIT), X = e.x0*CELL+.04, Z = (e.y0+e.h/2)*CELL, sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const g = sign.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 96); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 8; g.strokeRect(6, 6, 244, 84); g.font = '84px VT323,monospace'; g.textAlign = 'center'; g.fillText('EXIT', 128, 74)
   const s = new T.Mesh(new T.PlaneGeometry(1.5, .56), new T.MeshBasicMaterial({map: new T.CanvasTexture(sign), side: T.DoubleSide})); s.rotation.y = Math.PI/2; s.position.set(X+.1, 2.6, Z); world.add(s); for (const k of [-.62, .62]) { const m = new T.Mesh(new T.PlaneGeometry(1.12, 2.2), glow); m.rotation.y = Math.PI/2; m.position.set(X, 1.1, Z+k); world.add(m) } box('metal', X, 0, Z-.06, .08, 2.2, .12); box('metal', X, 1, Z-1.3, .1, .1, 2.6); box('metal', X, 2.2, Z-1.35, .1, .1, 2.7); spots = {x: X, z: Z}
@@ -128,7 +134,7 @@ function drawPlan() {
   g.fillStyle = '#fff'; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[y*GW+x]) g.fillRect(X(x)-L/2, Y(y)-L/2, z+L, z+L); g.fillStyle = '#4a4a4a'; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (grid[y*GW+x]) g.fillRect(X(x)-.5, Y(y)-.5, z+1, z+1)
   for (const d of doors) if (d.locked) { const x = X(d.x+.5), y = Y(d.y+.5), q = z*1.5; g.fillStyle = '#000'; g.fillRect(x-q, y-q, 2*q, 2*q); g.strokeStyle = '#fff'; g.lineWidth = L; g.beginPath(); g.moveTo(x-q, y-q); g.lineTo(x+q, y+q); g.moveTo(x+q, y-q); g.lineTo(x-q, y+q); g.stroke() }
   const a = mid(START), e = mid(EXIT), ax = X(a.cx+.5), ay = Y(a.cy+.5), q = z*2.4; g.fillStyle = '#000'; g.fillRect(X(a.x0)+L/2, Y(a.y0)+L/2, a.w*z-L, a.h*z-L); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(ax, ay-q); g.lineTo(ax+q, ay+q); g.lineTo(ax-q, ay+q); g.fill()
-  g.fillRect(X(e.x0), Y(e.y0), e.w*z, e.h*z); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `${Math.max(34, z*8)}px VT323,monospace`; g.fillText('EXIT', X(e.x0+1), Y(e.y0-4.5)); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; return t
+  g.fillRect(X(e.x0), Y(e.y0), e.w*z, e.h*z); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `${Math.max(34, z*8)}px VT323,monospace`; g.fillText('EXIT', X(e.x0+1), Y(LAB ? e.y0+e.h+5 : e.y0-4.5)); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; return t
 }
 // ---- sound ----
 let ac, bits, song, hiss, vol, loading = false, tune = ''; const CUE = {step: [.43,.105], lock: [1.665,.3], lub: [2.73217,.18], dub: [2.96217,.18], zap: [2.41,.11], ok: [1.425,.19]}
@@ -138,7 +144,7 @@ let beds = []; const loop = (b, v, cut, a, z) => { if (!b) return; const s = ac.
 function hum(kind) { if (kind && tune === kind) return; quiet(); if (!ac) return; tune = kind; if (kind === 'map') loop(hiss, .09, 2600); if (kind === 'run') { loop(hiss, .05, 2600); loop(song, .5, 1500, .5, .5+160/3) } }
 // ---- the run ----
 const me = {x: 0, z: 0, yaw: 0, pitch: 0, dist: 0}, keys = new Set(); let dead = false, got = null, mode = 'card', clock = 0, left = TIME, nextLock = 0, heart = 0, step = 0, shot = 0, hold = null, slip = 0, last = 0, shotT = 0, flash = 0, shut = 0
-const pics = Object.fromEntries(SHOTS.map(([n]) => [n, load.load(file('challenge/'+WHO+'_'+n+'.webp'))])); const roomAt = (x, z) => { const a = x/CELL, b = z/CELL; return ROOMS.findIndex((_, i) => { const m = mid(i); return a >= m.x0 && b >= m.y0 && a < m.x0+m.w && b < m.y0+m.h }) }
+const pics = Object.fromEntries([...SHOTS.map(q => q[0]), ...Array.from({length: SWING}, (_, i) => 'swing'+i)].map(n => [n, load.load(file('challenge/'+(LAB ? `lab_${WHO}${n.startsWith('swing') ? '_'+n : n.slice(3)}` : WHO+'_'+n)+'.webp'))])); const roomAt = (x, z) => { const a = x/CELL, b = z/CELL; return ROOMS.findIndex((_, i) => { const m = mid(i); return a >= m.x0 && b >= m.y0 && a < m.x0+m.w && b < m.y0+m.h }) }
 const near = () => { const r = roomAt(me.x, me.z); if (r >= 0) return r; let b = 0, d = 1e9; ROOMS.forEach((_, i) => { const m = mid(i), k = Math.abs(m.cx*CELL-me.x)+Math.abs(m.cy*CELL-me.z); if (k < d) { d = k; b = i } }); return b }
 function free(x, z) { const R = .32; for (const [a, b] of [[-R,-R],[R,-R],[-R,R],[R,R]]) { const cx = Math.floor((x+a)/CELL), cz = Math.floor((z+b)/CELL); if (!at(cx, cz)) return false } for (const d of doors) if (d.locked) { const X = (d.x+.5)*CELL, Z = (d.y+.5)*CELL; if (Math.abs((d.across ? x-X : z-Z)) < .42 && Math.abs(d.across ? z-Z : x-X) < CELL) return false } return !blocks.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) }
 function begin() { $('#over').hidden = true; build(); mode = 'shots'; shot = 0; shotT = 0; left = TIME; $('#card').hidden = true; $('#card').className = ''; post.uniforms.red.value = 0; const m = mid(START); me.x = (m.cx+.5)*CELL; me.z = (m.cy+.5)*CELL+.4; me.yaw = 0; me.pitch = 0; me.dist = 0; hold = null; keys.clear(); nextLock = LOCK_EVERY[0]+rnd()*(LOCK_EVERY[1]-LOCK_EVERY[0]); cv.focus({preventScroll: true}) }
@@ -168,10 +174,11 @@ function tick(dt) {
   if (mode !== 'run') u.led.value = 0
   if (mode === 'card' || mode === 'shots') {
     const q = SHOTS[mode === 'card' ? 0 : shot], [n, a, b, secs, k0, k1, words] = q, k = mode === 'card' ? 0 : Math.min(1, shotT/secs), e = k*k*(3-2*k), z = a[2]*Math.pow(b[2]/a[2], e), im = pics[n].image, W = cv.width/cv.height, I = im ? im.width/im.height : 1, cap = 1-.16*e, w = Math.min(z, cap*W/I, 1), h = w*I/W, f = (v, s) => Math.max(s/2, Math.min(1-s/2, v))
-    u.pic.value = pics[n]; u.crop.value.set(f(a[0]+(b[0]-a[0])*e, w), 1-f(a[1]+(b[1]-a[1])*e, h), w, h); u.amt.value = k0+(k1-k0)*k; u.grain.value = GRAIN; ren.render(flat, eye)
+    u.pic.value = pics[n]; u.fade.value = 0; if (LAB && shot === 3 && mode === 'shots') { if (SWING) u.pic.value = shotT < .5 ? pics.lab3 : pics['swing'+Math.min(SWING-1, Math.floor((shotT-.5)/.13))]; else { u.pic.value = pics.lab3; u.pic2.value = pics.lab4; u.fade.value = Math.max(0.001, Math.min(1, (shotT-.4)/.8)) } } u.crop.value.set(f(a[0]+(b[0]-a[0])*e, w), 1-f(a[1]+(b[1]-a[1])*e, h), w, h); u.amt.value = k0+(k1-k0)*k; u.grain.value = GRAIN; ren.render(flat, eye)
     if (mode === 'shots') { shotT += dt; $('#say').hidden = !words || shotT < .5; if (words) $('#say').textContent = words; if (shot === SHOTS.length-1) shut = Math.max(0, (k-.86)/.14); if (k >= 1) { shot++; shotT = 0; $('#say').hidden = true; if (shot === 2) { cue('zap', 1.3, .6); slip = 1 } if (shot >= SHOTS.length) { mode = MAP ? 'map' : 'run'; shut = 1; if (!MAP) launch() } } }
     return
   }
+  u.fade.value = 0
   if (mode === 'map') {                          // the whole level, once, and gone
     shotT += dt; shut = shotT < .25 ? 1-shotT/.25 : shotT > MAP-.12 ? 1 : 0; u.pic.value = plan; u.crop.value.set(.5, .5, 1, 1); u.amt.value = 1; u.grain.value = GRAIN*.8; u.slip.value = !calm.matches && shotT > MAP-.7 ? 1 : 0; ren.render(flat, eye)
     if (shotT >= MAP) { mode = 'run'; launch() } return
@@ -189,7 +196,7 @@ function tick(dt) {
     item.o.rotation.y += dt*2.4; if (!item.got && Math.hypot(me.x-item.x, me.z-item.z) < 1) { item.got = true; item.o.visible = item.post.visible = false; flash = .5; $('#got').textContent = '\u25C6'; $('#say').textContent = 'Level up. Now get out.'; $('#say').hidden = false; setTimeout(() => { $('#say').hidden = true }, 2200); if (ac) cue('ok', 1.6, .8) }
     if (Math.hypot(me.x-spots.x, me.z-spots.z) < 1.25) { flash = 1; end(true) } else if (left <= 0) end(false)
   }
-  for (const d of doors) { if (!d.leaf) continue; d.swing += ((d.locked ? 0 : 1)-d.swing)*Math.min(1, dt*14); d.leaf.rotation.y = d.turn+d.swing*1.5 }
+  for (const d of doors) { if (!d.leaf) continue; d.swing += ((d.locked ? 0 : 1)-d.swing)*Math.min(1, dt*14); if (LAB) { d.leaf.rotation.y = d.turn; d.leaf.visible = d.swing < .9; d.leaf.scale.y = Math.max(.01, 1-d.swing) } else d.leaf.rotation.y = d.turn+d.swing*1.5 }
   const bob = calm.matches ? 0 : Math.sin(me.dist*4.2)*.045; cam.position.set(me.x, 1.55+bob, me.z); cam.rotation.set(me.pitch, me.yaw, calm.matches ? 0 : Math.sin(me.dist*2.1)*.012)
   ren.setRenderTarget(rt); ren.render(scene, cam); ren.setRenderTarget(null); u.pic.value = rt.texture; u.crop.value.set(.5, .5, 1, 1); u.amt.value = 1; ren.render(flat, eye)
 }

@@ -50,7 +50,7 @@ const pages = {
   Jump() {
     const live = room(), C = live?.C, L = window.LEVEL, foes = C ? Object.entries(C.enemies).map(([k, v]) => [k, v.name]) : FOES, go = (t, f) => button(t, () => jump(t, f))
     return [el('p', {className: 'dim', role: 'status', textContent: message || 'Anything you jump to starts a test game if none is running.'}), group('Patient', ...NAMES.map((n, i) => button(n, async () => { who = i; keep('-who', i); if (window.Opening?.active) { await title(); await sleep(900); jump(n, () => {}) } else draw() }, {'aria-pressed': (live ? live.who : who) === i})), button('Back to title', title)),
-      group('Scenes', go('Mirror hunt', d => d.hunt()), go('Treatment escape', d => d.escape()), go('After the boss', d => d.after()), go('Call box notice', d => d.notice()), go('The bill', d => d.bill()), go('First room', d => d.first())),
+      group('Scenes', go('Mirror hunt', d => d.hunt()), go('Treatment escape', d => d.escape()), go('After the boss', d => d.after()), go('Level 2 treatment', d => d.escape2()), go('After the Director', d => d.after2()), go('Call box notice', d => d.notice()), go('The bill', d => d.bill()), go('First room', d => d.first())),
       group('Fights', ...foes.map(([k, n]) => go(n, d => d.fight(k)))),
       group('Places', ...L.spaces.filter(q => q.name).map(q => go(q.name, d => d.place(q.id)))), group('Level 2', ...LEVEL2.spaces.filter((q, i, all) => q.name && all.findIndex(k => k.name === q.name) === i).map(q => go('2: '+q.name, d => d.place2(q.id)))) ]
   },
@@ -61,7 +61,7 @@ const pages = {
       group('Ward', act('Unlock doors', d => d.unlock()), act('All keys', d => d.keys()), act('Every item', d => d.items()), act('Full map', d => d.map())), group('Level 2', act('Gas off', d => d.gas(false)), act('Gas on', d => d.gas(true))), group('Fight', button('Weaken the enemy', () => { if (window.__fight) window.__fight.foe.hp = 1; message = window.__fight ? 'One more hit.' : 'No fight running.'; draw() }))]
   }
 }
-const FOES = [['remainder', 'The Remainder'], ['kin', 'Next of Kin'], ['piece', 'Missing Piece'], ['absolution', 'Absolution'], ['suitable', 'Suitable Patient'], ['unanimous', 'The Unanimous'], ['discharged', 'The Discharged'], ['examiner', 'The Examiner'], ['boss', 'The Charge Nurse']]
+const FOES = [['remainder', 'The Remainder'], ['kin', 'Next of Kin'], ['piece', 'Missing Piece'], ['absolution', 'Absolution'], ['suitable', 'Suitable Patient'], ['unanimous', 'The Unanimous'], ['discharged', 'The Discharged'], ['examiner', 'The Examiner'], ['boss', 'The Charge Nurse'], ['director', 'The Lab Director']]
 function draw() { if (!open) return; const y = panel.scrollTop; panel.replaceChildren(el('nav', {}, ...Object.keys(pages).map(t => button(t === 'List' ? `List (${notes.filter(q => !q.done).length})` : t, () => { tab = t; message = ''; draw() }, {'aria-current': tab === t})), button('\u2715', shut, {'aria-label': 'Close'})), ...pages[tab]()); panel.scrollTop = y }
 function show(t, m = '') { if (!open) spot = where(); open = true; tab = t || 'Note'; message = m; panel.hidden = false; tabB.setAttribute('aria-expanded', true); draw() }
 function shut() { open = false; message = ''; panel.hidden = true; tabB.setAttribute('aria-expanded', false); (document.querySelector('#op .over:last-of-type button:not(.shut)') || document.querySelector('#op .hunt canvas') || document.querySelector('#op .room canvas'))?.focus({preventScroll: true}) }

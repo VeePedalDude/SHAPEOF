@@ -21,7 +21,7 @@ For any chat (or person) picking this game up cold. Read this first, then `DECIS
 ## Where it stands
 Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail; moving fights and the new fight music.
 
-**In progress:** level 2, the laboratory: walkable, no fights or treatment yet (`STATUS.md`).
+**In progress:** level 2, the laboratory: the Lab Director and the treatment work, no ordinary enemies or items yet (`STATUS.md`).
 **Not built:** endings, what is behind Ward 03's two closed red doors.
 **Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights taking on the room's colour, seeing enemies coming, phone vibration.
 
@@ -31,6 +31,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     sh tools/build.sh level         after any change in tools/level
     sh tools/build.sh level2        after any change in tools/level2
     python3 tools/tests/lab.py 0                level 2: every room, lever and gas area, and pictures of them
+    python3 tools/tests/lab_boss.py 0           level 2: the Lab Director, his ending, the treatment
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients

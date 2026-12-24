@@ -52,7 +52,7 @@ async function fight({s, sig, my, who, id, layer, C}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
   music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
-    const S = show_({who, id, boss: !!E.boss, my}), stage = Math.floor(my.fit/25)
+    const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room}), stage = Math.floor(my.fit/25)
     const hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, el('span', {textContent: E.name}), el('div', {className: 'ehp'}, hp)))
     const stats = el('div', {className: 'stats'}), ask = el('div', {className: 'ask', role: 'status'}), row = el('div', {className: 'acts'}), clock = el('i'), timer = el('div', {className: 'timer', hidden: true}, clock)
     o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row))
@@ -106,13 +106,13 @@ async function fight({s, sig, my, who, id, layer, C}) {
     }
     async function enemy() {
       foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
-      if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); S.hold(); sfx('restore'); show(); return tell(1.5, E.hold, 'She does not move. Your next hit does half.') }
+      if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); S.hold(); sfx('restore'); show(); return tell(1.5, E.hold, E.holds || 'She does not move. Your next hit does half.') }
       say(E.name, kind === 'special' ? E.special : E.hit); S.foeAct(kind); await wait(.72, sig)
       let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
-      if (n) await hurtMe(n); if (kind === 'special' && my.current_vitality > 0) await caught(E.boss ? pick(['review', 'outvoted', 'incomplete']) : E.status)
+      if (n) await hurtMe(n); if (kind === 'special' && my.current_vitality > 0) await caught(E.boss ? pick(E.statuses || ['review', 'outvoted', 'incomplete']) : E.status)
     }
     (async () => {
-      show(); await tell(1.3, E.boss ? 'Your discharge requires her consent.' : `${E.name} would like a word.`)
+      show(); await tell(1.3, E.start ? E.start : E.boss ? 'Your discharge requires her consent.' : `${E.name} would like a word.`)
       if (has('hold')) { await tell(1.4, C.statuses.hold.name, 'They go first.'); await enemy(); if (my.current_vitality <= 0) return lose() }
       for (;;) {
         st.guard = false; let used = false

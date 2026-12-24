@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Level 2's fight and treatment pictures, from KC's sheets in assets/source/level2. Run from the repo root. (The level itself is tools/level2.)"""
+import cv2, numpy as np; from pathlib import Path
+A=Path('assets/source/level2'); O=Path('game/title/opening'); B=O/'battle'; C=O/'challenge'; R=lambda n:cv2.imread(str(A/f'{n}.png')); save=lambda p,im,q=88:cv2.imwrite(str(p),im,[cv2.IMWRITE_WEBP_QUALITY,q])
+# ---- the Lab Director, cut out. The middle of the picture is the middle of his face (x = 512), so he can come apart down it ----
+im=R('lab director, fight'); bg=np.median(im[:10].reshape(-1,3),0); d=np.abs(im.astype(int)-bg).max(2)<16; n,l,st,_=cv2.connectedComponentsWithStats(d.astype(np.uint8),connectivity=4); al=(~np.isin(l,[i for i in range(1,n) if st[i,4]>400])).astype(np.uint8)*255
+al=cv2.erode(al,np.ones((3,3),np.uint8)); c,a=im[20:1536,512-262:512+262],al[20:1536,512-262:512+262]; k=.62; w,h=round(524*k/2)*2,round(1516*k); f=a.astype(np.float32)/255; p=cv2.resize(c.astype(np.float32)*f[...,None],(w,h),interpolation=cv2.INTER_AREA); f=cv2.resize(f,(w,h),interpolation=cv2.INTER_AREA)
+save(B/'director.webp',np.dstack([np.clip(p/np.maximum(f,1e-3)[...,None],0,255),np.where(f>.5,255,0)]).astype(np.uint8),90); save(B/'lab.webp',R('fight background'),84)
+# ---- sheets of panels: found by their dark gaps ----
+def panels(im):
+    m=im.max(2)>40; ys=np.nonzero(m.mean(1)>.5)[0]; y0,y1=ys[0]+3,ys[-1]-2; col=m[y0:y1].mean(0)>.25; e=np.flatnonzero(np.diff(np.r_[0,col.astype(int),0])); return [im[y0:y1,a+3:b-3] for a,b in zip(e[::2],e[1::2]) if b-a>200]
+P=panels(R('lab director, attacks and defeat')); print('director',[p.shape for p in P]); assert len(P)==5
+save(B/'director_hand.webp',P[0]); save(B/'director_exam.webp',P[1])
+for i in range(3): save(O/f'lab_fall{i}.webp',P[2+i],90)
+for who in('mara','daniel','morgan'):
+    Q=panels(R('treatment, '+who)); print(who,[q.shape for q in Q]); assert len(Q)==4; h,w=min(q.shape[0] for q in Q),min(q.shape[1] for q in Q); Q=[q[:h,:w] for q in Q]
+    for i,q in enumerate(Q): save(C/f'lab_{who}{i+1}.webp',q,88)
+    if who!='daniel': continue
+    # the plumb bob, swung from crooked to straight: lifted off the third panel and turned about its knot
+    a=Q[2]; zone=np.zeros((h,w),np.uint8); cv2.fillPoly(zone,[np.array([(185,178),(192,171),(200,174),(310,366),(345,382),(366,484),(334,480),(286,400),(284,366)],np.int32)],255)
+    wall=cv2.medianBlur(a,61); m=((np.abs(a.astype(int)-wall).max(2)>16)&(zone>0)).astype(np.uint8)*255; m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m=np.isin(l,[i for i in range(1,n) if st[i,4]>60]).astype(np.uint8)*255
+    q=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]; m[374:]=cv2.drawContours(np.zeros_like(m),q,-1,255,-1)[374:]          # the weight's bright spots belong to it
+    base=cv2.inpaint(a,cv2.dilate(m,np.ones((7,7),np.uint8)),4,cv2.INPAINT_TELEA); e=np.zeros((h,w),np.uint8); cv2.fillPoly(e,[np.array([(186,181),(198,176),(203,184),(302,350),(280,366),(196,222),(186,194)],np.int32)],255); e=e>0; base[e]=np.roll(a,-28,1)[e]; piv=(188.,172.)          # behind the cord: the same plain wall, from just beside it
+    for i,t in enumerate((6,17,28,35,31,27.5,29.5)):                              # degrees turned: past straight, back, and settling
+        M=cv2.getRotationMatrix2D(piv,-t,1); s=cv2.warpAffine(a,M,(w,h),flags=cv2.INTER_LINEAR); k=cv2.warpAffine(m,M,(w,h),flags=cv2.INTER_LINEAR)>95; o=base.copy(); o[k]=s[k]; save(C/f'lab_daniel_swing{i}.webp',o,86)

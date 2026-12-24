@@ -18,6 +18,8 @@ const FOES = {
   unanimous: {hit: 'scream', special: 'scream', bits: ['#d2c7b2', '#7d7d78', '#8a1f1a'], parts: [p([.31, .19], [.17, .13], [.022, .012], .34, [-.03, .10], 5), p([.53, .15], [.15, .12], [.014, .018], .45, [0, .14], 4), p([.81, .21], [.16, .13], [-.022, .014], .39, [.03, .10], 5), p([.31, .20], [.055, .045], [0, .016], 1.1, [0, .05]), p([.545, .165], [.05, .055], [0, .020], 1.3, [0, .07]), p([.835, .225], [.05, .04], [0, .014], .9, [0, .05]), p([.09, .21], [.09, .12], [.010, .020], .5, [.05, .05]), p([.50, .38], [.16, .11], [.010, .010], .7, [0, .04])]},
   boss: {hit: 'line', special: 'recount', bits: ['#e8d6ae', '#a3271f', '#c79a4b'], parts: [p([.49, .20], [.055, .13], [.0035, .008], .27, [0, .05], 4, [.49, .32]), p([.49, .60], [.075, .34], [.003, .006], .27, [0, .03]), p([.385, .42], [.075, .26], [.010, .030], .43, [-.03, .10]), p([.605, .50], [.075, .30], [-.010, .030], .37, [.03, .10]), p([.425, .20], [.07, .15], [.008, .024], .55, [-.03, -.05]), p([.570, .16], [.08, .13], [-.008, .022], .49, [.03, -.05]), p([.545, .70], [.03, .14], [.003, .012], .6, [0, .04])]},
 }
+FOES.director = {hit: 'hand', special: 'exam', split: true, bits: ['#e6e4f0', '#54b0ff', '#b9b6c8'], parts: [p([.5, .09], [.24, .085], [.004, .003], .21, [0, .012], 2, [.5, .13]), p([.12, .52], [.12, .22], [.010, .006], .27, [.03, -.05]), p([.88, .52], [.12, .22], [-.010, .006], .27, [-.03, -.05]), p([.5, .30], [.36, .14], [0, .005], .27, [0, .02])]}
+const APART = .085                            // how far the Lab Director's halves have drifted by the end, as a share of his width
 const HANDS = {
   hand_mara: [p([.10, .34], [.20, .26], [.050, .040], .42, [-.10, -.06]), p([.24, .08], [.26, .18], [.030, .040], .42, [-.10, -.08]), p([.48, .28], [.26, .24], [.016, .020], .42, [-.05, -.04]), p([.62, .60], [.26, .24], [.006, .010], .42)],
   hand_daniel_r: [p([.06, .72], [.10, .34], [.040, .004], .5, [-.10, -.10], 11, [.075, .22]), p([.22, .08], [.24, .16], [.006, .016], .33, [-.04, -.08])],
@@ -51,9 +53,9 @@ class Puppet {                                // one picture and its moving part
 }
 
 // ---- one fight ----
-return ({who, id, boss, my}) => {
-  const cv = canvas(), g = cv.getContext('2d'), F = FOES[id], low = who.toLowerCase(), bg = art['bt_'+(boss ? 'boss' : 'room')], foe = new Puppet(art['bt_'+id], F.parts), stage = Math.min(2, Math.floor(my.fit/25)), names = who === 'Daniel' ? ['hand_daniel_l', 'hand_daniel_r'] : who === 'Mara' ? ['hand_mara'] : ['hand_morgan'+stage], hands = names.map(n => new Puppet(art['bt_'+n], HANDS[n.replace(/\d$/, '')]))
-  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', boss ? 'The Charge Nurse' : id)
+return ({who, id, boss, my, foe: him, full, room}) => {
+  const cv = canvas(), g = cv.getContext('2d'), F = FOES[id], low = who.toLowerCase(), bg = art['bt_'+(boss ? 'boss' : room || 'room')], foe = new Puppet(art['bt_'+id], F.parts), stage = Math.min(2, Math.floor(my.fit/25)), names = who === 'Daniel' ? ['hand_daniel_l', 'hand_daniel_r'] : who === 'Mara' ? ['hand_mara'] : ['hand_morgan'+stage], hands = names.map(n => new Puppet(art['bt_'+n], HANDS[n.replace(/\d$/, '')]))
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', boss ? 'The Charge Nurse' : F.split ? 'The Lab Director' : id)
   let t = 0, last = 0, gone = false, posed = -1, freeze = 0, held = 0, guard = 0, dead = null, fell = null, left = null, shake = 0, W = 1, H = 1; const acts = [], bits = [], born = calm.matches ? -9 : 0
   const still = calm.matches, play = (dur, f, now) => { const a = {t0: t, dur, f}; acts.push(a); return a }, sum = k => { let v = 0; for (const a of acts) if (a.f[k]) v += a.f[k](clamp((t-a.t0)/a.dur)); return v }
   const burst = (x, y, n, power, cols = F.bits) => { if (still) return; for (let i = 0; i < n; i++) { const a = Math.random()*6.283, v = power*(.3+Math.random()); bits.push({x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v-power*.5, s: 1+Math.random()*3, c: cols[i%cols.length], t, life: .5+Math.random()*.7}) } }
@@ -63,29 +65,34 @@ return ({who, id, boss, my}) => {
   function size() { const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false; if (cv.width !== Math.round(w*d) || cv.height !== Math.round(h*d)) { cv.width = Math.round(w*d); cv.height = Math.round(h*d) } W = cv.width; H = cv.height; return true }
   function place() {                          // where the enemy stands, in canvas pixels
     if (boss) { const k = Math.max(W/foe.w, H/foe.h), w = foe.w*k, h = foe.h*k; return [(W-w)*.5, (H-h)*.22, w, h] }
+    if (F.split) { const h = H*1.42, w = h*foe.w/foe.h; return [(W-w)/2, H*.10, w, h] }
     const k = Math.min(H*.74/foe.h, W*.92/foe.w), w = foe.w*k, h = foe.h*k; return [(W-w)/2, H*.83-h, w, h]
   }
   function draw() {
     if (!size()) return; const lunge = sum('lunge'), recoil = sum('recoil'), pull = sum('zoom'), press = sum('press'), away = left ? clamp((t-left)/.9) : 0, B0 = beat?.(), thump = still ? 0 : Math.max(0, 1-((B0 ?? t)*BPM/60%1)*3.2)*(B0 == null ? .3 : 1), hurt = my.current_vitality/my.maximum_vitality
-    if (t-posed >= STEP || posed < 0) { posed = t; const calmly = still ? 0 : 1; if (dead !== null && !boss) foe.crumble(clamp((t-dead)/1.15), id === 'absolution'); else foe.pose(t, calmly*(held > t ? .06 : 1+Math.abs(lunge)*.6), still ? 0 : lunge, recoil > .05 ? .05*recoil : dead !== null ? .03 : 0); hands.forEach((q, i) => q.pose(t+i*.7, calmly, still ? 0 : press)) }
+    if (t-posed >= STEP || posed < 0) { posed = t; const calmly = still ? 0 : 1; if (dead !== null && !boss && !F.split) foe.crumble(clamp((t-dead)/1.15), id === 'absolution'); else foe.pose(t, calmly*(held > t ? .06 : 1+Math.abs(lunge)*.6), still ? 0 : lunge, recoil > .05 ? .05*recoil : dead !== null ? .03 : 0); hands.forEach((q, i) => q.pose(t+i*.7, calmly, still ? 0 : press)) }
     const intro = clamp((t-born)/.9), jx = shake ? (Math.random()-.5)*shake*W*.05 : 0, jy = shake ? (Math.random()-.5)*shake*H*.05 : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H)
     const drift = still ? [0, 0] : [Math.sin(t*.43)*.010+Math.sin(t*1.1)*.003, Math.cos(t*.37)*.008], zoom = 1.05+pull*.12+thump*.006+(1-out(intro))*.18+away*.25
     // the room: it hangs further back, so it moves less
     g.save(); g.translate(W/2+(drift[0]*W+jx)*.5, H/2+(drift[1]*H+jy)*.5); g.scale(zoom, zoom); g.translate(-W/2, -H/2)
-    if (!boss) { const k = Math.max(W/bg.naturalWidth, H/bg.naturalHeight), w = bg.naturalWidth*k, h = bg.naturalHeight*k, x = (W-w)*.44, y = H-h; g.drawImage(bg, x, y, w, h)
-      if (!still) { const u = (t*.11+rnd(3))%1; if (u < .22) { const q = u/.22; g.fillStyle = 'rgba(4,2,2,.92)'; g.save(); g.beginPath(); g.rect(x+w*.607, y+h*.178, w*.020, h*.118); g.clip(); g.beginPath(); g.ellipse(x+w*(.600+.034*q), y+h*.225, w*.007, h*.026, 0, 0, 7); g.fill(); g.fillRect(x+w*(.592+.034*q), y+h*.247, w*.017, h*.07); g.restore() } }                    // somebody goes past the door
+    if (!boss) { const k = Math.max(W/bg.naturalWidth, H/bg.naturalHeight), w = bg.naturalWidth*k, h = bg.naturalHeight*k, x = (W-w)*(room ? .5 : .44), y = H-h; g.drawImage(bg, x, y, w, h); if (room) seams(x, y, w, h, thump)
+      if (!still && !room) { const u = (t*.11+rnd(3))%1; if (u < .22) { const q = u/.22; g.fillStyle = 'rgba(4,2,2,.92)'; g.save(); g.beginPath(); g.rect(x+w*.607, y+h*.178, w*.020, h*.118); g.clip(); g.beginPath(); g.ellipse(x+w*(.600+.034*q), y+h*.225, w*.007, h*.026, 0, 0, 7); g.fill(); g.fillRect(x+w*(.592+.034*q), y+h*.247, w*.017, h*.07); g.restore() } }                    // somebody goes past the door
       const f = still ? 1 : Math.sin(t*1.7)*Math.sin(t*4.1+1) > .9 ? .45 : .94+.06*Math.sin(t*9), G = g.createRadialGradient(x+w*.5, y+h*.05, 0, x+w*.5, y+h*.05, h*1.05); G.addColorStop(0, `rgba(255,232,196,${.30*f+thump*.05})`); G.addColorStop(.35, `rgba(150,120,96,${.10*f})`); G.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = G; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(0,0,0,${.34*(1-f)+.10})`; g.fillRect(0, 0, W, H) }
     g.restore()
     if (!still) mist(-1)
     // the enemy
     const [fx0, fy0, fw, fh] = place(), z = 1+lunge*(boss ? .10 : .30)-recoil*.05+thump*.010+(boss ? zoom-1 : pull*.10), cx = fx0+fw/2, foot = boss ? H*.5 : fy0+fh, slide = drift[0]*W*1.4+jx+recoil*W*.035*Math.sin(t*70)+(1-out(intro))*0, rise = drift[1]*H+jy+lunge*H*.05+(boss ? 0 : (still ? 0 : Math.sin(t*1.3)*H*.006))
-    const paint = (dx, dy, s, a) => { g.globalAlpha = a; g.save(); g.translate(cx+slide+dx, foot+rise+dy); g.scale(z*s, z*s*(1-recoil*.03)); g.drawImage(foe.c, -fw/2, boss ? -H*.5+fy0 : -fh, fw, fh); g.restore() }
-    if (!boss && dead === null) { g.globalAlpha = .55*intro; g.fillStyle = '#000'; g.beginPath(); g.ellipse(cx+slide, foot+H*.012, fw*.40*z, H*.030*z, 0, 0, 7); g.fill() }
-    if (lunge > .12 && !still && !boss) { paint(0, -H*.05*lunge, .94, .20); paint(0, -H*.025*lunge, .97, .32) }          // it leaves itself behind
+    const worn = 1-(him ? him.hp/full : 1), want = dead !== null ? APART+.75*ease(clamp((t-dead)/1.3)) : held > t ? 0 : APART*worn**1.2+.03*recoil; gap += (want-gap)*(dead !== null ? .5 : .12)
+    const halves = (dx, dy, s, a) => {        // two halves of one man, and the light between them
+      g.globalAlpha = a; g.save(); g.translate(cx+slide+dx, foot+rise+dy); g.scale(z*s, z*s); const o = gap*fw/2, tip = still ? 0 : gap*.16+Math.sin(t*.9)*gap*.06, m = foe.w/2, c = mixed(worn); if (gap > .004) { g.globalCompositeOperation = 'lighter'; for (const [k, v] of [[5, .10], [2.4, .22], [.9, .8]]) { const G = g.createLinearGradient(-o*k, 0, o*k, 0); G.addColorStop(0, `rgba(${c},0)`); G.addColorStop(.5, `rgba(${c},${v*a*(.8+.2*Math.sin(t*5))})`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(-o*k, -fh, o*k*2, fh) } g.globalCompositeOperation = 'source-over' }
+      for (const q of [-1, 1]) { g.save(); g.translate(q*o, 0); g.rotate(q*tip); g.drawImage(foe.c, q < 0 ? 0 : m, 0, m, foe.h, q < 0 ? -fw/2 : 0, -fh, fw/2+(q < 0 ? .5 : 0), fh); g.restore() } g.restore() }
+    const paint = (dx, dy, s, a) => { if (F.split) return halves(dx, dy, s, a); g.globalAlpha = a; g.save(); g.translate(cx+slide+dx, foot+rise+dy); g.scale(z*s, z*s*(1-recoil*.03)); g.drawImage(foe.c, -fw/2, boss ? -H*.5+fy0 : -fh, fw, fh); g.restore() }
+    if (!boss && !F.split && dead === null) { g.globalAlpha = .55*intro; g.fillStyle = '#000'; g.beginPath(); g.ellipse(cx+slide, foot+H*.012, fw*.40*z, H*.030*z, 0, 0, 7); g.fill() }
+    if (lunge > .12 && !still && !boss && !F.split) { paint(0, -H*.05*lunge, .94, .20); paint(0, -H*.025*lunge, .97, .32) }          // it leaves itself behind
     paint(0, 0, 1, boss ? 1 : dead !== null ? clamp(1.5-(t-dead)/1.0) : 1)
     if (intro < 1 && !boss) { g.globalAlpha = 1-intro; g.fillStyle = '#000'; g.fillRect(0, 0, W, H) }
     g.globalAlpha = 1; if (boss && !still) monitors(fx0, fy0, fw, fh, z, cx+slide, foot+rise); const white = sum('white'); if (white > .02) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,236,214,${white*FLASH})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over' }
-    if (held > t) { g.globalAlpha = .35*clamp((held-t)/.4); g.fillStyle = '#c79a4b'; for (let i = 0; i < 5; i++) g.fillRect(0, H*(.12+i*.17), W, H*.012); g.globalAlpha = 1 }
+    if (held > t) { g.globalAlpha = .35*clamp((held-t)/.4); g.fillStyle = F.split ? '#54b0ff' : '#c79a4b'; for (let i = 0; i < 5; i++) g.fillRect(0, H*(.12+i*.17), W, H*.012); g.globalAlpha = 1 }
     if (F.drip && dead === null && !still) for (const [x, y] of F.drip) { const u = (t*.8+x*3)%1, v = u*u; g.fillStyle = '#15100d'; g.fillRect(cx+slide+(x-.5)*fw*z, foot+rise+(y-1)*fh*z+v*fh*.3, W*.006, H*(.012+.02*v)) }
     for (const q of lines) if (q.back) effect(q, cx, foot-fh*.5, fw, fh)
     if (!still) mist(1)
@@ -103,6 +110,12 @@ return ({who, id, boss, my}) => {
     if (pulse || red > .02) { G = g.createRadialGradient(W/2, H*.5, Math.min(W, H)*(.30-.12*red), W/2, H*.5, Math.max(W, H)*.66); G.addColorStop(0, `rgba(150,10,6,${.30*red})`); G.addColorStop(1, `rgba(176,14,8,${clamp(.38*pulse+.85*red)})`); g.fillStyle = G; g.fillRect(0, 0, W, H) }
     const curse = sum('curse'); if (curse > .02 && !still) for (let i = 0; i < 7; i++) { const y = rnd(i, Math.floor(t*18))*H, h = H*(.01+.05*rnd(i, 7)); g.drawImage(cv, 0, y, W, h, (rnd(i, Math.floor(t*18)+9)-.5)*W*.16*curse, y, W, h) }          // the picture slips
     if (away) { g.fillStyle = `rgba(0,0,0,${away})`; g.fillRect(0, 0, W, H) } if (drop) { g.fillStyle = `rgba(0,0,0,${drop*.8})`; g.fillRect(0, 0, W, H) }
+  }
+  let gap = 0; const TURN = [[54, 176, 255], [40, 236, 190], [196, 240, 44]], mixed = k => { k = clamp(k*1.25-.12)*2; const n = Math.min(1, Math.floor(k)); return TURN[n].map((v, i) => Math.round(v+(TURN[n+1][i]-v)*(k-n))) }          // blue, sea green, gas
+  function seams(x, y, w, h, thump) {         // the laboratory: darker than KC's picture, with light running down its seams. It sours as he comes apart
+    g.fillStyle = 'rgba(10,12,24,.50)'; g.fillRect(0, 0, W, H); const c = mixed(1-him.hp/full), beat = still ? .8 : .55+.15*Math.sin(t*1.7)+.55*thump, P = (u, v) => [x+u*w, y+v*h]; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.beginPath()
+    for (const s of [0, 1]) for (const l of [[[.118, 0], [.445, .468]], [[0, .806], [.445, .578]], [[.103, .04], [.103, .755]], [[.233, .205], [.233, .688]], [[.299, .29], [.299, .655]], [[.345, .35], [.345, .63]]]) l.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](...P(s ? 1-u : u, v)))
+    for (const [k, v] of [[.030, .07], [.012, .16], [.0035, .75]]) { g.lineWidth = Math.max(1, h*k); g.strokeStyle = `rgba(${c},${v*beat})`; g.stroke() } g.globalCompositeOperation = 'source-over'
   }
   const recoilMe = () => sum('ouch')
   function mist(side) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const x = ((rnd(i, side)+t*(.012+.01*i)*side)%1+1)%1*1.6-.3, y = side < 0 ? .72+.05*i : .86+.04*i, r = W*(.30+.12*rnd(i, 2)), G = g.createRadialGradient(x*W, 0, 0, x*W, 0, r); G.addColorStop(0, side < 0 ? 'rgba(74,60,58,.17)' : 'rgba(60,48,48,.11)'); G.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(0, y*H); g.scale(1, .22); g.fillStyle = G; g.fillRect(x*W-r, -r, r*2, r*2); g.restore() } g.globalCompositeOperation = 'source-over' }
@@ -122,7 +135,7 @@ return ({who, id, boss, my}) => {
       door() { const k = u < .3 ? out(u/.3) : u < .62 ? 1 : 1-ease((u-.62)/.38); g.fillStyle = '#0a0706'; for (const s of [0, 1]) { const w = W*.5*k, x = s ? W-w : 0; g.fillStyle = '#2a1c12'; g.fillRect(x, 0, w, H); g.fillStyle = '#4a3422'; g.fillRect(s ? x : x+w-W*.02, 0, W*.02, H); g.fillStyle = '#170f0a'; g.fillRect(x+w*.18, H*.12, w*.6, H*.32); g.fillRect(x+w*.18, H*.54, w*.6, H*.34) } },
       reach() { for (let i = 0; i < 6; i++) { const v = Math.sin(Math.PI*clamp(u*1.15-i*.03)), s = i%2 ? 1 : -1, y = H*(.16+.14*i), x = W/2-s*W*.62+s*W*.42*v; g.strokeStyle = '#080505'; g.lineWidth = m*.075; g.beginPath(); g.moveTo(W/2-s*W*.75, y+H*.06); g.lineTo(x, y); g.stroke(); g.lineWidth = m*.024; for (let f = -2; f < 3; f++) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x+s*m*.09, y+f*m*.035, x+s*m*(.17-.02*Math.abs(f)), y+f*m*.055+m*.03); g.stroke() } } },
       measure() { const k = 1-out(clamp(u*1.9))*.72; g.strokeStyle = `rgba(228,206,176,${Math.min(1, a*2)})`; g.fillStyle = g.strokeStyle; g.lineWidth = m*.010; g.strokeRect(W/2-W*.5*k, H/2-H*.5*k, W*k, H*k); for (let i = 0; i <= 12; i++) { const l = m*(i%3 ? .025 : .05); g.fillRect(W/2-W*.5*k+W*k*i/12, H/2-H*.5*k, m*.006, l); g.fillRect(W/2-W*.5*k, H/2-H*.5*k+H*k*i/12, l, m*.006) } },
-      line() { photo('boss_line', u) }, recount() { photo('boss_recount', u) },
+      hand() { photo('director_hand', u) }, exam() { photo('director_exam', u) }, line() { photo('boss_line', u) }, recount() { photo('boss_recount', u) },
       // what the patients do
       lash() { const k = out(clamp(u*2.4)), from = .15-2.6*k, long = 1.5*Math.min(1, k*1.6)*(1-u*.5), X = cx+W*.10, Y = cy+H*.40, r = m*.60; for (const [w, c] of [[.10, `rgba(64,14,38,${.75*a})`], [.045, `rgba(150,48,86,${a})`], [.012, `rgba(255,206,214,${a})`]]) { g.fillStyle = c; g.beginPath(); for (let e = 0; e <= 20; e++) { const q = from+long*e/20; g.lineTo(X+Math.cos(q)*(r+m*w*Math.sin(Math.PI*(e/20)**.6)), Y+Math.sin(q)*(r+m*w*Math.sin(Math.PI*(e/20)**.6))) } for (let e = 20; e >= 0; e--) { const q = from+long*e/20; g.lineTo(X+Math.cos(q)*(r-m*w*.25*Math.sin(Math.PI*e/20)), Y+Math.sin(q)*(r-m*w*.25*Math.sin(Math.PI*e/20))) } g.fill() } },
       close() { const k = out(u); g.strokeStyle = `rgba(233,220,192,${a})`; g.lineWidth = m*.016; for (let i = 0; i < 3; i++) { const r = m*(.62-.50*k)+i*m*.05; g.beginPath(); g.arc(cx, cy, r, i*2.1+u*5, i*2.1+u*5+5.4); g.stroke() } },
@@ -150,7 +163,7 @@ return ({who, id, boss, my}) => {
     },
     shelter() { play(1, {press: k => arc(k)*.3}); fx('shelter', 1.1) },
     foeHit(n) { const k = clamp(n/30, .25, 1); freeze = still ? 0 : .05+.05*k; play(.5, {recoil: u => (1-u)**2*(.5+.5*k), white: u => (1-u)**4*(.35+.65*k)}); bump(.35+.5*k); burst(.5, .45, 14+Math.round(30*k), .45+.4*k) },
-    foeAct(kind) { const wild = kind === 'special', a = wild ? F.special : F.hit; play(1.25, {lunge: strike(.38, .52), zoom: k => arc(k)*.5}); setTimeout(() => { if (!gone) { fx(a, a === 'door' || a === 'line' || a === 'recount' ? 1.05 : a === 'wash' ? .95 : .7, {flip: Math.random() < .5}); if (wild) play(.5, {curse: k => (1-k)*.5}) } }, still ? 0 : boss ? 330 : 560) },
+    foeAct(kind) { const wild = kind === 'special', a = wild ? F.special : F.hit; play(1.25, {lunge: strike(.38, .52), zoom: k => arc(k)*.5}); setTimeout(() => { if (!gone) { fx(a, a === 'door' || a === 'line' || a === 'recount' || F.split ? 1.05 : a === 'wash' ? .95 : .7, {flip: Math.random() < .5}); if (wild) play(.5, {curse: k => (1-k)*.5}) } }, still ? 0 : boss || F.split ? 330 : 560) },
     meHit(n) { const k = clamp(n/25, .3, 1); freeze = still ? 0 : .06; play(.6, {red: u => (1-u)**2*(.45+.55*k), ouch: u => (1-u)**2*k}); bump(.6+.6*k); burst(.5, .82, 10+Math.round(16*k), .35, ['#8a0f0a', '#c42a1c', '#3d0705']) },
     curse() { play(.9, {curse: k => (1-k)}) }, guard() { guard = t+1.6; fx('guard', 1.1) }, heal() { fx('heal', 1.2) }, hold() { held = t+2.2; bump(.3) },
     die() { dead = t; bump(.7); freeze = still ? 0 : .10; play(.6, {white: k => (1-k)**3}); burst(.5, .5, 60, .8) }, fall() { fell = t }, run() { left = t }, stop() { gone = true },

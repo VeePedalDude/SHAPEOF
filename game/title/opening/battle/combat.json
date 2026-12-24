@@ -28,7 +28,8 @@
   "unanimous": {"name": "The Unanimous", "hp": 44, "damage": [9, 14], "xp": 17, "money": [3, 7], "weight": 9, "drop": ["broth", 0.5], "status": "outvoted", "hit": "Show of Hands", "special": "Call a Vote", "end": "The Unanimous could not agree."},
   "discharged": {"name": "The Discharged", "hp": 51, "damage": [9, 16], "xp": 20, "money": [4, 9], "weight": 6, "drop": ["saline", 0.5], "status": "pending", "hit": "Close the Door", "special": "Process Paperwork", "end": "The Discharged is readmitted."},
   "examiner": {"name": "The Examiner", "hp": 60, "damage": [10, 16], "xp": 28, "money": [6, 12], "weight": 0, "drop": ["block", 1], "status": "review", "hit": "Hold Still", "special": "Further Testing", "end": "The Examiner has no further questions."},
-  "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": ["badge", 1], "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."}
+  "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": ["badge", 1], "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."},
+  "director": {"name": "The Lab Director", "hp": 210, "damage": [16, 23], "xp": 90, "money": [30, 30], "weight": 0, "boss": true, "room": "lab", "status": "review", "statuses": ["measured", "clean", "review"], "hit": "Open Hand", "special": "Closer Look", "hold": "Both Halves Agree", "holds": "He comes back together. Your next hit does half.", "start": "He has been expecting a sample.", "end": "The Lab Director is in two minds."}
  },
  "special": {"enemy": "examiner", "key": "office", "at": [-15.8, -26.4]},
  "statuses": {
