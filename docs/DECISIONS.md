@@ -77,6 +77,7 @@
 - The Lab Director's two attacks and three-step defeat are KC's `assets/source/level2/lab director, attacks and defeat.png` (KC, 2026-12-24)
 - Mara's treatment on level 2 is KC's `assets/source/level2/treatment, mara.png`, four panels (KC, 2026-12-24)
 - Daniel's treatment on level 2 is KC's `assets/source/level2/treatment, daniel.png`, four panels; the last two match, so the plumb bob can swing straight (KC, 2026-12-24)
+- Morgan's treatment on level 2 is KC's `assets/source/level2/treatment, morgan.png`, four panels; the last two match, so the film can be laid over the mouth (KC, 2026-12-24)
 - Level 2's map "seems fine", so it is built from the draft; KC gives his final word once he has walked it (KC, 2026-12-24). Keep it easy to move
 - The same guard appears on every level, in the same white uniform, to tie the hospital together. He is KC's `assets/source/characters/guard.png` (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)

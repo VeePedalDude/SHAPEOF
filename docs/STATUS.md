@@ -126,7 +126,7 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 **Level 2 (2026-12-24): walkable, waiting on KC's walk through it.** After the Charge Nurse, the elevator goes up. All of the draft map except the two hidden rooms, built from KC's sheets: `tools/level2/plan.json` is the plan, `tools/level2/build_level2.py` draws it, `opening/lab.js` runs it.
 - Works: walking and standing behind things, glass you show through, five gas areas with levers (2 and 3 come back), blue seams that turn yellow-green where the gas is on, wash basins, mirrors, saving at Reception, its own map, developer mode jumps and gas on/off.
 - Not built, marked PLACEHOLDER in the game: the Lab Director's fight (he only stands there), the treatment. Not there at all: enemies, items, the hidden rooms, its own music, the way up to level 3.
-- KC's art still to come: Morgan's treatment, the fight background. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
+- KC's art still to come: the fight background. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - Checked: `tools/tests/lab.py` (every room reachable, all five levers reachable without touching gas, 1, 3 and 4 alone open the way to the Director, the gas, saving and coming back by code), pictures of every room at phone size, level 1's playthrough and save tests. Not checked: a real phone, or by ear (the gas hisses).
 
 **Next:** KC's notes on level 1, the other hunts, the endings, the guard's art, level 2, and marking up `combat.json`.
