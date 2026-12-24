@@ -75,6 +75,7 @@
 - The Lab Director standing and dead is KC's `assets/source/level2/lab director, in the room.png` (KC, 2026-12-24). No blood in the art: it is added in the game
 - The Lab Director in a fight is KC's `assets/source/level2/lab director, fight.png` (KC, 2026-12-24). His face's halves match about the middle line, x = 512, so he can come apart down it
 - The Lab Director's two attacks and three-step defeat are KC's `assets/source/level2/lab director, attacks and defeat.png` (KC, 2026-12-24)
+- The same guard appears on every level, in the same white uniform, to tie the hospital together. He is KC's `assets/source/characters/guard.png` (KC, 2026-12-24)
 - A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
@@ -84,7 +85,6 @@
 - One boss room for the game, or one per level? Is the first the Charge Nurse?
 - Suggested by Claude, not decided: a door never locks at random if that would leave the player with no way on
 - Level 1's floor plan, which key opens what and where the keys lie are Claude's layout, waiting on KC
-- What the guard looks like. The one in the game is a dark stand-in by Claude; KC has no guard art yet
 - Everything in `game/title/opening/battle/combat.json` except the enemy names is Claude's first draft, waiting on KC: the numbers, the 8 statuses, the items, the lines, the questions
 - What the other forces are that drag the player to 100% FIT
 - Suggested, not picked yet: things found only in one room (needs KC's ideas), the ward reacting to FIT, fights taking on the colour of the room you are in

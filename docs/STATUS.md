@@ -121,6 +121,10 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 
 **KC's notes, first batch (2026-12-24), done:** Morgan has 120 questions (was 36), 40 a tier, across several faiths; each comes up once before any repeats. Using an item in the chart plays a small animation and fills the bar. The chart lists each status effect on its own with what it does; tapping the names under the Vitality bar opens it. The beaten Charge Nurse is solid, smaller, darker, with a shadow and a pool under her. His phone ran the ward at 31 to 40 frames a second.
 
+**The guard (2026-12-24):** KC's own art is in, cut by `tools/opening/make_guard.py`; Claude's dark stand-in is gone.
+
+**Level 2 (2026-12-24):** not built. KC's art is in `assets/source/level2`: main room, walls and floor, gas gear, furniture, the Lab Director (room, fight, attacks and defeat). Still to come from KC: treatment sheets for the three patients, the fight background, and a yes to the map (`docs/level2_map_draft.png`).
+
 **Next:** KC's notes on level 1, the other hunts, the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
