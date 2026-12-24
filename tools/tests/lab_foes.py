@@ -10,7 +10,7 @@ with sync_playwright() as p:
         for _ in range(900):                                                    # guard until the trick has been seen, except where it takes a win; then win
             if not g.g.locator('.over.battle').count(): break
             g.js("""k=>{const m=__room.my;m.current_vitality=m.maximum_vitality-20;const o=document.querySelector('.over.battle');if(!o)return;const seen=said.some(t=>t.includes(k));const foe=__fight.foe;if(seen&&foe.hp>3&&!foe.t){foe.hp=3;foe.t=1}
-              const v=[...o.querySelectorAll('.answers button:not(:disabled)')];if(v.length){v.find(b=>b.dataset.i===o.dataset.right).click();return}const t=o.querySelector('.tiers button:not(:disabled)');if(t){t.click();return}const a=[...o.querySelectorAll('.acts button:not(:disabled)')];a[0]?.click()}""",line); g.wait(120)
+              const v=[...o.querySelectorAll('.answers button:not(:disabled)')];if(v.length){v.find(b=>(b.dataset.i===o.dataset.right)!==(!seen&&__room.who===1&&__fight.name==='The Revision')).click()          /* Daniel only has something to lose after a wrong answer */;return}const t=o.querySelector('.tiers button:not(:disabled)');if(t){t.click();return}const a=[...o.querySelectorAll('.acts button:not(:disabled)')];a[0]?.click()}""",line); g.wait(120)
             if g.js("([l,k])=>k!=='return'&&__fight.foe.hp<25&&!said.some(t=>t.includes(l))&&(__fight.foe.hp=50,true)",[line,k]): pass
         said=g.js("said"); ok(any(line in t for t in said),f'{k}: {[t for t in said if line in t][:1]}'); g.wait(300)
     # walking finds them, from the right pool, and never where it should be quiet

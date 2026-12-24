@@ -21,7 +21,7 @@
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
  "floor2": {"_": "level 2: how often level 1's enemies still turn up there (share of their usual weight), and where nobody finds you", "old": 0.25, "quiet": ["reception", "arrive", "arrive_in", "treat", "office", "lift", "lift_in"]},
  "enemies": {
-  "_": "floor 2 = only from level 2 up. trait = its trick (battle.js): revise wipes your progress on its special; clock gives you less time every turn; even heals by half of what it takes; sign takes money; hollow takes Focus; twice hits twice; again gets up once",
+  "_": "floor 2 = only from level 2 up. trait = its trick (battle.js): revise wipes your progress on its special (Morgan's permissions are suspended); clock gives you less time every turn; even heals by half of what it takes; sign takes money; hollow takes Focus; twice hits twice; again gets up once",
   "remainder": {"name": "The Remainder", "hp": 34, "damage": [8, 12], "xp": 12, "money": [1, 4], "weight": 15, "drop": ["broth", 0.35], "status": "carried", "hit": "Compression", "special": "Carry the One", "end": "The Remainder comes out even."},
   "kin": {"name": "Next of Kin", "hp": 30, "damage": [6, 11], "xp": 11, "money": [2, 6], "weight": 14, "drop": ["salts", 0.35], "status": "visiting", "hit": "Reach", "special": "Stay a While", "end": "Next of Kin has been notified."},
   "piece": {"name": "Missing Piece", "hp": 28, "damage": [8, 11], "xp": 11, "money": [1, 3], "weight": 14, "drop": ["opinion", 0.3], "status": "incomplete", "hit": "Take a Piece", "special": "Take the Answer", "end": "Missing Piece is accounted for."},

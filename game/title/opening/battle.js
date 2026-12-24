@@ -116,7 +116,7 @@ async function fight({s, sig, my, who, id, layer, C, room}) {
       if (E.trait === 'sign') { const a = Math.min(my.money, 3+int(0, 3)); if (a) { my.money -= a; sfx('pen_scratch', 1.2); await tell(1, E.quirk, `Money -${a}.`) } }
       if (E.trait === 'hollow') { const a = Math.min(my.current_focus, 5); if (a) { my.current_focus -= a; show(); await tell(.9, E.quirk, `Focus -${a}.`) } }
       if (E.trait === 'clock' && st.turns === 1) await tell(1, E.quirk)
-      if (E.trait === 'revise' && kind === 'special' && (st.streak || st.carry || st.shelter)) { st.streak = st.carry = st.shelter = 0; show(); await tell(1.1, E.quirk) }
+      if (E.trait === 'revise' && kind === 'special' && (who === 'Morgan' || st.streak || st.carry)) { st.streak = st.carry = st.shelter = 0; if (who === 'Morgan') st.suspended = Math.max(st.suspended, 1); show(); await tell(1.1, E.quirk) }
       }
       if (kind === 'special' && my.current_vitality > 0) await caught(E.boss ? pick(E.statuses || ['review', 'outvoted', 'incomplete']) : E.status)
     }
