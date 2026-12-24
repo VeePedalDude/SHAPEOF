@@ -62,6 +62,7 @@
 - The call box takes 1 health for each further press; ten in a row and a robot voice reads an overly wordy administrative warning, then it takes 10 (KC, 2026-12-23)
 - Every useless item has a negative status; whoever has a negative status pulses with a coloured aura (KC, 2026-12-23)
 - Standing still randomly gives or takes health (KC, 2026-12-23)
+- A first-person side quest is wanted: a scavenger hunt with rewards that change how the game plays. The first find is the viewable bill, and the bill lists the other rewards. It is not grainy: the grain belongs to the treatment room (KC, 2026-12-23)
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -87,3 +88,4 @@
 - Saving: the words on the slip and the Continue screen, one file per patient, and saves costing debt are Claude's, waiting on KC
 - Negative status list: which useless item gives what, the five new statuses, the colours, and that you get one by picking the item up (not by using it) are Claude's, waiting on KC. So are the call box notice's words
 - Standing still: 1 to 3 either way, even odds, once a minute (Claude's numbers)
+- The first-person hunt: how you get in, and which rewards. Claude suggested mirrors, the queue sign or the torn map; portable file, visitor list, staff elevator pass, itemized dispute. Nothing picked yet. The escape's 3D is grey boxes made for the grain, so a clean view needs the title screen's materials
