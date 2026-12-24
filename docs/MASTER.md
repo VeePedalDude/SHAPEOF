@@ -21,7 +21,7 @@ For any chat (or person) picking this game up cold. Read this first, then `DECIS
 ## Where it stands
 Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail; moving fights and the new fight music.
 
-**Not built:** saving, endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors.
+**Not built:** endings, level 2, the guard's real art (`guard.png` is a stand-in), what is behind Ward 03's two closed red doors.
 **Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights taking on the room's colour, seeing enemies coming, phone vibration.
 
 ## Run it
@@ -31,6 +31,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
+    python3 tools/tests/saves.py                saving, Continue and codes
 Always build before testing or committing: it stamps file names so phones don't keep old files.
 
 ## Where things are
@@ -47,6 +48,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Walking, doors, station, chart, mirrors, FIT, debt, guard scene, small movements | `opening/room.js` |
 | Geometry and the map | `opening/ward.js` |
 | Treatment escape (first person) | `opening/challenge.js` |
+| Saving: the code, and this browser's copies | `opening/save.js` (what goes in: `written()` and `restore()` in `room.js`; the Continue screen: `files()` in `opening.js`) |
 | Screens before the first room, loading, music player | `opening/opening.js` |
 | Ward sounds: volumes and timing / the sounds themselves | `opening/ambience.js` / `tools/opening/make_ambience.py` |
 | Menu and button sounds | `tools/opening/make_sfx.py` |
@@ -82,7 +84,8 @@ Always build before testing or committing: it stamps file names so phones don't 
 2. **Work on a branch** named for it (`saving`, `level-2`, `fit-ward`). Pull `main` before starting and before merging.
 3. **Clashes in made files** (`index.html`, `opening/level/*`): don't merge them. Take either side, then run `sh tools/build.sh level` and commit what it makes.
 4. `room.js`, `combat.json` and `opening.css` are where chats will bump into each other. Keep edits there small, and put new systems in their own file.
-5. **Only merge to `main` what builds and passes the playthrough.** Then update this doc, and `DECISIONS.md` if KC decided something.
+5. **Never break an old save code.** The lists at the top of `save.js` only grow at the end. A new item, status, door, room, pickup or debt kind goes there too, or it won't be saved. Bigger changes raise `VERSION` and keep reading the old kind.
+6. **Only merge to `main` what builds and passes the playthrough and the save test.** Then update this doc, and `DECISIONS.md` if KC decided something.
 6. **The live page** ([private to KC](https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz)) is updated only from `main`, only the changed files, and only after checking its current version. One chat at a time.
 
 | Taken | By | Branch | Since |

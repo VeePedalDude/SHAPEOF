@@ -1,4 +1,4 @@
-# Where things stand (2026-12-22)
+# Where things stand (2026-12-23)
 
 **Done, waiting on KC's final look:** title screen. 12 versions of 3 scenes (corridor, stairwell, maze), 2:24 loop matched
 to KC's intro music, played on our own synth through his Daisy pedals (`tools/audio`, `tools/music`). Live page: https://claude.ai/artifact/RUmZwqKwSfkKvqfjCFHWEz (private to KC).
@@ -85,7 +85,16 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - The fight song now uses the sounds KC's MIDI asks for by name: square lead, picked bass, palm-muted guitar, orchestra hits, driven strings, pulse. The synth has an amp (`tools/music/synth/shape.py`), and his NeuronFuzz and ParasiteDistortion are in the mix.
 - Drum machine: `tools/music/drums.py`, three kits, step patterns.
 - Checked: all nine enemies, real fights in three screen shapes, the playthrough, and the mix by measurement (close to KC's own demo of the song). Not checked: a real phone, or by ear.
-**Next:** saving. Then the endings, the guard's art, level 2, and marking up `combat.json`.
+## Saving (2026-12-23)
+- Only at the nurses station: Save file. She hands over a code of about 45 to 110 letters and numbers, and the browser keeps one file per patient. Continue on the title lists those files and takes a typed or pasted code. You come back at the desk.
+- Kept: everything about the patient, items, keys, doors, rooms seen, pickups, the Charge Nurse, FIT, the hidden debt. Not kept: the dotted line on the survey that shows the way you came.
+- Works with browser storage switched off (the code is all there is), and says so. Codes work across browsers and web addresses; the browser's own copies don't.
+- Each save adds to the debt ("Records kept", 5, draft price). Return to title warns if anything happened since the last save.
+- Fixed on the way: after beating the Charge Nurse, a new game without reloading let you walk through her.
+- Checked: `tools/tests/saves.py` for all three patients, 40,000 random runs through the code and back, the playthrough. Not checked: a real phone.
+- `index.html` and `.nojekyll` at the top of the repo are for GitHub Pages, which KC has to switch on (Settings, Pages, branch main, root). The game would then be at veepedaldude.github.io/SHAPEOF.
+
+**Next:** the endings, the guard's art, level 2, and marking up `combat.json`.
 
 **Menus:** every one closes with the X at top right, Escape, or its own button. KC was stuck in them on 2026-12-22 and confirmed the X shows up after the fix; the cause was never reproduced, stale cached files suspected,
 so `build.py` now stamps every file name. Always rebuild with it after changing anything in `opening/`.

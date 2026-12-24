@@ -41,7 +41,7 @@ function puzzle(rule) {                                  // the ROM's three kind
   for (let i = 0; i < 4; i++) q.push(q[i]+(rule === 0 ? d : rule === 1 ? d+i : i%2 ? e : d))
   return {sequence: q.slice(0, 4).join(', ')+', ?', answer: String(q[4])}
 }
-const start = () => (shown.clear(), {here: 'cell', left: false, seen: new Set(), plan: false, trail: new Set(), doors: L.doors.map((d, i) => ({...d, locked: true, open: 0, known: false, puzzle: puzzle(i%3)}))})
+const whole = JSON.stringify([L.planes, L.blocks]), start = () => (shown.clear(), [L.planes, L.blocks] = JSON.parse(whole), {here: 'cell', left: false, seen: new Set(), plan: false, trail: new Set(), doors: L.doors.map((d, i) => ({...d, locked: true, open: 0, known: false, puzzle: puzzle(i%3)}))})
 
 // ---- the survey ----
 const Z = 11, A0 = -34, B0 = -57, NA = 73, NB = 84, W = 7, DARK = '#242321', HATCH = '#45413c', INK = '#1b1611', RED = '#9c1710'

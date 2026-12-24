@@ -126,6 +126,16 @@ async function pick(sig) {
   })
 }
 
+// Continue: the files this browser kept, and a place to type a code
+async function files(sig) {
+  music('selection'); const yes = {}, date = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})
+  const rows = NAMES.map((n, i) => { const q = Files.read(i); return el('button', {className: 'file', disabled: !q, onclick: () => { sfx('button_press'); yes.ok({who: i, file: q}) }}, el('img', {src: art['intake_'+n].src, alt: ''}), el('span', {}, el('strong', {textContent: n.toUpperCase()}), el('small', {textContent: q ? `Level ${q.file.level} / FIT ${q.file.fit}%` : 'No file on this device'}), ...(q ? [el('small', {textContent: `${q.file.name.trim() ? 'Observer '+q.file.name.trim()+', ' : ''}${date(q.when)}`})] : []))) })
+  const box = el('textarea', {rows: 3, spellcheck: false, autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Code from the nurses station', placeholder: 'XXXX XXXX XXXX XXXX'}), note = el('p', {role: 'status', textContent: 'Or present a code from the nurses station.'}), go = el('button', {className: 'choose', textContent: 'PRESENT CODE'}), out = el('button', {className: 'out', textContent: 'Return to title', onclick: () => yes.ok(null)})
+  go.onclick = () => { const f = Files.unpack(box.value); if (!f) { sfx('rejection'); note.textContent = box.value.trim() ? 'Code not recognized. Check it against your record.' : 'A code is required.'; box.focus(); return } sfx('success'); yes.ok({who: f.who, file: {file: f}}) }
+  await show('files', sig, el('h2', {textContent: 'CONTINUITY RECORDS'}), el('div', {className: 'drawer'}, ...rows), note, box, el('div', {className: 'pair'}, go, out)); (rows.find(b => !b.disabled) || box).focus({preventScroll: true})
+  return new Promise((ok, no) => { yes.ok = ok; sig.addEventListener('abort', () => no(sig.reason)) })
+}
+
 async function start(h) {
   host = h; on = h.on; quit = new AbortController(); const sig = quit.signal
   root = el('div', {id: 'op'}); document.body.append(root); api.active = true
@@ -136,10 +146,11 @@ async function start(h) {
       ...Object.fromEntries(['room', 'remainder', 'kin', 'piece', 'examiner', 'unanimous', 'absolution', 'suitable', 'discharged', 'boss', 'boss_line', 'boss_recount', 'hand_mara', 'hand_daniel_l', 'hand_daniel_r', 'hand_morgan0', 'hand_morgan1', 'hand_morgan2'].map(n => ['bt_'+n, 'battle/'+n+'.webp'])),
       ...Object.fromEntries(NAMES.flatMap(n => ['mirror_', 'glass_', 'intake_'].map(k => [k+n, k+n+'.webp'])))}
     const ready = Promise.all([fetch(file('text.json')).then(r => r.json()).then(async j => { j.map = await fetch(file('map.json')).then(r => r.json()); j.combat = await fetch(file('battle/combat.json')).then(r => r.json()); text = j }), ...Object.entries(pics).map(async ([k, f]) => { art[k] ||= el('img', {src: file(f)}); await art[k].decode() })])
-    ready.catch(() => {}); await ekg(sig); await ready
-    await form(sig); await sign(sig); await pick(sig)
-    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n === 'battle' ? host.ctx().currentTime-now.t : null}, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen)
-  } catch (e) { if (!sig.aborted) { console.error(e); art = {}; host.failed?.() } }
+    ready.catch(() => {}); let old = null
+    if (h.resume) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; old = await files(sig); if (!old) throw 'home'; chosen = old.who; name = old.file.file.name }
+    else { await ekg(sig); await ready; await form(sig); await sign(sig); await pick(sig) }
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n === 'battle' ? host.ctx().currentTime-now.t : null}, escape: parent => Challenge({who: NAMES[chosen], parent, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
+  } catch (e) { if (!sig.aborted && e !== 'home') { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }
 const api = {active: false, start, now: () => now?.n, sound(v) { on = v; if (v) { loadBits().catch(console.warn); if (want) music(want) } else hush(.4) }}

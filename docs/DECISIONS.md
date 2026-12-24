@@ -56,6 +56,7 @@
 | 2026-12-23 | The repo has a master doc (`docs/MASTER.md`) that works as memory for Claude. KC plans to split the work into several chats |
 | 2026-12-23 | Fights need a lot more movement; the fight music needs more aggressive synth sounds; the music rig gets a drum machine for the missing drums |
 | 2026-12-23 | The fight drums should be crunchier (`bus.crunch` in the metal kit) |
+- Saving is old school (KC, 2026-12-23, from a list of options): at the nurses station, with a code to write down
 
 ## Open
 - The level-up: what the object looks like, and the words under "Procedure error" ("Improvement already on file" is Claude's stand-in). Stand-in rule in the sample: you lose it if you don't get out
@@ -78,3 +79,4 @@
 - What kind of game is it?
 - Does the finished game stay in the browser?
 - Which engine? (Depends on the two above.)
+- Saving: the words on the slip and the Continue screen, one file per patient, and saves costing debt are Claude's, waiting on KC

@@ -151,3 +151,12 @@
 #op .page dd{white-space:nowrap}
 @media(max-height:560px) and (min-width:600px){#op .page{min-height:100%;height:max-content}#op .frame.staged{width:calc((100dvh - 26px)*.886)}#op .row .through{flex:none}#op .talk.care .note{width:min(100%,620px)}}
 #op .page dd .fine{all:unset;cursor:default}#op .page dd .fine:focus-visible{outline:2px solid #6d1510}#op .care .row{flex-wrap:wrap}
+/* the saved files, and the code */
+#op .files{background:#090907;color:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.8vh,16px);padding:18px 16px 52px;font-family:Cinzel,Georgia,serif;overflow:auto}
+#op .files h2{flex:none;font:700 clamp(15px,4.4vw,24px)/1.3 Cinzel,serif;letter-spacing:.2em;padding:0;text-align:center}#op .files p{margin:0;font:clamp(17px,4.6vw,20px)/1.15 VT323,monospace;color:#c9b48e;text-align:center}
+#op .drawer{width:min(100%,460px);display:grid;gap:8px}#op .file{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #6f5735;background:#0d0c0a;padding:8px 12px;min-height:76px;color:var(--gold)}#op .file:disabled{opacity:.42}#op .file:not(:disabled):is(:hover,:focus-visible){border-color:var(--gold);background:#17130d}
+#op .file img{width:60px;height:60px;object-fit:cover;object-position:50% 12%;image-rendering:pixelated;flex:none}#op .file span{display:grid;gap:2px}#op .file strong{font:700 17px Cinzel,serif;letter-spacing:.12em}#op .file small{font:18px/1 VT323,monospace;color:#c9b48e}
+#op .files textarea{width:min(100%,460px);background:#0d0c0a;color:#f0dcae;border:1px solid #6f5735;padding:10px 12px;font:20px/1.2 VT323,monospace;letter-spacing:.06em;text-transform:uppercase;resize:none}#op .files textarea:focus{outline:2px solid var(--gold)}
+#op .pair{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#op .files .out{border:1px solid #6f5735;padding:0 18px;min-height:46px;color:#c9b48e;font:18px VT323,monospace}
+#op .slip .code{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed #6b5a44;font:clamp(19px,5.4vw,24px)/1.15 VT323,monospace;letter-spacing:.05em;word-spacing:.12em;user-select:all;-webkit-user-select:all}#op .slip .code:focus-visible{outline:2px solid #6d1510}
+@media(max-height:520px){#op .files{justify-content:flex-start;gap:7px}#op .drawer{grid-template-columns:repeat(3,1fr);width:min(100%,720px)}#op .file{min-height:60px;gap:8px;padding:5px 8px}#op .file img{width:40px;height:40px}#op .file small{font-size:15px}#op .files textarea{width:min(100%,720px);height:56px}}

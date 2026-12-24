@@ -3,7 +3,7 @@
 <title>The Shape It Wants Us In</title>
 <meta name="claude:search" content="Animated title screen for the retro horror game The Shape It Wants Us In. The camera drifts through a cramped, rusted 3D hospital with impossible geometry: a corridor that rolls onto its walls, a bottomless stairwell, and stairs in every direction, with bleeding walls that pulse to a heartbeat. New Game and Continue menu, 16-bit look.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="opening/opening.css?v=ad7e2a4090">
+<link rel="stylesheet" href="opening/opening.css?v=dba726a5e9">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -27,15 +27,16 @@ nav button:not([aria-current=true]){color:#a79c88}
 <button id="snd" aria-pressed="false">Sound off</button>
 <div id="msg" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="opening/level/plan.js?v=ad7e2a4090"></script>
-<script src="opening/ward.js?v=ad7e2a4090"></script>
-<script src="opening/light.js?v=ad7e2a4090"></script>
-<script src="opening/ambience.js?v=ad7e2a4090"></script>
-<script src="opening/challenge.js?v=ad7e2a4090"></script>
-<script src="opening/stage.js?v=ad7e2a4090"></script>
-<script src="opening/battle.js?v=ad7e2a4090"></script>
-<script src="opening/room.js?v=ad7e2a4090"></script>
-<script src="opening/opening.js?v=ad7e2a4090"></script>
+<script src="opening/level/plan.js?v=dba726a5e9"></script>
+<script src="opening/save.js?v=dba726a5e9"></script>
+<script src="opening/ward.js?v=dba726a5e9"></script>
+<script src="opening/light.js?v=dba726a5e9"></script>
+<script src="opening/ambience.js?v=dba726a5e9"></script>
+<script src="opening/challenge.js?v=dba726a5e9"></script>
+<script src="opening/stage.js?v=dba726a5e9"></script>
+<script src="opening/battle.js?v=dba726a5e9"></script>
+<script src="opening/room.js?v=dba726a5e9"></script>
+<script src="opening/opening.js?v=dba726a5e9"></script>
 <script>{
 // ---- values to tweak ----
 const LOOP = 144           // seconds in one full loop: exactly the length of the intro music (192 heartbeats)
@@ -316,13 +317,13 @@ const opts = [$('new'), $('cont')], mark = b => opts.forEach(o => o.setAttribute
 opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
   b.onclick = () => { if (over || window.Opening?.active) return; over = performance.now(); $('ui').style.visibility = 'hidden'
     const say = t => { $('msg').textContent = t; $('msg').classList.add('on') }, home = () => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }
-    if (b.id === 'new' && window.Opening) {
+    if (window.Opening) {
       const wasOn = !!song; if (song) hushSong(1.2)
-      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, failed: () => say('The next room did not load. Try again.'),
+      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, resume: b.id === 'cont', failed: () => say('The next room did not load. Try again.'),
         done: () => setTimeout(() => { home(); if (wanted) playSong().catch(console.warn) }, $('msg').classList.contains('on') ? 2500 : 0)}), 1300)
       return
     }
-    setTimeout(() => say(b.id === 'new' ? 'The opening did not load.' : 'There is nothing to continue yet.'), 1300); setTimeout(home, 3600) } })
+    setTimeout(() => say('The opening did not load.'), 1300); setTimeout(home, 3600) } })
 addEventListener('keydown', e => { if (over || window.Opening?.active) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
 // Sound: once on, the music is the clock and the picture follows it
 let ctx, buffer, node, gain, zero = 0, wanted = false
@@ -330,7 +331,7 @@ const label = v => { wanted = v; $('snd').setAttribute('aria-pressed', v); $('sn
 const wake = () => { if (!ctx) { try { ctx = new AudioContext({sampleRate: 32000}) } catch { ctx = new AudioContext() } } return ctx.resume() }
 function hushSong(t = .4) { if (!song) return; start = performance.now()-song.at()*1000; song = null; gain.gain.setTargetAtTime(0, ctx.currentTime, t/5); node.stop(ctx.currentTime+t*1.3) }
 async function playSong() {
-  buffer ||= await fetch('title.mp3?v=ad7e2a4090').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
+  buffer ||= await fetch('title.mp3?v=dba726a5e9').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
   if (song || over || window.Opening?.active) return
   const t = start === null ? 0 : (performance.now()-start)/1000 % LOOP
   node = ctx.createBufferSource(); gain = ctx.createGain(); node.buffer = buffer; node.loop = true

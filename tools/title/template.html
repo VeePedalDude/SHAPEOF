@@ -28,6 +28,7 @@ nav button:not([aria-current=true]){color:#a79c88}
 <div id="msg" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="opening/level/plan.js?v=/*STAMP*/"></script>
+<script src="opening/save.js?v=/*STAMP*/"></script>
 <script src="opening/ward.js?v=/*STAMP*/"></script>
 <script src="opening/light.js?v=/*STAMP*/"></script>
 <script src="opening/ambience.js?v=/*STAMP*/"></script>
@@ -316,13 +317,13 @@ const opts = [$('new'), $('cont')], mark = b => opts.forEach(o => o.setAttribute
 opts.forEach(b => { b.onpointerenter = b.onfocus = () => mark(b)
   b.onclick = () => { if (over || window.Opening?.active) return; over = performance.now(); $('ui').style.visibility = 'hidden'
     const say = t => { $('msg').textContent = t; $('msg').classList.add('on') }, home = () => { $('msg').classList.remove('on'); $('ui').style.visibility = ''; over = 0; start = null }
-    if (b.id === 'new' && window.Opening) {
+    if (window.Opening) {
       const wasOn = !!song; if (song) hushSong(1.2)
-      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, failed: () => say('The next room did not load. Try again.'),
+      setTimeout(() => Opening.start({ctx: () => ctx, on: wasOn, resume: b.id === 'cont', failed: () => say('The next room did not load. Try again.'),
         done: () => setTimeout(() => { home(); if (wanted) playSong().catch(console.warn) }, $('msg').classList.contains('on') ? 2500 : 0)}), 1300)
       return
     }
-    setTimeout(() => say(b.id === 'new' ? 'The opening did not load.' : 'There is nothing to continue yet.'), 1300); setTimeout(home, 3600) } })
+    setTimeout(() => say('The opening did not load.'), 1300); setTimeout(home, 3600) } })
 addEventListener('keydown', e => { if (over || window.Opening?.active) return; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); opts[opts[0].getAttribute('aria-current') === 'true' ? 1 : 0].focus() } })
 // Sound: once on, the music is the clock and the picture follows it
 let ctx, buffer, node, gain, zero = 0, wanted = false

@@ -15,7 +15,7 @@
    "step": ["Floor wear", 0.05], "keypad": ["Keypad entries", 2], "key": ["Key acceptance", 3], "lift": ["Elevator travel", 5],
    "act": ["Participation", 1], "guard": ["Holding still", 1], "item": ["Administration", 3], "won": ["Removal of persons", 4], "fled": ["Leaving without consent", 6], "lost": ["Return to room", 20],
    "pickup": ["Receipt of belongings", 2], "care": ["Basic care", 15], "wash": ["Water", 2], "treatment": ["Improvement", 40],
-   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10]
+   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10], "save": ["Records kept", 5]
   },
   "ask": "Statements are issued in person, at the nurses station. Your interest has been noted.", "end": "This statement has been added to your account."},
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
