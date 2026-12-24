@@ -23,3 +23,12 @@ for who in('mara','daniel','morgan'):
     base=cv2.inpaint(a,cv2.dilate(m,np.ones((7,7),np.uint8)),4,cv2.INPAINT_TELEA); e=np.zeros((h,w),np.uint8); cv2.fillPoly(e,[np.array([(186,181),(198,176),(203,184),(302,350),(280,366),(196,222),(186,194)],np.int32)],255); e=e>0; base[e]=np.roll(a,-28,1)[e]; piv=(188.,172.)          # behind the cord: the same plain wall, from just beside it
     for i,t in enumerate((6,17,28,35,31,27.5,29.5)):                              # degrees turned: past straight, back, and settling
         M=cv2.getRotationMatrix2D(piv,-t,1); s=cv2.warpAffine(a,M,(w,h),flags=cv2.INTER_LINEAR); k=cv2.warpAffine(m,M,(w,h),flags=cv2.INTER_LINEAR)>95; o=base.copy(); o[k]=s[k]; save(C/f'lab_daniel_swing{i}.webp',o,86)
+# ---- level 2's own enemies, off KC's "Ward Encounters II" (The Observer lives behind the mirrors: make_hunt.py) ----
+W=cv2.imread('reference/archive_2026-12-21/04_Artwork/Ward Encounters II -  Eight impossible hospital forms.png'); X=[(14,372),(396,756),(780,1140),(1164,1524)]; Y=[(70,464),(524,944)]
+for i,n in enumerate(['revision','appointment','balance','consent',None,'fasting','reassurance','return']):
+    if not n: continue
+    (x0,x1),(y0,y1)=X[i%4],Y[i//4]; c=W[y0:y1,x0:x1].copy(); h,w=c.shape[:2]; f=c.astype(int); red=(f[...,2]>f[...,1]*2)&(f[...,2]>70)
+    for a in(slice(0,24),slice(h-24,h)):                                        # the card's red corners
+        for b in(slice(0,24),slice(w-24,w)): z=cv2.dilate(red[a,b].astype(np.uint8),np.ones((5,5),np.uint8))>0; c[a,b][z]=0
+    dark=(c.max(2)<30).astype(np.uint8); k,l,st,_=cv2.connectedComponentsWithStats(dark,connectivity=4); edge=set(np.r_[l[0],l[-1],l[:,0],l[:,-1]])-{0}; out=np.isin(l,[j for j in range(1,k) if j in edge or (st[j,4]>260 and n!='return')])&(dark>0); m=(~out).astype(np.uint8)
+    k,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8); m=np.isin(l,[j for j in range(1,k) if st[j,4]>150]); ys,xs=np.nonzero(m); o=np.dstack([c,m.astype(np.uint8)*255])[ys.min():ys.max()+1,xs.min():xs.max()+1]; save(B/f'{n}.webp',cv2.resize(o,None,fx=1.4,fy=1.4,interpolation=cv2.INTER_NEAREST)); print(n,o.shape)

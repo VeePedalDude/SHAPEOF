@@ -21,7 +21,7 @@ For any chat (or person) picking this game up cold. Read this first, then `DECIS
 ## Where it stands
 Done and liked by KC: title screen, opening, first room, map, music, level 1 layout, lighting. Done, waiting on his word: fights, items, statuses and numbers; FIT and mirrors; debt; ward sound and movement; character animation; wall and floor detail; moving fights and the new fight music.
 
-**In progress:** level 2, the laboratory: the Lab Director and the treatment work, no ordinary enemies or items yet (`STATUS.md`).
+**In progress:** level 2, the laboratory: the Lab Director and the treatment work, enemies of its own, nothing to pick up yet (`STATUS.md`).
 **Not built:** endings, what is behind Ward 03's two closed red doors.
 **Suggested, KC to pick:** things found only in one room (needs his ideas), the ward reacting to FIT, fights taking on the room's colour, seeing enemies coming, phone vibration.
 
@@ -32,6 +32,8 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     sh tools/build.sh level2        after any change in tools/level2
     python3 tools/tests/lab.py 0                level 2: every room, lever and gas area, and pictures of them
     python3 tools/tests/lab_boss.py 0           level 2: the Lab Director, his ending, the treatment
+    python3 tools/tests/lab_foes.py 0           level 2: each enemy's trick, and that walking finds them
+    python3 tools/tests/balance.py              every fight played on paper, to compare the levels
     python3 tools/tests/look.py         every room on one picture: .work/shots/rooms.png
     python3 tools/tests/fights.py       every enemy and move on one picture: .work/shots/fights.png
     python3 tools/tests/playthrough.py 0 1 2    level 1's main line, checked, for all three patients
@@ -72,7 +74,7 @@ Always build before testing or committing: it stamps file names so phones don't 
 | Pictures cut from KC's art | `tools/opening/make_*.py` |
 | Title screen | `tools/title/template.html` |
 
-`opening/` means `game/title/opening/`. KC's original art, notes and the old ROM are in `reference/archive_2026-12-21/` (look, but nothing in it is decided). Best notes there: `03_Documentation/Recovered_Design_Notes.md`. Art still unused: "Ward Encounters II" (eight enemies, for level 2), "The Exit Opens to Endless Hospitals", the six-wing sheet.
+`opening/` means `game/title/opening/`. KC's original art, notes and the old ROM are in `reference/archive_2026-12-21/` (look, but nothing in it is decided). Best notes there: `03_Documentation/Recovered_Design_Notes.md`. Art still unused: "The Exit Opens to Endless Hospitals", the six-wing sheet.
 
 **Made by scripts, never edit by hand:** `game/title/index.html`, everything in `opening/level/` and `opening/level2/`, `opening/turn_*.png`, `ambience.wav/json`, `sfx.wav/json`, and the pictures and music in `opening/`.
 
