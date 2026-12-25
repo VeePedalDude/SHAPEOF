@@ -1,7 +1,7 @@
 // Walking the ward, from the SNES ROM (Build 19). The first room is finished: call box, keypad, mirror, pill cup, door. Past it is the whole level, walked as one connected place around KC's painted Ward 03 (plan: tools/level/plan.json, code: ward.js).
 // The patient chart and the ward survey (map) open from anywhere.
 // opening.js hands this its tools (sound, screens, art). Words and numbers come from text.json.
-window.FirstRoom = ({el, show, run, wait, sfx, music, art, text, calm, beat, sound, escape, hunt}) => async function room(sig, chosen, file = null, signature = '') {
+window.FirstRoom = ({el, show, run, wait, sfx, music: play, art, text, calm, beat, sound, escape, hunt}) => async function room(sig, chosen, file = null, signature = '') {
 // ---- values to tweak ----
 const PROCEDURES = 2                          // treatments the patient can have on each level
 const LOCK_EVERY = [35, 80]                   // seconds between doors locking on their own (only the X doors in plan.json)
@@ -28,6 +28,7 @@ const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup:
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
+let hall = 'room'; const music = n => play(n === 'room' ? hall : n)          // each floor walks to its own song
 const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm, beat: sound.beat}); let roam = 0, rolled = 0
 const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k] >= 1).map(k => { const [name, price] = C.debt.prices[k], n = Math.floor(my.log[k]); return {name, n, sum: Math.ceil(n*price)} }), owed = () => charges().reduce((a, q) => a+q.sum, 0)          // owed() is what the ending will ask for
 
@@ -267,7 +268,7 @@ async function elevator() {
 const DESK2 = [15.4, 13.4], kept = {}                     // where you stand at Reception; what the other floor was like when you left it
 function floor(n) {                                      // changes floors. Keys, finds and treatments belong to a floor
   if (F === n) return; my.mask = 0; kept[F] = {w: {...w}, keys: my.keys, found: my.found, treated: my.treated, improved: my.improved}; const q = kept[n] || {w: {here: '', seen: new Set(), plan: false, trail: new Set(), doors: []}, keys: [], found: new Set(), treated: 0, improved: false}
-  Object.assign(w, q.w, {left: true}); Object.assign(my, {keys: q.keys, found: q.found, treated: q.treated, improved: q.improved}); F = n; mark = null
+  Object.assign(w, q.w, {left: true}); Object.assign(my, {keys: q.keys, found: q.found, treated: q.treated, improved: q.improved}); F = n; mark = null; hall = n === 2 ? 'lab' : 'room'; music('room')
 }
 function enter(a, b) {                                   // stands you somewhere on level 2
   s.classList.add('wide', 'lab'); size = ''; ward = true; keys.clear(); target = want = near = null; route = []; mark = null; [me.x, me.y] = lab.at(a, b); cam.x = me.x; cam.y = me.y-24; THINGS = {}

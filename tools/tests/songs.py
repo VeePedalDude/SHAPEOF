@@ -1,0 +1,15 @@
+"""With the sound on: which song plays on which floor, up and down again. python3 tools/tests/songs.py"""
+import sys; from playwright.sync_api import sync_playwright; from game import Game
+fails=[]
+def ok(c,m): print(('ok    ' if c else 'FAIL  ')+m); c or fails.append(m)
+with sync_playwright() as p:
+    g=Game(p,0,384,686,True); g.g.get_by_text('Sound off').first.click(); now=lambda:g.js("Opening.now()")
+    def plays(n,why):
+        for _ in range(60):
+            if now()==n: break
+            g.wait(250)
+        ok(now()==n,f'{why}: {now()}')
+    plays('room','level 1'); g.js("async()=>{await __room.dev.place2('south')}"); plays('lab','level 2')
+    g.js("()=>{__room.dev.fight('tank')}"); g.g.wait_for_selector('.over.battle'); g.wait(1500); ok(now() in('battle','battle_back'),f'a fight: {now()}'); g.js("__fight.end()"); plays('lab','back in the halls')
+    g.js("()=>{__room.dev.elevator()}"); g.ride(1); g.g.wait_for_function('__room.floor===1',timeout=60000); plays('room','down again')
+    print('errors',g.errors); ok(not g.errors,'no errors'); g.close(); sys.exit(bool(fails))

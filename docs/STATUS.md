@@ -135,7 +135,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - In a fight the special item is a fifth button: `unleash()` in `battle.js`, `keepsake()` in `stage.js`, numbers in `keepsakes`. The cooldown is saved. Test: `keepsake.py`.
 - `tools/tests/lab_items.py` picks up and uses everything and rides the elevator both ways.
 - The mini boss, the Director's assistant, waits in Quarantine (KC's sheet `level2/directors assistant.png`; the fight's `duties` trait). `tools/tests/lab_mini.py` plays her.
-- Not there yet: the two hidden rooms, its own music, level 3.
+- Its own music: `lab.mp3`, notes from `tools/audio/lab_song.py`, song `lab` in `songs.json`, two new sounds (`frost`, `vial`). 96 seconds, measured but not heard by anyone yet. `tools/tests/songs.py` checks which song plays where.
+- Not there yet: the two hidden rooms, level 3.
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.
 - Checked: `tools/tests/lab.py` (every room reachable, all five levers reachable without touching gas, 1, 3 and 4 alone open the way to the Director, the gas, saving and coming back by code), pictures of every room at phone size, level 1's playthrough and save tests. Not checked: a real phone, or by ear (the gas hisses).
