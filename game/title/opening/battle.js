@@ -45,7 +45,8 @@ const next = (my, C) => C.tuning.first_level+(my.level-1)*C.tuning.each_level
 function levelUp(my, C) { const T = C.tuning; my.level++; my.maximum_vitality += T.level_vitality; my.current_vitality = Math.min(my.maximum_vitality, my.current_vitality+Math.round(my.maximum_vitality/2)); my.maximum_focus += T.level_focus; my.current_focus = my.maximum_focus; for (const k of ['containment', 'burden', 'doubt']) my[k] += k === my.gift ? 2 : 1 }
 
 // The fight music (level 2 has its own), or the same notes backwards: by luck, but never the same one three times running
-let tunes = []; const tune = lab => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return (lab ? 'hold' : 'battle')+(back ? '_back' : '') }
+const FIGHT = {1: 'battle', 2: 'battle'}          // level 2 borrows level 1's until KC's new one is here
+let tunes = []; const tune = lab => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return FIGHT[lab ? 2 : 1]+(back ? '_back' : '') }
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = null}) {
