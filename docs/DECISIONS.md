@@ -83,6 +83,8 @@
 - Level 2 has its own, stronger enemies, added to the pool (KC, 2026-12-24)
 - The laboratory's own enemies are KC's sheet `assets/source/level2/enemies.png`, all but the one with the gas handle for a head, which he left out (KC, 2026-12-24)
 - The Lab Director leaves the elevator key. It opens the next floor and also goes back to the first (KC, 2026-12-24). The elevator's inside is KC's picture, `assets/source/elevator.png` (doors closed and open; KC, 2026-12-24)
+- Level 2's mini boss is the Director's assistant: super overworked, with an overly complicated title (KC, 2026-12-24)
+- The patient you're playing, already treated, is saved for the boss at the midpoint of the game (KC, 2026-12-24)
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)
 - The special item is also a strong attack in a fight, with a serious cooldown, and you see it when it is used (KC, 2026-12-24)
@@ -127,5 +129,5 @@
 - The laboratory's seven, Claude's until KC says: their names (One Size, The Specimen, The Close Study, Both Hands, The Cross Section, The Peer Review, Best Before), numbers, lines and tricks. The rusty seven still turn up about a third as often (`floor2` in `combat.json`)
 - Level 2's items, Claude's until KC says: Whole Blood, Stimulant Ampoule, Adrenaline Pen, Broad Spectrum, Fresh Filter; the useless Jar of Air, Third Glove, Control Group, Used Hairnet; the new statuses Control Group (medicine fails half the time) and Lightheaded (gas hurts twice as much); where they lie and who drops them
 - The names Children's Puzzle, Chalkboard and Altar. The attack: 44 damage plus 14 for every stage after the first, nothing softens it, it takes a turn, and then six fights have to be won before it works again (`keepsakes` in `combat.json`); its three lines
-- Level 2 has no mini boss yet. Claude suggests Quarantine, behind gas area 5. Who it is waits on KC
+- The Director's assistant (mini boss): the exact title, how the fight works, and whether Quarantine is the room (Claude's suggestion, behind gas area 5)
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
