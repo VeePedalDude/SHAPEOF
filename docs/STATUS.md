@@ -135,7 +135,7 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - In a fight the special item is a fifth button: `unleash()` in `battle.js`, `keepsake()` in `stage.js`, numbers in `keepsakes`. The cooldown is saved. Test: `keepsake.py`.
 - `tools/tests/lab_items.py` picks up and uses everything and rides the elevator both ways.
 - The mini boss, the Director's assistant, waits in Quarantine (KC's sheet `level2/directors assistant.png`; the fight's `duties` trait). `tools/tests/lab_mini.py` plays her.
-- Its own music: `lab.mp3`, notes from `tools/audio/lab_song.py`, song `lab` in `songs.json`, two new sounds (`frost`, `vial`). 96 seconds, measured but not heard by anyone yet. `tools/tests/songs.py` checks which song plays where.
+- Its own music: `lab.mp3`, KC's `Protected_Difference_Please_Remain_on_the_Line_V2.mid` (in `assets/source/music`), song `lab` in `songs.json`, 83.5 seconds. New in the rig for it: sounds `ep`, `roundbass`, `reed`, drum kit `office`. Claude's first try is kept as `lab_draft`, not in the game. `tools/tests/songs.py` checks which song plays where.
 - The white room: at FIT 30 a door appears in the North Hall. KC's picture `level2/white room.png`, cut by `tools/opening/make_white.py`; the code is `COPY` in `room.js`. No music in there, and the blanket breathes. `tools/tests/lab_white.py` plays it and checks the gamble.
 - The sample storeroom: KC's picture `level2/sample storeroom.png`; the code is `JARS`, `shelf`, `samples` and `empty` in `room.js`. `tools/tests/lab_store.py` plays it.
 - Not there yet: level 3.

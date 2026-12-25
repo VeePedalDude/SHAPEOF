@@ -84,7 +84,7 @@
 - The laboratory's own enemies are KC's sheet `assets/source/level2/enemies.png`, all but the one with the gas handle for a head, which he left out (KC, 2026-12-24)
 - The Lab Director leaves the elevator key. It opens the next floor and also goes back to the first (KC, 2026-12-24). The elevator's inside is KC's picture, `assets/source/elevator.png` (doors closed and open; KC, 2026-12-24)
 - Level 2's mini boss is the Director's assistant: super overworked, with an overly complicated title (KC, 2026-12-24)
-- Level 2's music is cleaner and colder than level 1: glassy tones, a slow pulse, almost no drums (KC agreed, 2026-12-24)
+- Level 2's walking music is KC's own "Please Remain on the Line V2" (2026-12-24), hold music for a hospital
 - A hidden room on level 2 is a perfect copy of the first room, in lab white, with someone already under the blanket and a labeled pill. The label says PLACEBO, and it is the strongest item in the game (KC, 2026-12-24)
 - Level 2's second hidden room (FIT 40) is a storeroom of your own samples: shelves of labeled jars going back years before you arrived (KC, 2026-12-24)
 - High level rewards belong in between the nonsense, so it always feels like a gamble (KC, 2026-12-24)
@@ -137,6 +137,5 @@
 - The gamble, Claude's until KC says: the first time each useless item is used from the chart it pays out 30% of the time: a whole level (2 in 10), XP worth 60% of the next level (4 in 10) or everything full and cured (4 in 10). One chance each. Nothing in the game says so (`gamble` in `combat.json`)
 - The sample storeroom, Claude's rules until KC says (all in `store` in `battle/combat.json`): its door is in the South Hall at FIT 40; three jars, ever, then the door locks for good; a jar's label hints at what is in it; the older the shelf, the worse the odds and the better the chance of a whole level; each jar opened gives FIT 1; the empty jar takes 25 Vitality and gives back half of all your Vitality, once, when it runs out
 - Where level 2's 25 FIT comes from, Claude's until KC says: Director 5 and assistant 5, treatment 5, the labeled pill 5, every room seen 2, the three jars 3 (`fit2` in `combat.json`). Level 1 gives 25, so 30 and 40 can both be reached
-- Level 2's song itself is Claude's, waiting on KC's ear: his four-note tune turned upside down, the right way up halfway through, both together at the end (`tools/audio/lab_song.py`)
 - The Director's assistant, Claude's until KC says: she stands in Quarantine, behind gas area 5, and nobody has to fight her; her title gains a piece every turn and she hits 5% harder with each; her moves (Sign Here, Per My Last Memo, Please Hold); she leaves a Stimulant Ampoule; beaten, she isn't dead, she sleeps. All her lines and titles are in `battle/combat.json`
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1

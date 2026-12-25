@@ -1,0 +1,17 @@
+wave_a        triangle
+wave_b        hollow
+morph         .25
+sub           .35
+cutoff        620
+track         .3
+res           .12
+slope         2
+sweep         1.1
+sweep_attack  .002
+sweep_decay   .12
+attack        .004
+decay         .7
+sustain       .45
+release       .09
+velocity      .6
+volume        .55

@@ -1,0 +1,20 @@
+# office: small, soft and polite, like the drums behind a hold message
+kick.tune 50
+kick.punch 70
+kick.length .20
+kick.click .12
+kick.beater .15
+kick.drive .4
+snare.tune 190
+snare.crack .30
+snare.wires .55
+snare.wire_hz 3200
+snare.length .13
+snare.drive .3
+hat.bright 7600
+hat.sizzle .7
+hat.length .035
+bus.squeeze .2
+bus.drive 0
+bus.crunch .15
+bus.room .12
