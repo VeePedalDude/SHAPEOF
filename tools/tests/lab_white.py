@@ -4,8 +4,8 @@ who=int(sys.argv[1]) if len(sys.argv)>1 else 0; fails=[]
 def ok(c,m): print(('ok    ' if c else 'FAIL  ')+m,flush=True); c or fails.append(m)
 with sync_playwright() as p:
     g=Game(p,who,384,686,True); g.g.set_default_timeout(60000); J=g.js; J("async()=>{await __room.dev.place2('north')}"); J("()=>{const m=__room.my;m.fit=28;const[a,b]=__room.lab.L.twin;__room.enter(a,b+1.4)}"); g.wait(900); g.shot('white_before')
-    ok(J("!__room.THINGS.twin.on()&&__room.lab.white===0"),'below 30 there is only a wall')
-    J("()=>{const m=__room.my;const l=__room.lab;m.fit=30}"); g.wait(500); g.shot('white_door'); ok(J("__room.THINGS.twin.near(__room.me.x,__room.me.y)&&__room.lab.white===1"),'at 30 there is a door')
+    ok(J("!__room.THINGS.twin.on()&&__room.lab.doors.twin===0"),'below 30 there is only a wall')
+    J("()=>{const m=__room.my;const l=__room.lab;m.fit=30}"); g.wait(500); g.shot('white_door'); ok(J("__room.THINGS.twin.near(__room.me.x,__room.me.y)&&__room.lab.doors.twin===1"),'at 30 there is a door')
     g.tap('.open-map'); g.wait(500); g.shot('white_map'); g.g.keyboard.press('Escape'); g.wait(400)
     g.tap('#op .act'); g.g.wait_for_selector('#op .room.twin'); g.g.wait_for_function('!__room.busy'); g.wait(900); g.shot('white_room'); ok(J("__room.floor===2"),'inside')
     def at(k): J("k=>{const t=__room.THINGS[k];__room.me.x=t.go[0];__room.me.y=t.go[1]}",k); g.wait(350); return J("()=>document.querySelector('#op .act').textContent")

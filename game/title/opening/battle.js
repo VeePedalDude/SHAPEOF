@@ -66,7 +66,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       const end = i => { box.onkeydown = null; nodes.forEach(b => b.disabled = true); ok(i) }; nodes.forEach((b, i) => b.onclick = () => { sfx('button_press'); end(i) }); box.end = end; nodes[start]?.focus({preventScroll: true}); sig.addEventListener('abort', () => no(sig.reason), {once: true})
       box.onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key], on = nodes.filter(b => !b.disabled && !b.hidden), i = on.indexOf(document.activeElement); if (d) { e.preventDefault(); sfx('cursor_click', .6); on[(i+d+on.length)%on.length].focus() } } })
     const hurtFoe = async (n, pure) => { if (pure) foe.held = false; if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3 && !pure) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice && !pure) { n = T.slice; line = E.quirk } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
-    const hurtMe = async n => { n = Math.max(1, Math.round(n)); const real = Math.min(n, my.current_vitality); my.current_vitality -= real; sfx('damage', 1.8); number(-n, true); S.meHit(n); desk(); show(); await wait(.65, sig) }
+    const hurtMe = async n => { n = Math.max(1, Math.round(n)); const real = Math.min(n, my.current_vitality); my.current_vitality -= real; sfx('damage', 1.8); number(-n, true); S.meHit(n); desk(); show(); await wait(.65, sig); if (returned(my, C)) { sfx('restore', 1.8); S.heal(); desk(); show(); await tell(2.2, ...C.store.back) } }
     const caught = async k => { if (has(k)) return false; my.status.push(k); S.curse(); sfx('rejection', 1.2); show(); await tell(1.9, C.statuses[k].name, C.statuses[k].text); return true }
 
     async function act() {                               // false = changed your mind
@@ -170,15 +170,17 @@ function use(my, k, C, st) {
   if (q.focus) { const n = Math.min(my.maximum_focus-my.current_focus, Math.round((q.full ? my.maximum_focus : q.focus)*half)); if (!n) return {lines: ['Your Focus is already full.']}; if (dud()) return NOTHING; my.items[k]--; my.current_focus += n; return {n, lines: [`Focus +${n}.`], good: true} }
   return {lines: ['It has no use here.']}
 }
+const gain = (my, C, x) => { my.xp += x; let up = 0; while (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); up++ } return up }
+const returned = (my, C) => { if (my.current_vitality > 0 || my.deposit !== 1) return false; my.deposit = 2; my.current_vitality = Math.round(my.maximum_vitality*C.store.returns); return true }          // the jar you left some of yourself in
 // The gamble (KC): once for each useless item, its first use may pay out. my.spent remembers which have had their chance, one bit each, in the order they stand in combat.json: new ones go last
 function gamble(my, k, C) {
   const G = C.gamble, bit = 1 << Object.keys(C.items).filter(i => C.items[i].gag).indexOf(k); if ((my.spent || 0) & bit) return null; my.spent = (my.spent || 0) | bit; if (R() >= G.chance) return null
   const all = Object.entries(G.wins); let n = R()*all.reduce((a, [, w]) => a+w, 0); const what = all.find(([, w]) => (n -= w) < 0)[0], fill = () => { my.status.splice(0); my.current_vitality = my.maximum_vitality; my.current_focus = my.maximum_focus }
   if (what === 'level') { levelUp(my, C); fill(); return {lines: [...G.lines, `Level ${my.level}.`], good: true} }
-  if (what === 'xp') { const x = Math.ceil(next(my, C)*.6); my.xp += x; const lines = [...G.lines, `XP +${x}`]; if (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); lines.push(`Level ${my.level}.`) } return {lines, good: true} }
+  if (what === 'xp') { const x = Math.ceil(next(my, C)*.6); const lines = [...G.lines, `XP +${x}`]; if (gain(my, C, x)) lines.push(`Level ${my.level}.`); return {lines, good: true} }
   fill(); return {lines: [...G.lines, 'All of your Vitality. All of your Focus. Nothing is wrong with you.'], good: true}
 }
 // Useless items each leave a negative status on whoever picks them up ("gives" in combat.json)
 const afflict = (my, C, k) => { const s = C.items[k].gives; if (!s || my.status.includes(s)) return []; my.status.push(s); return [`${C.statuses[s].name}. ${C.statuses[s].text}`] }
-return {fight, use, afflict, levelUp, next, sums, pattern}
+return {fight, use, afflict, levelUp, gain, returned, next, sums, pattern}
 }

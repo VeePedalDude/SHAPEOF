@@ -137,7 +137,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - The mini boss, the Director's assistant, waits in Quarantine (KC's sheet `level2/directors assistant.png`; the fight's `duties` trait). `tools/tests/lab_mini.py` plays her.
 - Its own music: `lab.mp3`, notes from `tools/audio/lab_song.py`, song `lab` in `songs.json`, two new sounds (`frost`, `vial`). 96 seconds, measured but not heard by anyone yet. `tools/tests/songs.py` checks which song plays where.
 - The white room: at FIT 30 a door appears in the North Hall. KC's picture `level2/white room.png`, cut by `tools/opening/make_white.py`; the code is `COPY` in `room.js`. No music in there, and the blanket breathes. `tools/tests/lab_white.py` plays it and checks the gamble.
-- Not there yet: the second hidden room (the sample storeroom, waiting on art), level 3.
+- The sample storeroom: KC's picture `level2/sample storeroom.png`; the code is `JARS`, `shelf`, `samples` and `empty` in `room.js`. `tools/tests/lab_store.py` plays it.
+- Not there yet: level 3.
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.
 - Checked: `tools/tests/lab.py` (every room reachable, all five levers reachable without touching gas, 1, 3 and 4 alone open the way to the Director, the gas, saving and coming back by code), pictures of every room at phone size, level 1's playthrough and save tests. Not checked: a real phone, or by ear (the gas hisses).

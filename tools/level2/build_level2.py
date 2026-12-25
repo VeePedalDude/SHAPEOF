@@ -226,19 +226,19 @@ for k in sorted(SPR,key=lambda k:-SPR[k].shape[0]):
 sheet=np.zeros((y+row,aw,4),np.uint8)
 for k,(x,y,w,h) in at.items(): sheet[y:y+h,x:x+w]=SPR[k]
 webp('props.webp',sheet,92); lo={pl:T['lift_open_'+pl] for pl in'ab'}
-lo['twin']=T['door_b']                                                         # the door that isn't there until your FIT is high enough
+lo['twin']=lo['store']=T['door_b']                                                         # the doors that aren't there until your FIT is high enough
 for pl,t in lo.items():                                                         # the open elevator, back on its slant
     n=t.shape[1]; h=t.shape[0]; o=np.zeros((h+int(n*.52)+2,n,4),np.uint8)
     for i in range(n): y=int((n-1-i if pl=='a' else i)*.52); o[y:y+h,i]=t[:,i]
-    if pl=='twin':                                                              # as dark as the wall it stands in, column by column
-        x0=int(round(pt(*P['twin'])[0]-n/2))
+    if pl in('twin','store'):                                                              # as dark as the wall it stands in, column by column
+        x0=int(round(pt(*P[pl])[0]-n/2))
         for i in range(n):
-            y=int(pt(P['twin'][0]+(i+.5-n/2)/HW,P['twin'][1])[1]); k=img[y-H+30:y-20,x0+i].mean()/max(1,T['b'][30:H-20,(x0+i)%T['b'].shape[1],:3].mean()); o[:,i,:3]=np.clip(o[:,i,:3]*min(1,k),0,255).astype(np.uint8)
+            y=int(pt(P[pl][0]+(i+.5-n/2)/HW,P[pl][1])[1]); k=img[y-H+30:y-20,x0+i].mean()/max(1,T['b'][30:H-20,(x0+i)%T['b'].shape[1],:3].mean()); o[:,i,:3]=np.clip(o[:,i,:3]*min(1,k),0,255).astype(np.uint8)
     else: o[...,:3]=(o[...,:3]*.92).astype(np.uint8)
-    cv2.imwrite(str(O/(f'lift_{pl}.png' if pl!='twin' else 'twin.png')),o)
+    cv2.imwrite(str(O/(f'{pl}.png' if len(pl)>1 else f'lift_{pl}.png')),o)
 E=P['escape']; mx,my=min(r[1][0] for r in E['rooms'])-1,min(r[1][1] for r in E['rooms'])-1; names=[r[0] for r in E['rooms']]
 ESC=dict(start=E['start'],exit=E['exit'],size=[max(r[1][2] for r in E['rooms'])-mx+1,max(r[1][3] for r in E['rooms'])-my+1],rooms=[[r[0],r[1][0]-mx,r[1][1]-my,r[1][2]-r[1][0],r[1][3]-r[1][1],r[2]] for r in E['rooms']],ways=[dict(a=names.index(w['a']),b=names.index(w['b']),x=w['at'][0]-mx,y=w['at'][1]-my,across=w['across'],door=w['door'],cells=[[a-mx,b-my] for a,b in w['cells']]) for w in E['ways']])
-data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'],assistant=P['assistant'],twin=P['twin'])
+data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'],assistant=P['assistant'],twin=P['twin'],store=P['store'])
 (O/'plan.js').write_text('// Made by tools/level2/build_level2.py from tools/level2/plan.json. Change that file, not this one.\nwindow.LEVEL2 = '+json.dumps(data,separators=(',',':'),default=float)+'\n')
 cv2.imwrite('/tmp/l2.png',img); cv2.imwrite('/tmp/l2g.png',cv2.add(img,cv2.resize(np.clip(glow[...,None].astype(np.float32)/255*np.array(BLUE),0,255).astype(np.uint8),(W,HT))))
 print(len(CHUNKS),'squares',sum(p.stat().st_size for p in O.iterdir())//1024,'KB; walls',len(WALLS),'covers',len(COVERS))
