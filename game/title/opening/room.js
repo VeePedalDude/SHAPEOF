@@ -119,6 +119,7 @@ async function chat(q) {
     await wait(.35, sig)
     if (row >= P.presses) { row = 0; music(''); sfx('rejection', 1.6); try { await say(N.title, N.pages, i => Speech.say('_'+q.kind+i)) } finally { Speech.stop() } music('room'); await down(P.penalty); return }
     const over = row > q.says.length; if (!await down(over ? P.again : P.touch)) return
+    if (my.spoke === 2**folks.length-1 && P.gather.at.includes(q.at)) return await say(q.name, [P.gather.says])          // you have spoken to all of them, and here they all are (KC)
     if (over) return await say(q.name, [q.again]); const n = heard[q.id] || 0; heard[q.id] = (n+1)%q.says.length; await say(q.name, q.says[n])
   } finally { reaching = '' }
 }

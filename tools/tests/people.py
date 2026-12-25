@@ -40,7 +40,10 @@ with sync_playwright() as p:
     J("__room.my.spoke=63"); g.put(-23,5); g.wait(3000); g.put(-27,-32.6); g.wait(900); check('all six wait there, in plain view',all(where())); g.shot('people_gathered'); g.wait(2500); check('and they stay',all(where()))
     ride=J("()=>{const W=__room.Ward,L=LEVEL,go=[L.lift[0]+1,L.lift[1]],m=L.mirrors.find(q=>q.id==='lift');return [go,[m.a,m.b+1.1]].map(([a,b])=>__room.free(...W.at(a,b)))}"); check('the elevator and the mirror are still clear',ride==[True,True],ride)
     sv=J("()=>{const c=Files.pack({who:1,ward:1,name:'KC',level:1,xp:0,vitality:50,focus:1,money:0,fit:20,pills:0,treated:0,lift:0,items:{spoke:63,broth:2},log:{talk:9}}),f=Files.unpack(c);return [f.items.spoke,f.items.broth,f.log.talk]}"); check('who you spoke to is in the save code',sv==[63,2,9],sv)
-    check('talking to them there works',(go(P['list'][3]),g.g.wait_for_selector('.over.talk',timeout=20000),g.talk(),idle())[2] in P['list'][3]['says'])
+    J("__room.my.current_vitality=200"); said=[]
+    for q in P['list']: go(q); g.g.wait_for_selector('.over.talk',timeout=20000); q['id']=='oldman' and (g.wait(300),g.shot('people_leaving')); said.append(g.talk()); idle()
+    check('spoken to all of them: all six say the same thing',said==[['Leaving so soon?']]*6,said); check('and it still hurts',J('__room.my.current_vitality')==188); J('__room.my.spoke=31')
+    check('not all of them: the usual lines',(go(P['list'][3]),g.g.wait_for_selector('.over.talk',timeout=20000),g.talk(),idle())[2] in P['list'][3]['says'])
     J("__room.C.people.moves=[1e9,1e9];__room.my.fit=0"); home(); g.put(a['at'][0]-.2,a['at'][1]+1.6)
     J("__room.my.current_vitality=2"); go(a); g.g.wait_for_function('__room.w.here==="cell"||!document.querySelector("#op .room.wide")',timeout=20000); g.wait(1500); print('died talking:',g.talk() if g.g.locator('.over.talk').count() else ''); idle(); check('dying of a conversation wakes you up',vit()==100,vit())
     check('no errors',not g.errors,g.errors); g.close()

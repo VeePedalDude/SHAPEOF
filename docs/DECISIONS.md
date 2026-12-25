@@ -98,6 +98,7 @@
 - People to talk to, two kinds: ones that explain game mechanics and ones that explain lore. They are staff and patients. They all hurt you, and going on and on at the same one sets off the intercom, in the call box's radio voice (KC, 2026-12-25)
 - The people are never seen moving: when one is out of view, they are moved somewhere else on the map (KC, 2026-12-25)
 - At high FIT, everyone you have spoken to moves to the Elevator Landing (KC, 2026-12-25). Claude's until KC says: high means 20 (the most you can have before the Charge Nurse), one by one while out of view, they stay there, and it is saved
+- Once you have spoken to all six, they say "Leaving so soon?" when you speak to them at the landing (KC, 2026-12-25)
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
 - On level 2, once a gas valve is shut off it stays off (KC, 2026-12-25). Areas 2 and 3 used to come back
