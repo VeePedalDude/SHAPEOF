@@ -96,6 +96,7 @@
 - The lever circuits need to be more complex than plain rows (KC, 2026-12-25): rows are wired into each other, with inverters
 - Level 2 walks to KC's The Returning Quiet, and its own enemies, the Director's assistant and the Lab Director all fight to The Weight of Return, with fast drums and a tonally complex lead. Level 1's enemies keep level 1's battle music when they turn up there (KC, 2026-12-25)
 - People to talk to, two kinds: ones that explain game mechanics and ones that explain lore. They are staff and patients. They all hurt you, and going on and on at the same one sets off the intercom, in the call box's radio voice (KC, 2026-12-25)
+- The people are never seen moving: when one is out of view, they are moved somewhere else on the map (KC, 2026-12-25)
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
 - On level 2, once a gas valve is shut off it stays off (KC, 2026-12-25). Areas 2 and 3 used to come back
@@ -160,3 +161,4 @@
 - The lever boards, Claude's until KC says: how hard each is (`TIERS` in `opening/levers.js`); harder in the order you do them, whichever lever you start with; from the third on, lettered switches in different rows move together; running out of flips takes 10 to 18 Vitality with a puff of gas, and gives the same board back; walking away keeps the board as you left it, so it can't be used to dodge that; if it knocks you out you wake at the elevator; a wrong code on any keypad takes 5 Vitality too; the key to the gates is always shown
 - Level 2's music, Claude's until KC says: the boss song takes over from the walking song mid-bar, on the beat, because they are the same song; the violin stays clean in the fight; no backwards version of the boss song
 - The people to talk to, Claude's until KC says: who the six are (KC drew them from Claude's prompt), that staff explain and patients tell lore, where they stand, every word they and the intercom say (`people` in `combat.json`), 2 Vitality a talk, 4 for a repeat, the intercom and 10 on the fifth in a row, and 2 on the bill for each talk. Level 2 has none yet
+- How the people move, Claude's until KC says: only after you have seen them once in their first place, only to places you have been, after 6 to 20 seconds out of view, and more often somewhere near you
