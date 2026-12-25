@@ -244,6 +244,12 @@ for a,b,how in E['ways']:
         else:
             x0,y0,x1,y1=map(int,box); across=(d['wall']=='a') if d else True; mid=int(np.floor(d['at'][1 if across else 0])) if d else (y0+1); cells=[[c,mid] for c in range(x0,x1)] if across else [[mid,c] for c in range(y0,y1)]; x,y=cells[-1] if d else cells[1]
     ways.append(dict(a=names.index(a),b=names.index(b),x=x+ox,y=y+oy,across=bool(across),door=door,cells=[[c+ox,e+oy] for c,e in cells]))
+for i,(a,b,ra,rb) in enumerate(blocks):                                         # nothing standing by a back wall leaves a strip behind it to squeeze into (KC's note, 2026-12-24)
+    q=next((s['rect'] for s in SP if not s.get('painted') and s['rect'][0]<a<s['rect'][2] and s['rect'][1]<b<s['rect'][3]),None)
+    if not q or i==NURSE[1]: continue
+    if 0<b-rb-q[1]<.95: b,rb=(b+rb+q[1])/2,(b+rb-q[1])/2
+    if 0<a-ra-q[0]<.95: a,ra=(a+ra+q[0])/2,(a+ra-q[0])/2
+    blocks[i]=[a,b,ra,rb]
 data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],lying=AFTER['lying'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
