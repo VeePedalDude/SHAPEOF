@@ -53,7 +53,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
   music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
-    const hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, el('span', {textContent: E.name}), el('div', {className: 'ehp'}, hp)))
+    const plate = el('span', {textContent: E.titles ? E.titles[0][1] : E.name}), hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, plate, el('div', {className: 'ehp'}, hp)))
     const stats = el('div', {className: 'stats'}), ask = el('div', {className: 'ask', role: 'status'}), row = el('div', {className: 'acts'}), clock = el('i'), timer = el('div', {className: 'timer', hidden: true}, clock)
     o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row))
     const show = () => { hp.style.width = foe.hp/E.hp*100+'%'; const f = my.current_vitality/my.maximum_vitality; stats.classList.toggle('low', f < .26)
@@ -116,13 +116,14 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       st.turns++; for (let again = E.trait === 'twice' ? 2 : 1; again-- && my.current_vitality > 0;) {
       say(E.name, kind === 'special' ? E.special : E.hit); S.foeAct(kind); await wait(.72, sig)
       const stare = E.trait === 'eyes' && st.turns%3 === 0
-      let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*(E.trait === 'study' ? 1+.14*(st.turns-1) : 1)*(stare ? 2.1 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
+      let n = int(...E.damage)*(kind === 'special' ? .55 : 1)*(E.trait === 'study' ? 1+.14*(st.turns-1) : E.trait === 'duties' ? 1+.05*(st.turns-1) : 1)*(stare ? 2.1 : 1)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1); st.weak = false; n = Math.max(1, Math.round(n)); if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
       if (n) await hurtMe(n); if (my.current_vitality <= 0) return
       if (again) { await tell(.5, E.quirk); continue }
       if (E.trait === 'even' && n > 1 && foe.hp < E.hp) { const a = Math.min(E.hp-foe.hp, Math.round(n/2)); foe.hp += a; number(a); sfx('restore', .8); show(); await tell(.9, E.quirk) }
       if (E.trait === 'sign') { const a = Math.min(my.money, 3+int(0, 3)); if (a) { my.money -= a; sfx('pen_scratch', 1.2); await tell(1, E.quirk, `Money -${a}.`) } }
       if (E.trait === 'hollow') { const a = Math.min(my.current_focus, 5); if (a) { my.current_focus -= a; show(); await tell(.9, E.quirk, `Focus -${a}.`) } }
       if (E.trait === 'study') await tell(.7, E.quirk)
+      if (E.trait === 'duties' && E.titles[st.turns]) { const [line, title] = E.titles[st.turns]; plate.textContent = title; plate.classList.toggle('long', st.turns > 3); S.press?.(st.turns/(E.titles.length-1)); sfx('pen_scratch', 1.2); await tell(1.3, line) }          // her title grows, and so does what she does to you
       if (E.trait === 'eyes') S.look?.([0, .45, 1][st.turns%3])
       if (E.trait === 'eyes' && !stare) await tell(1.1, st.turns%3 === 2 ? 'The eyes are open.' : E.quirk, ...(st.turns%3 === 2 ? ['Brace yourself.'] : []))
       if ((E.trait === 'clock' || E.trait === 'fog') && st.turns === 1) await tell(1, E.quirk)

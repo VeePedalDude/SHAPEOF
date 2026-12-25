@@ -34,6 +34,8 @@ KIT={'bench':(fur,(0,0),.96,2.8),'tank':(fur,(0,1),.95,.95),'glove':(fur,(0,2),1
 D={k:shrink(*src[at],round((da+db)*HW)) for k,(src,at,da,db) in KIT.items()}
 for k,at in(('arch_a',(0,0)),('arch_b',(0,1))): D[k]=shrink(*gear[at],round(3.5*HW))
 im=load('lab director, in the room'); al=cutout(im); n,l,st,_=cv2.connectedComponentsWithStats(al); i=max(range(1,n),key=lambda i:st[i,3]); x,y,w,h=st[i,:4]; D['director']=shrink(im[y:y+h,x:x+w],(l[y:y+h,x:x+w]==i).astype(np.uint8)*255,round(w*205/h)); kd=205/h; i=max((j for j in range(1,n) if j!=i),key=lambda j:st[j,4]); x,y,w,h=st[i,:4]; D['director_dead']=shrink(im[y:y+h,x:x+w],(l[y:y+h,x:x+w]==i).astype(np.uint8)*255,round(w*kd)); print('lying',D['director_dead'].shape)
+im=load('directors assistant'); al=cutout(im)          # the mini boss: standing, and asleep on her folders
+for k,(x0,x1) in(('assistant',(640,980)),('assistant_asleep',(1030,1536))): c,m=im[:,x0:x1],al[:,x0:x1]; ys,xs=np.nonzero(m); q=slice(ys.min(),ys.max()+1),slice(xs.min(),xs.max()+1); D[k]=shrink(c[q],m[q],round((xs.max()+1-xs.min())*196/640)); print(k,D[k].shape)
 # ---- wall and floor textures: straightened, so they can run as far as a wall needs ----
 WF=load('walls and floor'); wa=cutout(WF)
 def strip(x0,x1,ytop,rise):
@@ -161,7 +163,7 @@ for q in P['gas']:                                                              
     for pl,a,b in ends:
         p=D['arch_'+pl]; h,w=p.shape[:2]; x,y=pt(a,b); x0,y0=int(x-w/2),int(y+w*.26+6-h); ARCH.append((a+b,p,x0,y0,pl,a,b,q['id']))
 for _,p,x0,y0,pl,a,b,g in sorted(ARCH,key=lambda q:q[0]): put(p,x0,y0,a+b+1.4); SPR['arch_'+pl]=p; COVERS.append(['arch_'+pl,x0,y0,a if pl=='a' else -99,b if pl=='b' else -99,a if pl=='a' else 99,b if pl=='b' else 99])
-for k in('lever_up','lever_down','lamp_off','lamp_on','panel_green','panel_red','director','director_dead'): SPR[k]=D[k]
+for k in('lever_up','lever_down','lamp_off','lamp_on','panel_green','panel_red','director','director_dead','assistant','assistant_asleep'): SPR[k]=D[k]
 for q in P['gas']: a,b=q['lever']; BLOCKS.append([a-.4,b-.4,a+.4,b+.4])
 # ---- light: lamps make pools, everything else is a little dark, so the seams show ----
 yy,xx=np.mgrid[0:lit.shape[0],0:lit.shape[1]].astype(np.float32)*4
@@ -230,7 +232,7 @@ for pl,t in lo.items():                                                         
     o[...,:3]=(o[...,:3]*.92).astype(np.uint8); cv2.imwrite(str(O/f'lift_{pl}.png'),o)
 E=P['escape']; mx,my=min(r[1][0] for r in E['rooms'])-1,min(r[1][1] for r in E['rooms'])-1; names=[r[0] for r in E['rooms']]
 ESC=dict(start=E['start'],exit=E['exit'],size=[max(r[1][2] for r in E['rooms'])-mx+1,max(r[1][3] for r in E['rooms'])-my+1],rooms=[[r[0],r[1][0]-mx,r[1][1]-my,r[1][2]-r[1][0],r[1][3]-r[1][1],r[2]] for r in E['rooms']],ways=[dict(a=names.index(w['a']),b=names.index(w['b']),x=w['at'][0]-mx,y=w['at'][1]-my,across=w['across'],door=w['door'],cells=[[a-mx,b-my] for a,b in w['cells']]) for w in E['ways']])
-data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'])
+data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'],assistant=P['assistant'])
 (O/'plan.js').write_text('// Made by tools/level2/build_level2.py from tools/level2/plan.json. Change that file, not this one.\nwindow.LEVEL2 = '+json.dumps(data,separators=(',',':'),default=float)+'\n')
 cv2.imwrite('/tmp/l2.png',img); cv2.imwrite('/tmp/l2g.png',cv2.add(img,cv2.resize(np.clip(glow[...,None].astype(np.float32)/255*np.array(BLUE),0,255).astype(np.uint8),(W,HT))))
 print(len(CHUNKS),'squares',sum(p.stat().st_size for p in O.iterdir())//1024,'KB; walls',len(WALLS),'covers',len(COVERS))

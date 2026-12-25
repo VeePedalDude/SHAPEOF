@@ -65,7 +65,7 @@
  "lifts": [{"id": "up", "wall": "a", "at": [8, 44]}, {"id": "next", "wall": "b", "at": [28.6, -43]}],
  "_glass": "rooms whose walls are glass, and rooms with round windows",
  "glass": ["observe", "specimen", "glove"], "round": ["quar", "treat", "cold", "gown"],
- "start": [9.6, 44], "director": [9.6, -33.4],
+ "start": [9.6, 44], "assistant": [27.4, -23.4], "director": [9.6, -33.4],
  "_escape": "the treatment escape sees the same level, in whole tiles. rooms: id, tiles, furniture. ways: from, to, cells between them, runs along a (across) or b, what can fill with gas there, and where. A hall with a gas area is split by one narrow cell",
  "escape": {"start": "treat", "exit": "arrive", "rooms": [
   ["treat", [-17, -7, -6, 3], "treatment"],

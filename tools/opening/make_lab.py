@@ -37,3 +37,12 @@ W=R('enemies'); X=[(40,340),(420,740),(770,1140),(1160,1536)]; Y=[(0,506),(510,1
 for i,n in enumerate(['suit','tank','scope','glovebox','slides','three','fridge']):
     (x0,x1),(y0,y1)=X[i%4],Y[i//4]; c=W[y0:y1,x0:x1]; dark=(c.max(2)<13).astype(np.uint8); k,l,st,_=cv2.connectedComponentsWithStats(dark,connectivity=4); edge=set(np.r_[l[0],l[-1],l[:,0],l[:,-1]])-{0}; holes=[j for j in range(1,k) if n in('tank','glovebox','three') and st[j,4]>90 and st[j,1]+st[j,3]<(130 if n=='three' else 90)]; m=(~(np.isin(l,[*edge,*holes])&(dark>0))).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
     k,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8); m=np.isin(l,[j for j in range(1,k) if st[j,4]>400]); ys,xs=np.nonzero(m); o=np.dstack([c,m.astype(np.uint8)*255])[ys.min():ys.max()+1,xs.min():xs.max()+1]; save(B/f'{n}.webp',o,90); print(n,o.shape)
+# ---- the Director's assistant (mini boss), KC's sheet: fighting, standing, asleep. tools/level2 takes the last two for the room itself ----
+def figures(im):
+    d=(np.abs(im.astype(int)-np.median(im[:8].reshape(-1,3),0)).max(2)<9).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(d,connectivity=4); edge=set(np.r_[l[0],l[-1],l[:,0],l[:,-1]])-{0}; fat=cv2.erode(d,np.ones((7,7),np.uint8)); holes=set(l[fat>0])-{0}; m=(~np.isin(l,[*edge,*holes])).astype(np.uint8)
+    n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=8); m=np.isin(l,[j for j in range(1,n) if st[j,4]>12]).astype(np.uint8)*255; col=m.max(0)>0; e=np.flatnonzero(np.diff(np.r_[0,col.astype(int),0])); out=[]
+    for a,b in zip(e[::2],e[1::2]):
+        if b-a<100: continue
+        ys=np.nonzero(m[:,a:b].max(1))[0]; out.append(np.dstack([im,m])[ys[0]:ys[-1]+1,a:b])
+    return out
+Q=figures(R('directors assistant')); print('assistant',[q.shape for q in Q]); assert len(Q)==3; save(B/'assistant.webp',Q[0],92); save(B/'assistant_asleep.webp',Q[2],92)

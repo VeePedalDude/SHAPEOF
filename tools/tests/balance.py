@@ -27,14 +27,14 @@ def fight(who,lv,E,right,start=.7):
             else: return True,(s['m']*start-v)/s['m'],turns
         if v<=0: return False,start,turns
         for _ in range(2 if tr=='twice' else 1):
-            sp=R()<T['status_chance']; n=random.randint(*E['damage'])*(.55 if sp else 1)*max(.4,1-s['containment']*T['containment_soften'])*(T['morgan_weaken'] if weak else 1)*(1+.14*(turns-1) if tr=='study' else 1)*(2.1*(.5 if R()<.6 else 1) if tr=='eyes' and turns%3==0 else 1); weak=False; v-=max(1,round(n))
+            sp=R()<T['status_chance']; n=random.randint(*E['damage'])*(.55 if sp else 1)*max(.4,1-s['containment']*T['containment_soften'])*(T['morgan_weaken'] if weak else 1)*(1+.14*(turns-1) if tr=='study' else 1+.05*(turns-1) if tr=='duties' else 1)*(2.1*(.5 if R()<.6 else 1) if tr=='eyes' and turns%3==0 else 1); weak=False; v-=max(1,round(n))
             if tr=='even': hp=min(E['hp'],hp+round(n/2))
             if tr=='hollow': f=max(0,f-5)
             if tr=='revise' and sp: streak=carry=0
         if v<=0: return False,start,turns
 if __name__=='__main__':
     N=4000
-    for name,lv,pick in(('level 1, patient level 2',2,lambda e:e.get('weight') and not e.get('floor')),('level 2, patient level 5',5,lambda e:e.get('floor')==2),('level 2, patient level 6',6,lambda e:e.get('floor')==2),('the Charge Nurse, level 4',4,lambda e:e['name']=='The Charge Nurse'),('the Lab Director, level 7',7,lambda e:e['name']=='The Lab Director')):
+    for name,lv,pick in(('level 1, patient level 2',2,lambda e:e.get('weight') and not e.get('floor')),('level 2, patient level 5',5,lambda e:e.get('floor')==2),('level 2, patient level 6',6,lambda e:e.get('floor')==2),('the Charge Nurse, level 4',4,lambda e:e['name']=='The Charge Nurse'),("the Director's assistant, level 6",6,lambda e:e['name']=="The Director's Assistant"),('the Lab Director, level 7',7,lambda e:e['name']=='The Lab Director')):
         print(name); boss='The ' in name or 'the ' in name
         for k,e in C['enemies'].items():
             if not isinstance(e,dict) or not pick(e): continue
