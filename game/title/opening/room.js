@@ -25,7 +25,7 @@ const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; retur
 const folks = text.combat.people.list.map(q => { const [x, y] = Ward.at(...q.at); return {...q, x, y, home: q.at, met: false, away: 0, wait: 0} })          // the people on level 1 you can talk to
 const free = (x, y) => F === 2 && ward ? lab.free(x, y) : ward ? Ward.free(x, y, w.doors) && !folks.some(q => { const [a, b] = Ward.tile(x, y), r = q.id === 'oldman' ? .85 : .6; return Math.hypot(a-q.at[0], b-q.at[1]) < r }) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
-const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, spent: 0, jars: 0, deposit: 0, looked: 0, peeked: 0, gold: false, revised: false, dosed: false, rooms2: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, mask: 0, cool: 0, found: new Set(), met: false, itemized: false, split: false, asleep: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
+const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, spent: 0, jars: 0, deposit: 0, looked: 0, peeked: 0, spoke: 0, gold: false, revised: false, dosed: false, rooms2: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, mask: 0, cool: 0, found: new Set(), met: false, itemized: false, split: false, asleep: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
@@ -101,9 +101,11 @@ async function nag() {
 // ---- nobody is ever seen walking (KC): once you have met someone and looked away, they are somewhere else ----
 const inSight = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+110*cam.k && y-cam.y > -innerHeight/2/cam.k-90 && y-cam.y < innerHeight/2/cam.k+190          // a little more than the screen shows, for shadows and reflections
 function drift(dt) {
-  const P = C.people; for (const q of folks) {
+  const P = C.people, all = P.gather, high = my.fit >= all.fit; for (const [i, q] of folks.entries()) {
+    const spot = all.at[i], due = high && my.spoke>>i&1; if (due && q.at === spot) { q.met = true; continue }          // at high FIT, everyone you have spoken to goes to the Elevator Landing and waits there (KC)
     if (inSight(q.x, q.y)) { q.met = true; q.away = 0; q.wait = P.moves[0]+Math.random()*(P.moves[1]-P.moves[0]); continue }
-    if (!q.met || (q.away += dt) < q.wait) continue
+    if ((!q.met && !due) || (q.away += dt) < q.wait) continue
+    if (due) { if (!inSight(...Ward.at(...spot))) { q.at = spot; [q.x, q.y] = Ward.at(...spot) } continue }
     const can = [...P.spots, q.home].filter(([a, b]) => (a !== q.at[0] || b !== q.at[1]) && w.seen.has(Ward.space(a, b)) && !inSight(...Ward.at(a, b)) && folks.every(o => o === q || Math.hypot(o.at[0]-a, o.at[1]-b) > 5)), far = p => { const [x, y] = Ward.at(...p); return Math.hypot(x-me.x, (y-me.y)*2) }
     q.away = 0; if (!can.length) continue; const one = can[Math.floor(Math.random()*can.length)], two = can[Math.floor(Math.random()*can.length)]; q.at = far(one) < far(two) ? one : two; [q.x, q.y] = Ward.at(...q.at)          // the nearer of two: you should run into them again
   }
@@ -112,7 +114,7 @@ function drift(dt) {
 let row = 0, whom = '', reaching = ''; const heard = {}
 async function chat(q) {
   const P = C.people, N = P.notices[q.kind], down = async n => await health(-n) || (await wake(), false); if (whom !== q.id) { whom = q.id; row = 0 }
-  my.bill('talk'); row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
+  my.bill('talk'); my.spoke |= 1 << C.people.list.findIndex(o => o.id === q.id); row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
   try {
     await wait(.35, sig)
     if (row >= P.presses) { row = 0; music(''); sfx('rejection', 1.6); try { await say(N.title, N.pages, i => Speech.say('_'+q.kind+i)) } finally { Speech.stop() } music('room'); await down(P.penalty); return }
@@ -184,7 +186,7 @@ async function station(at = 'Nurses Station') {                               //
 const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized', 'split', 'asleep', 'dosed', 'rooms2', 'gold', 'revised'], doings = () => Object.entries(my.log).reduce((a, [k, n]) => a+(k === 'step' ? 0 : n), 0); let filed = 0          // filed = how much had been done at the last save
 const doorsOf = (n, q) => n === 2 ? {locked: lab.gas.filter(q => q.on).map(q => q.id), known: lab.gas.filter(q => q.known).map(q => q.id)} : {locked: q.doors.filter(d => d.locked).map(d => d.id), known: q.doors.filter(d => d.known).map(d => d.id)}
 const others = () => [1, 2].filter(n => n !== F && kept[n]).map(n => { const k = kept[n]; return {ward: n, keys: k.keys, treated: k.treated, improved: k.improved, seen: [...k.w.seen], found: [...k.found], ...doorsOf(n, k.w)} })
-const written = () => Files.pack({others: others(), who: chosen, ward: F, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, ...doorsOf(F, w), seen: [...w.seen], found: [...my.found], items: {...my.items, cooldown: my.cool, spent: my.spent, jars: my.jars, deposit: my.deposit, looked: my.looked, peeked: my.peeked}, log: my.log})
+const written = () => Files.pack({others: others(), who: chosen, ward: F, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, ...doorsOf(F, w), seen: [...w.seen], found: [...my.found], items: {...my.items, cooldown: my.cool, spent: my.spent, jars: my.jars, deposit: my.deposit, looked: my.looked, peeked: my.peeked, spoke: my.spoke}, log: my.log})
 async function record() {
   const old = Files.read(chosen); let keep = true; if (old && old.run !== my.run) { const n = await ask('Another file', `${NAME} already has a file here: Level ${old.file.level}, FIT ${old.file.fit}%. Replace it?`, ['Replace it', 'Keep it']); if (n < 0) return; keep = n === 0 }
   my.bill('save'); const code = written(), kept = keep && Files.keep(chosen, code, my.run); filed = doings(); sfx('pen_scratch', 1.2)
@@ -195,7 +197,7 @@ async function record() {
   })
 }
 function restore(f) {                                    // a file, back into the run. You wake where you left it: at the nurses station
-  const T = C.tuning, base = text.stats[chosen], up = f.level-1; Object.assign(my, {level: f.level, xp: f.xp, maximum_vitality: base.maximum_vitality+up*T.level_vitality, maximum_focus: base.maximum_focus+up*T.level_focus, money: f.money, fit: Math.min(100, f.fit), pills: f.pills, treated: f.treated, lift: f.lift, status: [...f.status], keys: [...f.keys], items: {...f.items}, cool: f.items.cooldown || 0, spent: f.items.spent || 0, jars: f.items.jars || 0, deposit: f.items.deposit || 0, looked: f.items.looked || 0, peeked: f.items.peeked || 0, found: new Set(f.found), called: true, lamp: true, open: true}); my.current_vitality = Math.max(1, Math.min(my.maximum_vitality, f.vitality)); my.current_focus = Math.min(my.maximum_focus, f.focus)
+  const T = C.tuning, base = text.stats[chosen], up = f.level-1; Object.assign(my, {level: f.level, xp: f.xp, maximum_vitality: base.maximum_vitality+up*T.level_vitality, maximum_focus: base.maximum_focus+up*T.level_focus, money: f.money, fit: Math.min(100, f.fit), pills: f.pills, treated: f.treated, lift: f.lift, status: [...f.status], keys: [...f.keys], items: {...f.items}, cool: f.items.cooldown || 0, spent: f.items.spent || 0, jars: f.items.jars || 0, deposit: f.items.deposit || 0, looked: f.items.looked || 0, peeked: f.items.peeked || 0, spoke: f.items.spoke || 0, found: new Set(f.found), called: true, lamp: true, open: true}); my.current_vitality = Math.max(1, Math.min(my.maximum_vitality, f.vitality)); my.current_focus = Math.min(my.maximum_focus, f.focus)
   for (const k of ['containment', 'burden', 'doubt']) my[k] = base[k]+up*(k === my.gift ? 2 : 1); for (const k of FLAGS) my[k] = f.flags.includes(k); Object.assign(my.log, f.log)
   const one = f.ward === 1 ? f : f.others.find(q => q.ward === 1), two = f.ward === 2 ? f : f.others.find(q => q.ward === 2); w.left = true; w.plan = my.directory; lab.down = my.split; lab.napping = my.asleep
   if (one) { one.seen.forEach(q => w.seen.add(q)); for (const d of w.doors) { d.locked = one.locked.includes(d.id); d.known = one.known.includes(d.id) } } for (const q of L.secrets) if (q.fit <= my.fit) Ward.shown.add(q.id)
@@ -203,7 +205,7 @@ function restore(f) {                                    // a file, back into th
   if (two) for (const q of lab.gas) { q.on = two.locked.includes(q.id); q.k = q.on ? 1 : 0; q.known = two.known.includes(q.id); q.board = null }
   if (f.ward === 2) { Object.assign(my, own(one)); floor(2); two.seen.forEach(q => w.seen.add(q)); Object.assign(my, mine); enter(...DESK2) }
   else { if (two) kept[2] = {w: {here: '', seen: new Set(two.seen), plan: false, trail: new Set(), doors: []}, ...own(two)}; place(true); [me.x, me.y] = Ward.pt(V.desk.go); cam.x = me.x; cam.y = me.y }
-  delete my.items.cooldown; for (const k of ['spent', 'jars', 'deposit', 'looked', 'peeked']) delete my.items[k]; me.back = true; filed = doings()
+  delete my.items.cooldown; for (const k of ['spent', 'jars', 'deposit', 'looked', 'peeked', 'spoke']) delete my.items[k]; me.back = true; filed = doings()
 }
 const absent = () => { L.planes[L.nurse_i[0]] = ['p', -1e9]; L.blocks[L.nurse_i[1]] = [1e9, 1e9, 0, 0]; L.blocks.push(...L.lying) }          // the Charge Nurse no longer stands in the way. She lies in it
 async function statement() {                             // the only place the debt can be read. One charge to a page, the total last, and asking is a charge too. Then you have to ask all over again
