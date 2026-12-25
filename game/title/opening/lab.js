@@ -28,7 +28,7 @@ const space = (a, b) => L.spaces.find(s => !s.id.endsWith('_in') && inR(s.rect, 
 
 // ---- pictures: only fetched when you first come up here ----
 let loading = null; const pic = {}
-const load = () => loading ||= Promise.all([['props', 'props.webp'], ['lift_a', 'lift_a.png'], ['lift_b', 'lift_b.png'], ['seams', 'seams.webp'], ...Array.from({length: Math.ceil(L.chunks.length/16)}, (_, i) => ['floor'+i, `floor${i}.webp`])].map(async ([k, f]) => { const im = el('img', {src: file('level2/'+f)}); await im.decode(); pic[k] = im }).concat(Object.entries({bt_director: 'battle/director', bt_lab: 'battle/lab', bt_assistant: 'battle/assistant', bt_assistant_asleep: 'battle/assistant_asleep', bt_director_hand: 'battle/director_hand', bt_director_exam: 'battle/director_exam', lab_fall0: 'lab_fall0', lab_fall1: 'lab_fall1', lab_fall2: 'lab_fall2', ...Object.fromEntries(['revision', 'appointment', 'balance', 'consent', 'fasting', 'reassurance', 'return', 'suit', 'tank', 'scope', 'glovebox', 'slides', 'three', 'fridge'].map(k => ['bt_'+k, 'battle/'+k]))}).map(async ([k, f]) => { const im = el('img', {src: file(f+'.webp')}); await im.decode(); art[k] = im }))).catch(e => { loading = null; throw e })
+const load = () => loading ||= Promise.all([['props', 'props.webp'], ['lift_a', 'lift_a.png'], ['lift_b', 'lift_b.png'], ['twin', 'twin.png'], ['seams', 'seams.webp'], ...Array.from({length: Math.ceil(L.chunks.length/16)}, (_, i) => ['floor'+i, `floor${i}.webp`])].map(async ([k, f]) => { const im = el('img', {src: file('level2/'+f)}); await im.decode(); pic[k] = im }).concat(Object.entries({bt_director: 'battle/director', bt_lab: 'battle/lab', bt_assistant: 'battle/assistant', bt_assistant_asleep: 'battle/assistant_asleep', bt_director_hand: 'battle/director_hand', bt_director_exam: 'battle/director_exam', white: 'white', white_cloth: 'white_cloth', lab_fall0: 'lab_fall0', lab_fall1: 'lab_fall1', lab_fall2: 'lab_fall2', ...Object.fromEntries(['revision', 'appointment', 'balance', 'consent', 'fasting', 'reassurance', 'return', 'suit', 'tank', 'scope', 'glovebox', 'slides', 'three', 'fridge'].map(k => ['bt_'+k, 'battle/'+k]))}).map(async ([k, f]) => { const im = el('img', {src: file(f+'.webp')}); await im.decode(); art[k] = im }))).catch(e => { loading = null; throw e })
 const has = new Map(L.chunks.map((q, i) => [q.join('_'), i]))
 function ground(g, x0, y0, x1, y1, glow) {              // the picture, a square at a time; then the light in its seams
   const each = f => { for (let j = Math.floor(y0/CH); j*CH < y1; j++) for (let i = Math.floor(x0/CH); i*CH < x1; i++) if (has.has(i+'_'+j)) f(has.get(i+'_'+j), i*CH, j*CH) }; each((k, x, y) => g.drawImage(pic['floor'+(k >> 4)], k%4*(CH+2*GAP)+GAP, (k >> 2)%4*(CH+2*GAP)+GAP, CH+.5, CH+.5, x, y, CH+.5, CH+.5)); if (glow <= 0) return
@@ -67,10 +67,11 @@ function tick(dt, x, y, playing) {                      // one step of the gas. 
 const pull = q => { q.on = false; q.left = q.back }
 
 // ---- a frame, in two halves: room.js draws you in between ----
-const lifts = {up: 0, next: 0}
+const lifts = {up: 0, next: 0}; let white = 0            // white: how far the hidden door has appeared, 0 to 1
 function back(g, t, box, x, y) {
   T = t; view = box; pulse = calm.matches ? .8 : .74+.16*Math.sin(t*1.7); const me = tile(x, y), sm = g.imageSmoothingEnabled; g.fillStyle = '#0e0e14'; g.fillRect(box[0]-2, box[1]-2, box[2]-box[0]+4, box[3]-box[1]+4); ground(g, ...box, pulse)
   for (const q of L.lifts) if (lifts[q.id] > .02) { const im = pic['lift_'+q.wall], [X, Y] = at(...q.at); g.globalAlpha = lifts[q.id]; g.drawImage(im, X-im.width/2, Y-im.height+im.width*.26+1); g.globalAlpha = 1 }
+  if (white > 0) { const im = pic.twin, [a, b] = L.twin, [X, Y] = at(a, b); g.globalAlpha = white; g.drawImage(im, X-im.width/2, Y-im.height+im.width*.26+1); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.beginPath(); [[-1.05, 0], [-1.05, 104], [1.05, 104], [1.05, 0]].forEach(([i, z], k) => g[k ? 'lineTo' : 'moveTo'](...at(a+i, b, z))); for (const [w, v] of [[15, .10], [7, .22], [2.4, .85]]) { g.lineWidth = w; g.strokeStyle = `rgba(${BLUE},${v*pulse})`; g.stroke() } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }          // the hidden door
   seams(g); beacons(g); g.imageSmoothingEnabled = true; clouds(g, false, me); g.imageSmoothingEnabled = sm
   for (const q of things()) if (!ahead(q, me)) q.draw(g)
 }
@@ -98,8 +99,9 @@ function survey(cv, w, me) {
   on.forEach(s => box(s.rect, 7, '#1d6fae')); on.forEach(s => box(s.rect, 4, '#0c1420')); on.forEach(s => box(s.rect, 0, w.seen.has(s.id) || w.seen.has(seenAs(s)) ? s.id.endsWith('_in') || /Hall|Corridor/.test(s.name) ? '#c3c4d2' : '#eceaf2' : '#4a4c60'))
   for (const q of gas) if (q.known) { box(q.rect, 0, q.on ? '#b6ec2c' : '#8fd0ff'); g.fillStyle = '#12131c'; g.font = '700 26px Silkscreen,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.n, X((q.rect[0]+q.rect[2])/2), Y((q.rect[1]+q.rect[3])/2)) }
   g.fillStyle = '#c0392b'; for (const k of w.trail) { const [a, b] = k.split(',').map(Number); g.fillRect(X(a)-2, Y(b)-2, 5, 5) }
+  if (white > 0) { const [a, b] = L.twin; box([a-1.6, b-3, a+1.6, b], 5, '#8fd0ff'); box([a-1.6, b-3, a+1.6, b], 0, '#ffffff') }
   const x = X(me[0]), y = Y(me[1]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-20); g.lineTo(x+17, y+15); g.lineTo(x-17, y+15); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-13); g.lineTo(x+11, y+11); g.lineTo(x-11, y+11); g.fill()
 }
 const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0, s = L.spaces.find(s => s.name && inR(s.rect, a, b) && shows(w, s)); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
-return {L, at, tile, free, floors, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, get napping() { return napping }, set napping(v) { napping = v }, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
+return {L, at, tile, free, floors, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, get napping() { return napping }, set napping(v) { napping = v }, get white() { return white }, set white(v) { white = v }, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
 }

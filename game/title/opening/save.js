@@ -4,14 +4,14 @@ window.Files = (() => {
 // ---- what a code can hold ----
 // Codes people wrote down must keep working. Only ever ADD to the END of these lists; the code says how long each one was. Never touch FIRST, the lengths in version 1. If anything else has to change, raise VERSION and keep reading the old kinds.
 const VERSION = 3, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11, seen: 34, found: 17, items: 15, log: 20}
-const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet', 'cooldown']
+const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet', 'cooldown', 'placebo', 'spent']
 const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave', 'placebo', 'lightheaded']
 const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save']
 const spare = (list, n) => [...list, ...Array.from({length: n-list.length}, (_, i) => 'spare'+(list.length+i))]
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
   rooms: ['ward', 'h1', 'med_in', 'med', 'h2', 'treat_in', 'treat', 'boss_in', 'boss', 'lift_in', 'lift', 'h3', 'conta_in', 'conta', 'maint_in', 'maint', 'wait_in', 'wait', 'assess_in', 'assess', 'h5', 'h6', 'supply_in', 'supply', 'h7', 'h9', 'contb_in', 'contb', 'h10', 'pat_in', 'pat', 'unl_in', 'unl', 'far']},
   2: {keys: spare([], 3), doors: spare(['g1', 'g2', 'g3', 'g4', 'g5'], 11), found: 17, rooms: spare(['reception', 'arrive', 'south', 'records', 'west', 'gown', 'wash', 'glove', 'east', 'specimen', 'cold', 'north', 'observe', 'treat', 'quar', 'office', 'lift', 'pn', 'pw', 'pe', 'sc', 'wc', 'ec', 'nc', 'dc'], 34)}}          // level 2: doors are its gas areas. Name a spare when something new needs a place; never reorder
-const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized', 'split', 'asleep']
+const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized', 'split', 'asleep', 'dosed']
 // ------------------------------
 const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', LETTERS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ', KEY = 'shape-file-'
 const mix = list => { let h = 0x811c9dc5; for (const v of list) { h ^= v+1; h = Math.imul(h, 0x01000193); h ^= h >>> 13 } return h >>> 0 }

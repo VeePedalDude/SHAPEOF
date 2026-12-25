@@ -159,7 +159,8 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
 }
 // ---- using something, in a fight or from the chart ----
 function use(my, k, C, st) {
-  const q = C.items[k], half = my.status.includes('pending') ? .5 : 1; if (q.gag) return {lines: q.gag}
+  const q = C.items[k], half = my.status.includes('pending') ? .5 : 1; if (q.gag) return (!st && gamble(my, k, C)) || {lines: q.gag}
+  if (q.level) { if (st) return {lines: ['Not while anyone is watching.']}; my.items[k]--; my.status.splice(0); for (let i = 0; i < q.level; i++) levelUp(my, C); my.current_vitality = my.maximum_vitality; my.current_focus = my.maximum_focus; return {lines: [`Level ${my.level}.`, 'All of your Vitality. All of your Focus.', 'It worked because you read the label.'], good: true} }
   if (q.fight) { if (!st) return {lines: ['This is for a fight.']}; my.items[k]--; if (q.fight === 'slip') st.slip = 15; else if (q.fight === 'surge') st.surge = true; else st.opinion = true; return {lines: [q.name, 'Applied to your next question.'], good: true} }
   if (q.mask) { my.items[k]--; my.mask = (my.mask || 0)+q.mask; return {lines: ['The gas can\u2019t reach you for a while.'], good: true} }
   if (q.cure > 1 && my.status.length) { my.items[k]--; const all = my.status.splice(0).map(s => C.statuses[s]?.name || s); return {lines: [all.join(', ')+' removed.'], good: true} }
@@ -168,6 +169,14 @@ function use(my, k, C, st) {
   if (q.vitality) { const n = Math.min(my.maximum_vitality-my.current_vitality, Math.round((q.full ? my.maximum_vitality : q.vitality)*half)); if (!n) return {lines: ['Your Vitality is already full.']}; if (dud()) return NOTHING; my.items[k]--; my.current_vitality += n; return {n, lines: [`Vitality +${n}.`], good: true} }
   if (q.focus) { const n = Math.min(my.maximum_focus-my.current_focus, Math.round((q.full ? my.maximum_focus : q.focus)*half)); if (!n) return {lines: ['Your Focus is already full.']}; if (dud()) return NOTHING; my.items[k]--; my.current_focus += n; return {n, lines: [`Focus +${n}.`], good: true} }
   return {lines: ['It has no use here.']}
+}
+// The gamble (KC): once for each useless item, its first use may pay out. my.spent remembers which have had their chance, one bit each, in the order they stand in combat.json: new ones go last
+function gamble(my, k, C) {
+  const G = C.gamble, bit = 1 << Object.keys(C.items).filter(i => C.items[i].gag).indexOf(k); if ((my.spent || 0) & bit) return null; my.spent = (my.spent || 0) | bit; if (R() >= G.chance) return null
+  const all = Object.entries(G.wins); let n = R()*all.reduce((a, [, w]) => a+w, 0); const what = all.find(([, w]) => (n -= w) < 0)[0], fill = () => { my.status.splice(0); my.current_vitality = my.maximum_vitality; my.current_focus = my.maximum_focus }
+  if (what === 'level') { levelUp(my, C); fill(); return {lines: [...G.lines, `Level ${my.level}.`], good: true} }
+  if (what === 'xp') { const x = Math.ceil(next(my, C)*.6); my.xp += x; const lines = [...G.lines, `XP +${x}`]; if (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); lines.push(`Level ${my.level}.`) } return {lines, good: true} }
+  fill(); return {lines: [...G.lines, 'All of your Vitality. All of your Focus. Nothing is wrong with you.'], good: true}
 }
 // Useless items each leave a negative status on whoever picks them up ("gives" in combat.json)
 const afflict = (my, C, k) => { const s = C.items[k].gives; if (!s || my.status.includes(s)) return []; my.status.push(s); return [`${C.statuses[s].name}. ${C.statuses[s].text}`] }
