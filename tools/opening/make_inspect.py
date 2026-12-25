@@ -12,3 +12,5 @@ for n,names in SHEETS.items():
     for i,k in enumerate(names.split()):
         (a,b),(c,d)=X[i%3],Y[i//3]; q=im[c+4:d-4,a+4:b-4].astype(np.uint8); s=min(q.shape[:2]); q=q[:s,:s]; left=((q[...,2].astype(int)-q[...,1]>70)&(q[...,0].astype(int)-q[...,1]>70)).sum()
         cv2.imwrite(str(O/f'{k}.webp'),q,[cv2.IMWRITE_WEBP_QUALITY,90]); print(k,q.shape[:2],'magenta left',left)
+# the gold star: one sticker off KC's own sheet, for the corner of the fight screen
+s=cv2.imread(str(O/'sticker.webp')); cx,cy,r=306,78,29; q=cv2.resize(s[cy-r-2:cy+r+2,cx-r-2:cx+r+2],(186,186),interpolation=cv2.INTER_CUBIC); m=np.zeros((186,186),np.uint8); cv2.circle(m,(93,93),86,255,-1,cv2.LINE_AA); cv2.imwrite(str(O/'star.webp'),np.dstack([q,m]),[cv2.IMWRITE_WEBP_QUALITY,92])

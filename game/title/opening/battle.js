@@ -4,7 +4,7 @@
 //   Daniel calculates. A wrong answer stays with him as burden, and the next right one hands all of it over.
 //   Morgan testifies. A right answer withdraws the enemy's reason to exist, or shelters her. A contradiction suspends her.
 // Names, numbers, statuses, items and questions are in battle/combat.json.
-window.Battle = ({el, wait, sfx, music, art, calm, beat}) => {
+window.Battle = ({el, wait, sfx, music, art, calm, beat, star}) => {
 const show_ = window.Stage?.({art, calm, el, beat})          // the moving picture: stage.js
 const R = Math.random, int = (a, b) => a+Math.floor(R()*(b-a+1)), pick = a => a[Math.floor(R()*a.length)], mix = a => { a = [...a]; for (let i = a.length-1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]] } return a }
 const asked = (words, right, wrong) => { const o = mix([right, ...wrong]); return {words, options: o, answer: o.indexOf(right)} }
@@ -56,7 +56,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
     const plate = el('span', {textContent: E.titles ? E.titles[0][1] : E.name}), hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, plate, el('div', {className: 'ehp'}, hp)))
     const stats = el('div', {className: 'stats'}), ask = el('div', {className: 'ask', role: 'status'}), row = el('div', {className: 'acts'}), clock = el('i'), timer = el('div', {className: 'timer', hidden: true}, clock)
-    o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row))
+    o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row), ...(my.gold ? [star()] : []))          // the gold star, for having looked at everything (KC)
     const show = () => { hp.style.width = foe.hp/E.hp*100+'%'; const f = my.current_vitality/my.maximum_vitality; stats.classList.toggle('low', f < .26)
       const extra = who === 'Mara' ? ['Closure', st.streak+' / '+T.mara_streak] : who === 'Daniel' ? ['Carried', st.carry] : ['Shelter', st.shelter]
       stats.replaceChildren(el('strong', {textContent: who}), ...[['Vitality', my.current_vitality+'/'+my.maximum_vitality], ['Focus', my.current_focus], ['FIT', my.fit+'%'], extra].map(([a, b]) => el('p', {}, a, el('span', {textContent: b}))), ...my.status.map(k => el('em', {textContent: C.statuses[k]?.name || k, style: `--ill:${C.statuses[k]?.color}`}))) }

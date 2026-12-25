@@ -89,6 +89,8 @@
 - Level 2's second hidden room (FIT 40) is a storeroom of your own samples: shelves of labeled jars going back years before you arrived (KC, 2026-12-24)
 - High level rewards belong in between the nonsense, so it always feels like a gamble (KC, 2026-12-24)
 - Every item can be inspected: nonsensical lore for the universe, and its own picture (KC, 2026-12-24)
+- The Inspect pictures are animated, with as many layers of treatment as they can take (KC, 2026-12-25)
+- Inspecting all of the first 27 things gives a little FIT, and from then on a little gold star shows in the bottom left corner of the battle screen (KC, 2026-12-25)
 - The patient you're playing, already treated, is saved for the boss at the midpoint of the game (KC, 2026-12-24)
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)
@@ -141,3 +143,4 @@
 - All 27 pieces of item lore are Claude's drafts, waiting on KC (`lore` in `battle/combat.json`)
 - The Director's assistant, Claude's until KC says: she stands in Quarantine, behind gas area 5, and nobody has to fight her; her title gains a piece every turn and she hits 5% harder with each; her moves (Sign Here, Per My Last Memo, Please Hold); she leaves a Stimulant Ampoule; beaten, she isn't dead, she sleeps. All her lines and titles are in `battle/combat.json`
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
+- Inspect, Claude's until KC says: what each of the 27 pictures does (`ITEMS` in `opening/inspect.js`); the gold star is worth 2 FIT, and its words (`gold` in `battle/combat.json`). It does nothing else in a fight
