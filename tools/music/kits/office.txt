@@ -18,3 +18,6 @@ bus.squeeze .2
 bus.drive 0
 bus.crunch .15
 bus.room .12
+kick.level -8
+snare.level 4
+hat.level -13
