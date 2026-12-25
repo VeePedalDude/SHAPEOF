@@ -6,7 +6,7 @@ window.Files = (() => {
 const VERSION = 3, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11, seen: 34, found: 17, items: 15, log: 20}
 const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet', 'cooldown', 'placebo', 'spent', 'jars', 'deposit', 'looked', 'peeked']
 const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave', 'placebo', 'lightheaded']
-const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save']
+const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save', 'talk']
 const spare = (list, n) => [...list, ...Array.from({length: n-list.length}, (_, i) => 'spare'+(list.length+i))]
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
   rooms: ['ward', 'h1', 'med_in', 'med', 'h2', 'treat_in', 'treat', 'boss_in', 'boss', 'lift_in', 'lift', 'h3', 'conta_in', 'conta', 'maint_in', 'maint', 'wait_in', 'wait', 'assess_in', 'assess', 'h5', 'h6', 'supply_in', 'supply', 'h7', 'h9', 'contb_in', 'contb', 'h10', 'pat_in', 'pat', 'unl_in', 'unl', 'far']},

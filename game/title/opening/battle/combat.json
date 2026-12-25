@@ -15,7 +15,7 @@
    "step": ["Floor wear", 0.05], "keypad": ["Keypad entries", 2], "key": ["Key acceptance", 3], "lift": ["Elevator travel", 5],
    "act": ["Participation", 1], "guard": ["Holding still", 1], "item": ["Administration", 3], "won": ["Removal of persons", 4], "fled": ["Leaving without consent", 6], "lost": ["Return to room", 20],
    "pickup": ["Receipt of belongings", 2], "care": ["Basic care", 15], "wash": ["Water", 2], "treatment": ["Improvement", 40],
-   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10], "save": ["Records kept", 5]
+   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10], "save": ["Records kept", 5], "talk": ["Conversation", 2]
   },
   "ask": "Statements are issued in person, at the nurses station. Your interest has been noted.", "end": "This statement has been added to your account."},
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
@@ -291,6 +291,170 @@
       "Pursuant to the Continuity of Reassurance Policy, section eleven, subsection eleven, repeated use of the call box constitutes use of the call box, and will be treated as such.",
       "Ten units of vitality will now be withheld for administrative purposes. These units are not lost. They are being held, and may be requested by pressing the call box.",
       "Do not press the call box again unless this is an emergency. In an emergency, do not press the call box. Thank you for your patients."
+    ]
+  },
+  "people": {
+    "_": "the people on level 1 (KC): staff explain the game, patients explain the lore and contradict each other on purpose. Everyone hurts you, and going on at the same one brings the intercom. Every word is Claude's until KC says. After changing a notice, run tools/opening/make_voice.py. frame: which figure in people.png. at: where they stand, in tiles",
+    "touch": 2,
+    "again": 4,
+    "presses": 5,
+    "penalty": 10,
+    "notices": {
+      "staff": {
+        "title": "INTERCOM — STAFF NOTICE",
+        "pages": [
+          "Attention, resident. You have engaged the same member of staff five times. Staff are issued a limited amount of conversation, and you are currently using somebody else's.",
+          "Under the Workplace Attention Policy, section four, an employee who has been spoken to five times may begin to believe that they are a person. This creates paperwork.",
+          "Ten units of vitality will now be withheld and issued to the employee as a break. The employee will not be told. Please allow them to return to standing there."
+        ]
+      },
+      "patient": {
+        "title": "INTERCOM — VISITATION NOTICE",
+        "pages": [
+          "Attention, resident. You have engaged the same patient five times. Five conversations constitute a relationship. Relationships must be declared at the nurses station.",
+          "Anything the patient has told you is confidential, incorrect, or treatment. It is not our position to say which. It is our position that you should stop asking.",
+          "Ten units of vitality will now be withheld for the safety of you both. If you have become attached to this patient, remain still, and a member of staff will attempt to separate you."
+        ]
+      }
+    },
+    "list": [
+      {
+        "id": "orderly",
+        "kind": "staff",
+        "frame": 0,
+        "name": "Orderly",
+        "at": [
+          0.9,
+          13.4
+        ],
+        "says": [
+          [
+            "Some doors want a key. The key is always somewhere on this floor. I put them down and forgot where.",
+            "Keypads want the next number in the pattern. Guess wrong and it takes a little out of you. I stopped guessing in the spring."
+          ],
+          [
+            "The door to the Elevator Landing locks again behind you, every time. It isn't personal. It's a door."
+          ],
+          [
+            "The elevator won't take you until the Charge Nurse agrees. She's in the big office off the Upper Hall. She doesn't agree.",
+            "And the key to her office isn't lying around. Something in the Medication Store is holding it."
+          ]
+        ],
+        "again": "You've already got my hand. What else did you want me to hold?"
+      },
+      {
+        "id": "clerk",
+        "kind": "staff",
+        "frame": 1,
+        "name": "Records clerk",
+        "at": [
+          1.4, -0.1
+        ],
+        "says": [
+          [
+            "FIT is how much of this place you've let in. Accept treatment. See every room. Pick up things that are no use to anybody.",
+            "The more you have, the more hospital there is. Rooms that weren't there. Mirrors that open. You'll be hit harder, too. It can see you better."
+          ],
+          [
+            "Ask at the desk to save your file. You'll be given a code. Write it down. We lose people constantly, but we have never lost a code.",
+            "They'll patch you up while you're there, but only to half. The other half you have to find."
+          ],
+          [
+            "The words under your Vitality are what we've decided about you. Tap them and your chart explains itself.",
+            "Wash your hands at any basin and they all come off. It's the only thing in the building that works."
+          ]
+        ],
+        "again": "That's already in your file. I wrote it on the inside."
+      },
+      {
+        "id": "aide",
+        "kind": "staff",
+        "frame": 2,
+        "name": "Medication aide",
+        "at": [
+          -4.1,
+          -20.4
+        ],
+        "says": [
+          [
+            "When something wants an answer, you choose how hard the question is. Routine costs nothing. Advanced and Unreasonable cost Focus, and they hurt it more.",
+            "You're being timed. A wrong answer hurts you instead."
+          ],
+          [
+            "Out of Focus? Guard. You take less of the next one, and a little Focus comes back.",
+            "Or run. It works slightly more than half the time, and it goes on your bill."
+          ],
+          [
+            "If you lose, you'll wake up in your own room with half your Vitality and a bit less experience. You keep everything you were carrying.",
+            "We're not thieves, dear. Take a cup."
+          ]
+        ],
+        "again": "Take a cup. Yes, they're empty. You've already had it."
+      },
+      {
+        "id": "oldman",
+        "kind": "patient",
+        "frame": 3,
+        "name": "Old man",
+        "at": [
+          30.7, -11.2
+        ],
+        "says": [
+          [
+            "There was never a hospital. There was a hole, and they were embarrassed by it, so they put corridors around it until it looked like a courtyard."
+          ],
+          [
+            "The shape is what's left once you take away everything that isn't you. I'm nearly there. There's only the chair to go."
+          ],
+          [
+            "Nobody is kept here. I take the stairs down every morning. They've always come up."
+          ]
+        ],
+        "again": "I told you this already. You were older then."
+      },
+      {
+        "id": "slipper",
+        "kind": "patient",
+        "frame": 4,
+        "name": "Woman with one slipper",
+        "at": [
+          -11.9, 12.9
+        ],
+        "says": [
+          [
+            "It was always a hospital. It was here before anybody was sick. It waited, and in the end we were too polite not to come."
+          ],
+          [
+            "The shape isn't yours. It belongs to whoever wore it last. Somebody has my other slipper, and she's walking beautifully."
+          ],
+          [
+            "You can leave whenever you like. I did. I'm at home now. The kitchen is yellow."
+          ]
+        ],
+        "again": "Don't repeat it back to me. That's how it learned to talk."
+      },
+      {
+        "id": "bands",
+        "kind": "patient",
+        "frame": 5,
+        "name": "Young man",
+        "at": [
+          8.6,
+          -32.9
+        ],
+        "says": [
+          [
+            "There is no shape. They measure us every morning to be sure, and every morning they're disappointed."
+          ],
+          [
+            "The building isn't keeping us. We're keeping it. When the last patient goes, it won't have anywhere to be."
+          ],
+          [
+            "The man in the chair is lying to you. So is the woman. So am I, but I was asked to."
+          ]
+        ],
+        "again": "I've had eleven names. They all asked me that."
+      }
     ]
   },
   "hunt2": {

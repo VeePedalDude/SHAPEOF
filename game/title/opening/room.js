@@ -22,7 +22,8 @@ const FLOOR1 = [[256,204],[474,302],[256,414],[38,291]], BLOCK1 = [{x:229,y:215,
 const w = Ward.start(), L = Ward.L, V = Ward.PAINTED, S = Ward.S, cam = {x: 0, y: 0, k: 1, ox: 0, oy: 0}     // where you are, what you've seen, every door
 let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, twin = false, ward = false, lockIn = 60, mark = null
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
-const free = (x, y) => F === 2 && ward ? lab.free(x, y) : ward ? Ward.free(x, y, w.doors) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
+const folks = text.combat.people.list.map(q => { const [x, y] = Ward.at(...q.at); return {...q, x, y} })          // the people on level 1 you can talk to
+const free = (x, y) => F === 2 && ward ? lab.free(x, y) : ward ? Ward.free(x, y, w.doors) && !folks.some(q => { const [a, b] = Ward.tile(x, y), r = q.id === 'oldman' ? .85 : .6; return Math.hypot(a-q.at[0], b-q.at[1]) < r }) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
 const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, spent: 0, jars: 0, deposit: 0, looked: 0, peeked: 0, gold: false, revised: false, dosed: false, rooms2: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, mask: 0, cool: 0, found: new Set(), met: false, itemized: false, split: false, asleep: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
@@ -92,16 +93,28 @@ const say = (title, pages, turn) => layer('talk', (o, ok) => {
 // ---- the call box, after it has said its piece: each press costs, and ten in a row is an incident ----
 let nags = 0, spoke = 0
 async function nag() {
-  const Q = C.callbox; my.bill('call'); sfx('button_press'); nags++; Speech.ready()
+  const Q = C.callbox; my.bill('call'); sfx('button_press'); nags++; Speech.ready('', Q.pages.length)
   if (nags < Q.presses) { if (!await health(-Q.cost)) await interrupted(); return }
   nags = 0; music(''); sfx('rejection', 1.6); try { await say(Q.title, Q.pages, i => Speech.say(i)) } finally { Speech.stop() }
   music('room'); if (!await health(-Q.penalty)) await interrupted()
 }
-const Speech = (() => {                                  // the robot voice, one file to a page (tools/opening/make_voice.py). Only with sound on; the words are always on screen
+// ---- people to talk to (KC): staff explain the game, patients explain the rest and don't agree. They all hurt you, and going on at the same one brings the intercom, in the call box's voice ----
+let row = 0, whom = '', reaching = ''; const heard = {}
+async function chat(q) {
+  const P = C.people, N = P.notices[q.kind], down = async n => await health(-n) || (await wake(), false); if (whom !== q.id) { whom = q.id; row = 0 }
+  my.bill('talk'); row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
+  try {
+    await wait(.35, sig)
+    if (row >= P.presses) { row = 0; music(''); sfx('rejection', 1.6); try { await say(N.title, N.pages, i => Speech.say('_'+q.kind+i)) } finally { Speech.stop() } music('room'); await down(P.penalty); return }
+    const over = row > q.says.length; if (!await down(over ? P.again : P.touch)) return
+    if (over) return await say(q.name, [q.again]); const n = heard[q.id] || 0; heard[q.id] = (n+1)%q.says.length; await say(q.name, q.says[n])
+  } finally { reaching = '' }
+}
+const Speech = (() => {                                  // the robot voice, one file to a page: voice0, voice_staff0, voice_patient0 and so on (tools/opening/make_voice.py). Only with sound on; the words are always on screen
   const got = {}; let src = null, turn = 0, watch
   const load = i => got[i] ||= fetch(sound.file(`voice${i}.mp3`)).then(q => q.arrayBuffer()).then(q => sound.ctx().decodeAudioData(q)).catch(e => { delete got[i]; console.warn(e) })
   const stop = () => { turn++; clearInterval(watch); try { src?.stop() } catch {} src = null }
-  return {stop, ready: () => { if (sound.isOn()) C.callbox.pages.forEach((_, i) => load(i)) }, async say(i) { stop(); if (!sound.isOn()) return; const mine = turn, buf = await load(i); if (!buf || mine !== turn || !sound.isOn()) return; const c = sound.ctx(); src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); spoke++; watch = setInterval(() => sound.isOn() || stop(), 200) }}
+  return {stop, ready: (kind, n) => { if (sound.isOn()) for (let i = 0; i < n; i++) load(kind+i) }, async say(i) { stop(); if (!sound.isOn()) return; const mine = turn, buf = await load(i); if (!buf || mine !== turn || !sound.isOn()) return; const c = sound.ctx(); src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(); spoke++; watch = setInterval(() => sound.isOn() || stop(), 200) }}
 })()
 sig.addEventListener('abort', () => Speech.stop())
 
@@ -239,6 +252,7 @@ function place(out) {                                    // false = the first ro
   for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id) && !guarded(k)) }
   C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, () => pick(k, i), () => !my.found.has(i) && !Ward.veil(a, b)) })
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
+  for (const q of folks) thing('who_'+q.id, 'Talk', around(q.x, q.y, 34, 120, 34, 16), Ward.at(q.at[0]-.2, q.at[1]+1.25), 62, () => chat(q))
   L.looks.forEach(([k, a, b], i) => {                     // everything you can lean in to. Last, so nothing you need is ever hidden behind one
     const home = Ward.space(a, b), [x, y] = Ward.at(a, b); let spot = null; const find = () => spot ||= (q => q && Ward.at(...q))(k === 'papers' ? [a, b] : [[0, 1], [1, 0], [0, -1], [-1, 0], [.7, .7]].flatMap(([p, q]) => [.9, 1.2, 1.5, 1.9, 2.3].map(d => [a+p*d, b+q*d])).find(p => Ward.space(...p) === home && Ward.free(...Ward.at(...p), [])))
     THINGS['look'+i] = {label: 'Look closer', hit: around(x, y, 40, 80, 40, 22), get go() { return find() }, near: (u, v) => !!find() && close(find(), 48)(u, v), on: () => !Ward.veil(a, b) && !!find(), use: () => closer(k)}          // worked out when first needed: a hidden room has no floor until it appears
@@ -516,7 +530,7 @@ function way([X, Y]) {                                   // finds a way round th
   const p = [[X, Y]]; for (let c = best; c; c = from.get(id(...c))) p.unshift([c[0]*G, c[1]*G/2]); return p.slice(1)
 }
 const trying = async f => { if (busy) return; busy++; try { await f() } catch (e) { if (!sig.aborted) console.error(e) } finally { busy--; idle = 0 } }
-const interact = () => { if (near && !busy) { const n = near; want = target = null; if (n !== 'call') nags = 0; trying(THINGS[n].use || use[n]) } }
+const interact = () => { if (near && !busy) { const n = near; want = target = null; if (n !== 'call') nags = 0; if (n !== 'who_'+whom) whom = ''; trying(THINGS[n].use || use[n]) } }
 const spot = e => { const b = cv.getBoundingClientRect(); return ward ? [(e.clientX-b.left-cam.ox)/cam.k, (e.clientY-b.top-cam.oy)/cam.k] : [(e.clientX-b.left)*ROOM[0]/b.width, (e.clientY-b.top)*ROOM[1]/b.height] }
 s.onpointerdown = e => { if (busy || e.target.closest('button')) return; try { s.setPointerCapture(e.pointerId) } catch {}
   const q = spot(e), k = Object.keys(THINGS).find(k => THINGS[k].on() && within(THINGS[k].hit, ...q)); route = []; if (k) { want = k; route = ward ? way(THINGS[k].go) : []; target = route.shift() || THINGS[k].go; if (near === k) interact() } else { want = null; target = q; held = e } }
@@ -559,6 +573,8 @@ function scenery() {
   crowd = []; const inView = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+140 && Math.abs(y-cam.y)*cam.k < innerHeight/2+320, join = (id, x, y, W, H, foot, draw) => { if (!inView(x, y)) return; const f = lamps.person(id, x, y, W, H, foot, draw); folk.push(f); crowd.push({f, near: y > me.y}) }, T = calm.matches ? 0 : clock
   if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at), u = Math.sin(T*1.5)*1.6+(Math.sin(T*.61) > .985 ? Math.sin(T*50)*2 : 0); join('special', x, y, q, h+4, [q/2, h+2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 4-u, q, h+u) }) }          // The Examiner leans in and out
   if (!my.beaten) { const [x, y] = Ward.at(...L.nurse); join('nurse', x, y, Math.round(34*S), Math.round(88*S), [17*S, 85*S], nurseBody) }
+  folks.forEach((q, i) => { const u = Math.sin(T*(1.1+i*.07)+i*2)*.8+(q.kind === 'patient' && Math.sin(T*.43+i*2.1) > .99 ? Math.sin(T*46) : 0), r = reaching === q.id, flip = r && me.x > q.x+6          // they breathe, and lean in when they have hold of you
+    join(q.id, q.x, q.y, 130, 150, [flip ? 58 : 72, 140], c => { c.save(); if (flip) { c.translate(130, 0); c.scale(-1, 1) } c.drawImage(art.people, q.frame*130, r*150, 130, 141, 0, -u, 130, 141+u); c.restore() }) })
   if (guard) folk.push(lamps.person('guard', guard.x, guard.y, 170, 179, [85, 168], c => c.drawImage(art.guard, guard.f*200, 0, 200, 210, 0, 0, 170, 178.5)))
   const beat2 = calm.matches ? 1 : .82+.18*Math.sin(clock*3), spots = glows.map(([x, y, red]) => [x, y+3*S, 24, red ? '255,52,36' : '70,230,120', red ? .5*beat2 : .34])
   { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 34, '90,235,170', calm.matches ? .3 : .26+.07*Math.sin(clock*7)*Math.sin(clock*2.3)]) }          // the monitor in the Treatment Room

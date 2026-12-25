@@ -122,6 +122,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 
 **KC's notes, first batch (2026-12-24), done:** Morgan has 120 questions (was 36), 40 a tier, across several faiths; each comes up once before any repeats. Using an item in the chart plays a small animation and fills the bar. The chart lists each status effect on its own with what it does; tapping the names under the Vitality bar opens it. The beaten Charge Nurse is solid, smaller, darker, with a shadow and a pool under her. His phone ran the ward at 31 to 40 frames a second.
 
+**People to talk to, level 1 (2026-12-25):** three staff who explain the game, three patients whose lore doesn't agree. `chat()` in `room.js`; words, places and costs in `combat.json` (`people`); pictures cut by `tools/opening/make_people.py`; intercom voices by `make_voice.py`. What you've heard isn't saved. Test: `tools/tests/people.py`.
+
 **The guard (2026-12-24):** KC's own art is in, cut by `tools/opening/make_guard.py`; Claude's dark stand-in is gone.
 
 **Level 2 (2026-12-24): playable from the elevator to its boss, waiting on KC.** After the Charge Nurse, the elevator goes up. All of the draft map except the two hidden rooms, built from KC's sheets: `tools/level2/plan.json` is the plan, `tools/level2/build_level2.py` draws it, `opening/lab.js` runs it.
