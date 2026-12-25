@@ -44,13 +44,13 @@ const testimony = (t, bank) => { left[t].length || (left[t] = mix(bank[t])); con
 const next = (my, C) => C.tuning.first_level+(my.level-1)*C.tuning.each_level
 function levelUp(my, C) { const T = C.tuning; my.level++; my.maximum_vitality += T.level_vitality; my.current_vitality = Math.min(my.maximum_vitality, my.current_vitality+Math.round(my.maximum_vitality/2)); my.maximum_focus += T.level_focus; my.current_focus = my.maximum_focus; for (const k of ['containment', 'burden', 'doubt']) my[k] += k === my.gift ? 2 : 1 }
 
-// The fight music, or the same notes backwards: by luck, but never the same one three times running
-let tunes = []; const tune = () => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return back ? 'battle_back' : 'battle' }
+// The fight music (level 2 has its own), or the same notes backwards: by luck, but never the same one three times running
+let tunes = []; const tune = lab => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return (lab ? 'hold' : 'battle')+(back ? '_back' : '') }
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = null}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
-  music(tune()); sfx('damage', .9); window.__fight = {foe, name: E.name}
+  const song = tune(room === 'lab'); music(song); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
     const plate = el('span', {textContent: E.titles ? E.titles[0][1] : E.name}), hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, plate, el('div', {className: 'ehp'}, hp)))
@@ -102,7 +102,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
     }
     async function unleash() {                           // the thing they carry, once in a long while (KC)
       const K = C.keepsakes; my.bill('item'); my.cool = K.rest; st.cooled = true; row.replaceChildren(); say(K[who]); music(''); sfx('mechanical_unlock', 1.4); S.keepsake(picture, keep); for (const [secs, n] of [[.5, 'lub'], [.45, 'dub'], [.4, 'lub'], [.3, 'dub'], [.25, who === 'Daniel' ? 'pen_scratch' : 'tray']]) { await wait(secs, sig); sfx(n, 1.8) } await wait(.35, sig)
-      say(K[who], K.use[who]); sfx('damage', 2.6); await hurtFoe((K.power+K.each*(keep-1))*(1+my.burden*T.burden_power/2), true); music(tunes[0] ? 'battle_back' : 'battle'); await tell(.6, K.use[who]); return true
+      say(K[who], K.use[who]); sfx('damage', 2.6); await hurtFoe((K.power+K.each*(keep-1))*(1+my.burden*T.burden_power/2), true); music(song); await tell(.6, K.use[who]); return true
     }
     async function items() {
       if (has('clean')) { await tell(1.6, C.statuses.clean.text); return false }

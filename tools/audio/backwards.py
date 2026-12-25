@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A MIDI loop with its notes in reverse: the last hit comes first. The sound is not reversed, only the order. Drums are mirrored around the first beat, so the backbeat stays put.
-  python3 tools/audio/backwards.py IN.mid OUT.mid          (the loop must be whole bars)"""
+  python3 tools/audio/backwards.py IN.mid OUT.mid [BPM]          (the loop must be whole bars; BPM = play it at another tempo)"""
 import sys, math, mido; from collections import defaultdict
 m=mido.MidiFile(sys.argv[1]); out=mido.MidiFile(type=1,ticks_per_beat=m.ticks_per_beat); parts=[]
 for t in m.tracks:
@@ -11,6 +11,7 @@ for t in m.tracks:
         elif x.type in('note_on','note_off'): s,v,c=on[x.note].pop(0); notes.append((s,k-s,x.note,v,c))
         elif x.type!='end_of_track': head.append((k,x))
     parts.append((notes,head))
+if len(sys.argv)>3: parts=[(n,[(k,x.copy(tempo=round(60e6/float(sys.argv[3]))) if x.type=='set_tempo' else x) for k,x in h]) for n,h in parts]
 bar=m.ticks_per_beat*4; E=math.ceil(max(s+l for n,_ in parts for s,l,*_ in n)/bar)*bar
 for notes,head in parts:
     flip=[((E-s)%E,l,n,v,c) for s,l,n,v,c in notes]; starts=sorted({q[0] for q in flip}); after=dict(zip(starts,starts[1:]+[E]))

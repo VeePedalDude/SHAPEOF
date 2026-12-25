@@ -10,6 +10,9 @@ with sync_playwright() as p:
             g.wait(250)
         ok(now()==n,f'{why}: {now()}')
     plays('room','level 1'); g.js("async()=>{await __room.dev.place2('south')}"); plays('lab','level 2')
-    g.js("()=>{__room.dev.fight('tank')}"); g.g.wait_for_selector('.over.battle'); g.wait(1500); ok(now() in('battle','battle_back'),f'a fight: {now()}'); g.js("__fight.end()"); plays('lab','back in the halls')
-    g.js("()=>{__room.dev.elevator()}"); g.ride(1); g.g.wait_for_function('__room.floor===1',timeout=60000); plays('room','down again')
+    g.js("()=>{__room.dev.fight('tank')}"); g.g.wait_for_selector('.over.battle'); g.wait(1500); ok(now() in('hold','hold_back'),f'a fight up here has its own: {now()}'); b=g.js("async()=>{const b=__room.beat,a=b?.();await new Promise(r=>setTimeout(r,1000));return b?[a,b()]:null}"); print('beats in a second',b); g.js("__fight.end()"); plays('lab','back in the halls'); got=set()
+    for _ in range(6):
+        g.js("()=>{__room.dev.fight('tank')}"); g.g.wait_for_selector('.over.battle'); g.wait(900); got.add(now()); g.js("__fight.end()"); g.g.wait_for_function('!__room.busy',timeout=20000)
+    ok(got=={'hold','hold_back'},f'both versions turn up: {got}')
+    g.js("()=>{__room.dev.elevator()}"); g.ride(1); g.g.wait_for_function('__room.floor===1',timeout=60000); plays('room','down again'); g.g.wait_for_function('!__room.busy',timeout=30000); g.js("()=>{__room.dev.fight('kin')}"); g.g.wait_for_selector('.over.battle'); g.wait(1500); ok(now() in('battle','battle_back'),f'a fight on level 1: {now()}'); g.js("__fight.end()")
     print('errors',g.errors); ok(not g.errors,'no errors'); g.close(); sys.exit(bool(fails))

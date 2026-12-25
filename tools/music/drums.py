@@ -95,7 +95,7 @@ def play(notes,seconds,name='metal',folder=None,lap=None):
         if i>=N: continue
         if ringing and d in('hat','open','pedal') and ringing[0]<i<ringing[0]+len(ringing[1]):                      # closing the hat stops the open one
             a,q,pl,pr=ringing; z=q[i-a:].copy(); f=min(len(z),480); z[:f]*=np.linspace(0,1,f); out[i:i+len(z),0]-=z*pl; out[i:i+len(z),1]-=z*pr; ringing=None
-        p=K[d]['pan']+(0 if d!='tom' else np.interp(hz,[70,190],[.45,-.35])); l,r_=np.sqrt(.5*(1-p))*1.414,np.sqrt(.5*(1+p))*1.414; out[i:i+len(y),0]+=y*l; out[i:i+len(y),1]+=y*r_
+        p=K[d]['pan']+(0 if d!='tom' else np.interp(hz,[70,190],[.45,-.35])); l,r_=np.sqrt(.5*(1-p))*1.414,np.sqrt(.5*(1+p))*1.414; y=y[:len(out)-i]; out[i:i+len(y),0]+=y*l; out[i:i+len(y),1]+=y*r_
         if d=='open': ringing=(i,y,l,r_)
         if d=='kick': low[i:i+len(y)]+=y
         else: send[i:i+len(y)]+=y*(1 if d in('snare','clap','tom','rim') else .25)

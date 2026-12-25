@@ -7,7 +7,7 @@ const READ = .94                        // lines per second the contract and the
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8, lab: 83.478272, keypad: 160/3, battle: 44.651136, battle_back: 44.651136}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, lab: 83.478272, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, hold: 41.739136, hold_back: 60}, BEATS = {battle: 172, battle_back: 172, hold: 184, hold_back: 128}   // seconds in each piece of music
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
 const base = new URL('.', document.currentScript.src), stamp = new URL(document.currentScript.src).search, file = n => new URL(n, base).href+stamp   // the stamp changes with every build, so no device keeps old files
@@ -150,7 +150,7 @@ async function start(h) {
     if (h.skip !== null && h.skip !== undefined) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; chosen = h.skip; name = 'TEST' }          // developer mode: straight to the first room
     else if (h.resume) { await show('files wait', sig, el('p', {textContent: 'Retrieving records'})); await ready; old = await files(sig); if (!old) throw 'home'; chosen = old.who; name = old.file.file.name }
     else { await ekg(sig); await ready; await form(sig); await sign(sig); await pick(sig) }
-    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => now?.n.startsWith('battle') ? host.ctx().currentTime-now.t : null}, hunt: o => Hunt({who: NAMES[chosen], art, el, file, ctx: host.ctx, isOn: () => on, sig, calm, sfx, ...o}), escape: (parent, floor) => Challenge({who: NAMES[chosen], parent, floor, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
+    await FirstRoom({el, show, run, wait, sfx, music, art, text, calm, beat, sound: {ctx: host.ctx, isOn: () => on, file, beat: () => BEATS[now?.n] ? (host.ctx().currentTime-now.t)*BEATS[now.n]/60 : null}, hunt: o => Hunt({who: NAMES[chosen], art, el, file, ctx: host.ctx, isOn: () => on, sig, calm, sfx, ...o}), escape: (parent, floor) => Challenge({who: NAMES[chosen], parent, floor, file, ctx: host.ctx, isOn: () => on, sig})})(sig, chosen, old?.file, name)
   } catch (e) { if (!sig.aborted && e !== 'home') { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }

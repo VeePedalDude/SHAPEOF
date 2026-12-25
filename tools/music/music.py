@@ -103,6 +103,7 @@ def make(name,s,folder,out,wet=True,fin=True,tweak=None):
         z=y[N:2*N].astype(np.float32); k=np.sin(np.linspace(0,np.pi/2,X))[:,None].astype(np.float32)**2; z[-X:]=z[-X:]*(1-k)+y[N-X:N]*k; return z
     missing=[c for c in s['sounds'] if c not in mid]; assert not missing,f"{s['midi']} has no notes on {missing}. It has: {sorted(mid)}"
     dry={p:part(p,p.split('#')[0],mid[c],lap,laps,times,0 if not fin else s.get('human',1),s.get('heartbeat',{}),s.get('tune',{}).get(p),folder,s.get('drums')) for c,p in s['sounds'].items()}
+    for p,v in s.get('pan',{}).items(): dry[p]=dry[p]*np.float32([np.sqrt(1-v),np.sqrt(1+v)])          # -1 left, 1 right
     kick=None
     if 'drums' in dry: z=dry.pop('drums'); kick=z[:,2]; dry['drums']=z[:,:2]
     at=lambda z,l:z*np.float32(db(l)/max(1e-9,z.std(dtype=float))); d={p:at(turn(dry[p]),l) for p,l in s['dry'].items()}; heart=d.pop('heartbeat',None); kit=d.pop('drums',None); m=sum(d.values(),np.zeros((N,2),np.float32))
@@ -130,7 +131,7 @@ def make(name,s,folder,out,wet=True,fin=True,tweak=None):
         from finish import beat,DEFAULT; m=m*(1-(opt.get('duck',DEFAULT['duck']) if fin else 0)*beat(heart.mean(1)))[:,None]+heart
     if kit is not None:                                      # everything makes room for the kick, and the drums stay on top
         from finish import beat,DEFAULT; m=m*(1-(opt.get('duck',DEFAULT['duck']) if fin else 0)*beat(kick))[:,None]+kit
-    low=[d[p] for p in d if p.split('#')[0] in('low','pickbass')]; dry.clear(); d.clear()
+    low=[d[p] for p in d if p.split('#')[0] in('low','pickbass','subbass')]; dry.clear(); d.clear()
     k=db(s.get('level',-20))/m.std(); m=np.tanh(m*k/.9)*.9; c=min(1,s.get('limit',.9)/np.abs(m).max()); m*=c
     if fin:
         from finish import finish; m=finish(m,opt,([] if heart is None else [(heart.mean(1)*k*c,8.0)])+([] if kit is None else [(kick*k*c,2.0)])+[(q.mean(1)*k*c,1.1) for q in low])

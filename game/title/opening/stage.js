@@ -4,7 +4,7 @@ window.Stage = ({art, calm, el, beat}) => {
 // ---- values to tweak ----
 const SWAY = 1, SHAKE = 1, FLASH = .55        // idle movement, screen shake, brightness of a hit
 const STEP = 1/20                             // the pictures move in steps, like drawn frames
-const BPM = 172                               // the fight music: the room leans on its beat
+const BPM = 172                               // how fast the room leans when the sound is off. With it on, it follows the song (BEATS in opening.js)
 // Parts of each picture. at = where, r = how big, sway = how far it drifts, hz = how fast, turn = degrees it rocks round piv, hit = where it goes when the enemy strikes. All as shares of the picture
 const p = (at, r, sway, hz, hit = [0, 0], turn = 0, piv = at) => ({at, r, sway, hz, hit, turn, piv})
 const FOES = {
@@ -91,7 +91,7 @@ return ({who, id, boss, my, foe: him, full, room}) => {
     const k = Math.min(H*.74/foe.h, W*.92/foe.w), w = foe.w*k, h = foe.h*k; return [(W-w)/2, H*.83-h, w, h]
   }
   function draw() {
-    if (!size()) return; const lunge = sum('lunge'), recoil = sum('recoil'), pull = sum('zoom'), press = sum('press'), away = left ? clamp((t-left)/.9) : 0, B0 = beat?.(), thump = still ? 0 : Math.max(0, 1-((B0 ?? t)*BPM/60%1)*3.2)*(B0 == null ? .3 : 1), hurt = my.current_vitality/my.maximum_vitality
+    if (!size()) return; const lunge = sum('lunge'), recoil = sum('recoil'), pull = sum('zoom'), press = sum('press'), away = left ? clamp((t-left)/.9) : 0, B0 = beat?.(), thump = still ? 0 : Math.max(0, 1-((B0 ?? t*BPM/60)%1)*3.2)*(B0 == null ? .3 : 1), hurt = my.current_vitality/my.maximum_vitality
     if (t-posed >= STEP || posed < 0) { posed = t; const calmly = still ? 0 : 1; if (dead !== null && !boss && !F.split && !F.sleeps) foe.crumble(clamp((t-dead)/1.15), id === 'absolution'); else foe.pose(t, calmly*(held > t ? .06 : 1+Math.abs(lunge)*.6), still ? 0 : lunge, recoil > .05 ? .05*recoil : dead !== null ? .03 : 0); hands.forEach((q, i) => q.pose(t+i*.7, calmly, still ? 0 : press)) }
     const intro = clamp((t-born)/.9), jx = shake ? (Math.random()-.5)*shake*W*.05 : 0, jy = shake ? (Math.random()-.5)*shake*H*.05 : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H)
     const drift = still ? [0, 0] : [Math.sin(t*.43)*.010+Math.sin(t*1.1)*.003, Math.cos(t*.37)*.008], zoom = 1.05+pull*.12+thump*.006+(1-out(intro))*.18+away*.25

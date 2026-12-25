@@ -1,0 +1,27 @@
+# a down-tuned guitar left ringing: for whole chords
+wave_a        saw
+wave_b        square
+morph         .3
+unison        2
+detune        12
+cutoff        2700
+track         .3
+res           .10
+sweep         1.0
+sweep_attack  .001
+sweep_decay   .07
+attack        .001
+decay         1.2
+sustain       .72
+release       .06
+noise         1.2
+noise_decay   .008
+drift         4
+velocity      .5
+volume        .32
+amp_drive     13
+amp_tight     95
+amp_mid       3
+amp_bias      .2
+amp_top       4300
+amp_low       4

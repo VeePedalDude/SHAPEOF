@@ -30,6 +30,7 @@ KC writes the music. If there's no MIDI, ask for it, or ask whether he wants som
 - `sounds`: MIDI channel (`"0"`) or track (`"t1"`) -> sound. For two parts with the same sound, name them `glass` and `glass#2`.
 - `dry`: how loud each part is without pedals, in dB. More negative is quieter. A `low` part also gets the phone overtones.
 - `pedals`: which parts (`from`) go through which `pedal`, with which `knobs`, how loud (`level`), and nothing below `lowcut` Hz. `then` chains more pedals. `"swell": true` makes it rise and fall once over the song.
+- `pan`: where a part sits, -1 (left) to 1 (right), such as `{"doom": -0.8, "doom#2": 0.8}`.
 - `lap`: length in seconds. `loop`: false for a song that ends. `overlap`: only for a player that crossfades the loop itself.
 - `room`: shared room level (default -15, 0 = off). `human`: looseness (0 = machine, 1 = normal). `tune`: change a sound for this song only, such as `{"low": {"cutoff": 600}}`.
 - `finish`: any setting from the top of `finish.py`.
