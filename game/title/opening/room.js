@@ -45,7 +45,7 @@ function looked(k) {                                     // marks it, and says h
   if (now === n && !my.gold) { my.gold = starred = true; my.looked = 0; setTimeout(() => sfx('success', 1.4), 900); return [star(), ...C.gold.lines.map(t => el('p', {className: 'lore', textContent: t}))] } return [el('p', {className: 'looked', textContent: my.gold ? 'Inspected. All of them.' : `Inspected: ${now} of ${n}`})]
 }
 // Looking closer at the furniture. my.peeked is one bit for each, in this order: only add to the END. Once levels 1 to 3 are all in here, seeing every one of them by the end of level 3 brings the guard (KC; see docs/DECISIONS.md)
-const PEEKS = ['scope', 'tank', 'box', 'suits', 'drain', 'fridge', 'screen', 'hollow', 'drawer'], KINDS = {bench: 'scope', tank: 'tank', glove: 'box', rack: 'suits', fridge: 'fridge', desk: 'screen', bed: 'hollow', files: 'drawer'}
+const PEEKS = ['scope', 'tank', 'box', 'suits', 'drain', 'fridge', 'screen', 'hollow', 'drawer', 'under', 'drip', 'curtain', 'jars', 'fingers', 'tools', 'crate', 'stool', 'papers'], KINDS = {bench: 'scope', tank: 'tank', glove: 'box', rack: 'suits', fridge: 'fridge', desk: 'screen', bed: 'hollow', files: 'drawer'}
 const closer = k => layer('chart closer', (o, ok) => {
   my.peeked |= 1 << PEEKS.indexOf(k); const q = C.closer[k], done = el('button', {textContent: 'Step back', onclick: () => { sfx('cursor_click'); ok() }}); o.style.setProperty('--tray', `url(${art.tray.src})`)
   o.append(el('div', {className: 'paper', style: `background-image:url(${art.paper.src})`}, el('div', {className: 'page'}, el('h3', {textContent: q.name}), Object.assign(table.show(k), {ariaLabel: q.name}), ...q.lore.map(t => el('p', {className: 'lore', textContent: t})), done))); done.focus({preventScroll: true}); return () => done.click()
@@ -236,6 +236,10 @@ function place(out) {                                    // false = the first ro
   for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id) && !guarded(k)) }
   C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, () => pick(k, i), () => !my.found.has(i) && !Ward.veil(a, b)) })
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
+  L.looks.forEach(([k, a, b], i) => {                     // everything you can lean in to. Last, so nothing you need is ever hidden behind one
+    const home = Ward.space(a, b), [x, y] = Ward.at(a, b); let spot = null; const find = () => spot ||= (q => q && Ward.at(...q))(k === 'papers' ? [a, b] : [[0, 1], [1, 0], [0, -1], [-1, 0], [.7, .7]].flatMap(([p, q]) => [.9, 1.2, 1.5, 1.9, 2.3].map(d => [a+p*d, b+q*d])).find(p => Ward.space(...p) === home && Ward.free(...Ward.at(...p), [])))
+    THINGS['look'+i] = {label: 'Look closer', hit: around(x, y, 40, 80, 40, 22), get go() { return find() }, near: (u, v) => !!find() && close(find(), 48)(u, v), on: () => !Ward.veil(a, b) && !!find(), use: () => closer(k)}          // worked out when first needed: a hidden room has no floor until it appears
+  })
 }
 function zone() {
   if (F === 2) { const [a, b] = lab.tile(me.x, me.y), n = lab.name(me.x, me.y); w.here = lab.space(a, b); w.seen.add(w.here); if (!my.rooms2 && NAMED2.every(q => w.seen.has(q))) trying(() => { my.rooms2 = true; return fit(...C.fit2.rooms) }); w.trail.add(Math.round(a/2)*2+','+Math.round(b/2)*2); if (n && n !== mark && !eye) { mark = n; sign.textContent = n; if (!calm.matches) sign.animate([{opacity: 0}, {opacity: 1}], {duration: 700}) } return }

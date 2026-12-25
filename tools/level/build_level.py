@@ -113,7 +113,8 @@ def put(p,x0,y0,idx,at=None):
     if at:
         u=(xx[ya:yb,xa:xb]-(x0+w/2))/(w/2)
         for buf,v in((PA,at[0]),(PB,at[1]),(PZ,np.maximum(0,at[2]-yy[ya:yb,xa:xb])),(PN,3),(PE,0),(PX_,u)): buf[ya:yb,xa:xb][m]=v[m] if isinstance(v,np.ndarray) else v
-BASINS=[]
+BASINS=[]; LOOKS=[['papers',7.7,12.5],['papers',35.5,-15]]          # what can be looked at up close: which picture, and where. The loose papers lie on the floor
+LOOK=dict(bed='under',bed2='under',stand='drip',curtain_front='curtain',shelf='jars',cabinet='fingers',cart='tools',trolley='tools',box6='crate',drawers='crate',stool='stool')
 def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
     """foot = where the piece's middle touches the floor, as a share of its width and height. rad = the floor it takes up, in tiles."""
     p=D[name][:,::-1].copy() if mirror else D[name]; idx=len(planes); planes.append(('p',a+b)); 
@@ -128,6 +129,7 @@ def prop(name,a,b,foot,rad=(1,1),mirror=False,shadow=True):
         if name=='monitor': SCREENS.append([x0,y0,sec])
         if name=='curtain_front': CLOTHS.append(dict(plane=idx,poly=[[x0+m_(q),y0+z] for q,z in((5,7),(30,19),(30,50),(5,38))],secret=sec))
     draw.append((a+b,go)); blocks.append([a,b,rad[0],rad[1]]); PROPS.append((idx,a,b,min(rad)*.72+(.35 if rad[0]>1.5 else 0),p.shape[0]*foot[1]*(.8 if rad[0]>1.5 else .92) if foot[1]<1.5 else 0))
+    if name in LOOK: LOOKS.append([LOOK[name],round(a,2),round(b,2)])
     if name in('sink','basin'): BASINS.append([round(a,2),round(b,2)])
 # walls and their doors
 DO=plan['doors']
@@ -250,7 +252,7 @@ for i,(a,b,ra,rb) in enumerate(blocks):                                         
     if 0<b-rb-q[1]<.95: b,rb=(b+rb+q[1])/2,(b+rb-q[1])/2
     if 0<a-ra-q[0]<.95: a,ra=(a+ra+q[0])/2,(a+ra-q[0])/2
     blocks[i]=[a,b,ra,rb]
-data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],lying=AFTER['lying'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
+data=dict(size=[W,HH],origin=[OX,OY],ward=[x0_:=int(round(PXO)),int(round(PYO))],planes=planes,blocks=[[round(v,2) for v in b] for b in blocks],spaces=[{k:s[k] for k in('id','name','rect','kind','painted','walls','secret') if k in s} for s in SP],links=plan['links'],doors=DO,keys=plan['keys'],start=plan['start'],nurse=C('boss',.5,.34),nurse_i=NURSE,after=AFTER['at'],lying=AFTER['lying'],stains=STAINS,stands=STANDS,taps=TAPS,screens=SCREENS,cloths=CLOTHS,basins=BASINS,looks=LOOKS,secrets=secret,mirrors=plan['mirrors'],lights=LIGHTS,ambient=LT.AMBIENT,lift=[R['lift'][0],sum(R['lift'][1::2])/2],chair=C('treat',.5,.5),directory=C('supply',.12,.36),
   escape=dict(size=[73,82],rooms=[[q[0],q[1][0]+ox,q[1][1]+oy,q[1][2]-q[1][0],q[1][3]-q[1][1],q[2]] for q in E['rooms']],ways=ways))
 (O/'plan.js').write_text('// Made by tools/level/build_level.py from tools/level/plan.json. Change that file, not this one.\nwindow.LEVEL = '+json.dumps(data,separators=(',',':'))+'\n')
 print('walls and pieces',len(planes)-1,{p.name:p.stat().st_size//1024 for p in O.iterdir()})
