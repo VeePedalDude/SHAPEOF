@@ -148,3 +148,4 @@
 - Inspect, Claude's until KC says: what each of the 27 pictures does (`ITEMS` in `opening/inspect.js`); the gold star is worth 2 FIT, and its words (`gold` in `battle/combat.json`). It does nothing else in a fight
 - Looking closer, Claude's until KC says: what each of the eighteen pictures does, their words (`closer` in `battle/combat.json`), and that a level 2 basin shows its drain only when there is nothing to wash off. Mirrors, the treatment chair and the bottle carts have no close-up
 - The guard and the post-it: Claude reads "everything" as every close-up on levels 1 to 3, not the 27 items.
+- KC expected to go into the mirrors on level 2 as well (2026-12-25), so they follow level 1's rules: open from FIT 10, the first trip leads to the bill. Claude's until KC says: the order they lead in (Observation, Wash Station, East Hall, Gowning, and round again), and that the other side still looks like level 1's ward

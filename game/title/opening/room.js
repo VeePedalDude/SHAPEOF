@@ -138,9 +138,11 @@ const invoice = () => layer('invoice', (o, ok) => {      // the bill: every char
   const Q = C.hunt.bill, row = (a, b, c = '') => el('li', {className: c}, el('span', {textContent: a}), el('i'), el('b', {textContent: b})), rows = charges(), done = el('button', {textContent: 'Fold', onclick: () => { sfx('paper_turn', .8); ok() }}); sfx('paper_turn')
   o.style.setProperty('--paper', `url(${art.paper.src})`); o.append(el('div', {className: 'slip-long', tabIndex: 0}, el('h2', {textContent: Q.title}), el('p', {textContent: `${NAME.toUpperCase()} / ${Q.head}`}), el('ul', {}, ...rows.map(q => row(`${q.name}, ${q.n}`, q.sum)), row(Q.total, owed(), 'sum')), el('h3', {textContent: Q.also}), el('ul', {}, ...Q.unreceived.map(k => row(k, Q.not, 'missing'))), el('p', {textContent: Q.foot})), done); done.focus(); return () => done.click()
 })
-async function look(m) {
-  if (await mirror(m.to) !== true) return; if (!my.itemized) await other(); const t = L.mirrors.find(q => q.id === m.to); s.classList.add('dark'); sfx('dub', 1.6); await wait(.45, sig)
-  ;[me.x, me.y] = Ward.at(t.a, t.b+1.2); cam.x = me.x; cam.y = me.y; me.back = false; me.right = true; near = null; await wait(.2, sig); s.classList.remove('dark')
+const look = m => through(m.to, () => { const t = L.mirrors.find(q => q.id === m.to); return Ward.at(t.a, t.b+1.2) })
+const LOOP2 = [2, 0, 3, 1], look2 = i => through(true, () => THINGS['glass'+LOOP2[i]].go)          // level 2: Observation > Wash Station > East Hall > Gowning > Observation
+async function through(to, out) {
+  if (await mirror(to) !== true) return; if (!my.itemized) await other(); s.classList.add('dark'); sfx('dub', 1.6); await wait(.45, sig)
+  ;[me.x, me.y] = out(); cam.x = me.x; cam.y = me.y; me.back = false; me.right = true; near = null; await wait(.2, sig); s.classList.remove('dark')
 }
 async function fit(n, why) {
   const was = stage(), before = my.fit; my.fit = Math.min(100, my.fit+n); sfx('mechanical_unlock', 1.4); const lines = [why, `FIT ${my.fit}%.`]
@@ -296,7 +298,7 @@ function enter(a, b) {                                   // stands you somewhere
   const thing = (id, label, a, b, [l, t, r, d], go, reach, use, on = () => true) => { const [x, y] = lab.at(a, b), p = lab.at(...go); THINGS[id] = {label, hit: around(x, y, l, t, r, d), go: p, near: close(p, reach), on, use} }, P = lab.L
   for (const q of lab.gas) { const [a, b] = q.lever, side = [[1.1, 0], [0, 1.1], [-1.1, 0], [0, -1.1]].map(([i, j]) => [a+i, b+j]).find(p => lab.free(...lab.at(...p))); thing('lever_'+q.id, 'Lever', a, b, [34, 80, 34, 16], side, 58, () => shutOff(q), () => q.on) }
   P.sinks.forEach(([a, b, m], i) => thing('sink'+i, 'Wash basin', a, b, [50, 80, 50, 24], m ? [a, b+1.2] : [a+1.2, b], 52, () => my.status.length ? wash() : closer('drain')));          // a basin still washes first; with nothing to wash off, you look down the drain
-  P.mirrors.forEach(([a, b, m], i) => thing('glass'+i, 'Mirror', a, b, [36, 130, 36, 20], m ? [a, b+1.1] : [a+1.1, b], 52, () => mirror()))
+  P.mirrors.forEach(([a, b, m], i) => thing('glass'+i, 'Mirror', a, b, [36, 130, 36, 20], m ? [a, b+1.1] : [a+1.1, b], 52, () => look2(i)))
   C.floor2.found.forEach(([k, a, b], i) => thing('item'+i, 'Pick up', a, b, [34, 44, 34, 24], [a, b], 46, () => pick(k, i), () => !my.found.has(i)))
   thing('desk2', 'Reception', 12.4, 10.8, [230, 110, 190, 70], DESK2, 64, () => station('Reception'))
   thing('chair2', 'Treatment', ...P.chair, [60, 130, 60, 30], [P.chair[0]+1.6, P.chair[1]], 80, treatment)
@@ -388,7 +390,14 @@ async function gassed(n) {                               // what the gas takes. 
 }
 const you2 = c => c.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
 const lying2 = () => C.floor2.found.flatMap(([k, a, b], i) => my.found.has(i) ? [] : [{r: [a-.25, b-.25, a+.25, b+.25], draw(g) { const [x, y] = lab.at(a, b); if (Math.abs(x-cam.x)*cam.k > innerWidth/2+60 || Math.abs(y-cam.y)*cam.k > innerHeight/2+60) return; const q = C.items[k], S = 3.28, c = q.gag ? '#c9b48a' : q.vitality ? '#c2402f' : q.focus ? '#e09a22' : q.mask ? '#9ccf2c' : '#4f8fae', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(10,12,20,.35)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#1c1d28'; g.fillRect(x-4.5*S, y-7.5*S, 9*S, 8*S); g.fillStyle = c; g.fillRect(x-3.5*S, y-6.5*S, 7*S, 6*S); g.fillStyle = '#fff'; g.fillRect(x-2*S, y-5*S, 4*S, 2.4*S); if (u > .8) { g.fillStyle = '#eaf8ff'; g.fillRect(x+3.4*S, y-10*S, S, 3*S); g.fillRect(x+2.4*S, y-9*S, 3*S, S) } }}])
-lab.extra = lying2
+// open mirrors on level 2: someone is already standing in the glass
+const open2 = () => my.fit < C.fit.portal ? [] : lab.L.covers.filter(q => q[0].startsWith('mirror')).map(([k, X, Y, ...r]) => ({r: [r[0]+.1, r[1]+.1, r[2], r[3]], draw(g) {
+  const m = k !== 'mirror', x = v => X+(m ? 68-v : v), u = calm.matches ? .6 : .6+.25*Math.sin(clock*1.6+X), c = x(34.5); if (Math.abs(c-cam.x)*cam.k > innerWidth/2+90 || Math.abs(Y+60-cam.y)*cam.k > innerHeight/2+120) return
+  g.save(); g.save(); g.beginPath(); [[19, 15], [50, 5], [50, 100], [19, 111]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x(a), Y+b)); g.clip(); g.fillStyle = `rgba(150,16,14,${u*.62})`; g.fillRect(X, Y, 68, 130)
+  const G = g.createLinearGradient(0, Y+30, 0, Y+108); G.addColorStop(0, `rgba(8,3,5,${Math.min(1, u*1.15)})`); G.addColorStop(1, `rgba(8,3,5,${u*.7})`); g.fillStyle = G; g.beginPath(); g.ellipse(c, Y+42, 6, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(c-3, Y+48); g.quadraticCurveTo(c-12, Y+52, c-12, Y+66); g.lineTo(c-9, Y+112); g.lineTo(c+9, Y+112); g.lineTo(c+12, Y+66); g.quadraticCurveTo(c+12, Y+52, c+3, Y+48); g.fill(); g.restore()
+  g.globalCompositeOperation = 'lighter'; const H = g.createRadialGradient(c, Y+62, 6, c, Y+62, 92); H.addColorStop(0, `rgba(255,40,28,${.30*u})`); H.addColorStop(1, 'rgba(255,40,28,0)'); g.fillStyle = H; g.fillRect(c-92, Y-30, 184, 184); g.restore()
+}}))
+lab.extra = () => [...lying2(), ...open2()]
 function floor2() { for (const k in lab.doors) lab.doors[k] = my.fit >= C[k].fit ? 1-(fading[k] || 0) : 0                                      // level 2, up to your feet
   lab.back(g, clock, [-cam.ox/cam.k, -cam.oy/cam.k, (innerWidth-cam.ox)/cam.k, (innerHeight-cam.oy)/cam.k], me.x, me.y); g.save(); lab.floors(g); g.clip(); g.globalAlpha = .13; g.translate(0, me.y*2-2); g.scale(1, -1); you2(g); g.restore()          // the floor is polished
 }

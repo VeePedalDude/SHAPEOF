@@ -124,7 +124,7 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 **The guard (2026-12-24):** KC's own art is in, cut by `tools/opening/make_guard.py`; Claude's dark stand-in is gone.
 
 **Level 2 (2026-12-24): playable from the elevator to its boss, waiting on KC.** After the Charge Nurse, the elevator goes up. All of the draft map except the two hidden rooms, built from KC's sheets: `tools/level2/plan.json` is the plan, `tools/level2/build_level2.py` draws it, `opening/lab.js` runs it.
-- Works: walking and standing behind things, glass you show through, five gas areas with levers (2 and 3 come back), blue seams that turn yellow-green where the gas is on, wash basins, mirrors, saving at Reception, its own map, developer mode jumps and gas on/off.
+- Works: walking and standing behind things, glass you show through, five gas areas with levers (2 and 3 come back), blue seams that turn yellow-green where the gas is on, wash basins, mirrors you can step through (`LOOP2` in `room.js`, test `lab_mirror.py`), saving at Reception, its own map, developer mode jumps and gas on/off.
 - The Lab Director: `director` in `combat.json`, `FOES.director` and `halves()` in `stage.js`; the ending is `ENDS` and `beaten()` in `room.js`. His pictures and the treatment's come from `tools/opening/make_lab.py`.
 - The treatment escape runs on level 2's own floor plan (`escape` in `tools/level2/plan.json`). Daniel's plumb bob swings; Mara's and Morgan's last two pictures melt into each other.
 - The laboratory's own seven, from KC's sheet `enemies.png` (`lab: true` in `combat.json`), each with a trick; `lab_foes.py`, `fights.py lab`.
