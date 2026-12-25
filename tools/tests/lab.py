@@ -14,7 +14,7 @@ with sync_playwright() as p:
     # through the gas: it hurts, it doesn't stop you
     v=g.js("__room.my.current_vitality"); g.js("()=>{const r=__room.lab.gas[1].rect;__room.enter(r[0]-1,34.5)}"); [g.g.keyboard.down(k) for k in('ArrowRight','ArrowDown')]; g.g.wait_for_function("__room.lab.tile(__room.me.x,__room.me.y)[0]>25.4",timeout=60000); [g.g.keyboard.up(k) for k in('ArrowRight','ArrowDown')]; n=v-g.js("__room.my.current_vitality"); ok(5<n<v,f'running through an area takes {n} of {v} Vitality'); g.wait(1200)
     for i in range(5):                                                          # every lever, by hand
-        g.js("i=>{const l=__room.lab,t=__room.THINGS['lever_'+l.gas[i].id];const [a,b]=l.tile(...t.go);__room.enter(a,b)}",i); g.wait(300); g.tap('#op .act'); g.wait(2200)
+        g.js("i=>{const l=__room.lab,t=__room.THINGS['lever_'+l.gas[i].id];const [a,b]=l.tile(...t.go);__room.enter(a,b)}",i); g.wait(300); g.tap('#op .act'); g.board(); g.wait(2200)
         if i in(0,2): g.shot(f'lab_lever{i+1}')
         g.g.wait_for_function("!__room.busy",timeout=20000); ok(not g.js(f"__room.lab.gas[{i}].on"),f'lever {i+1} shuts its area off')
     g.js("()=>{__room.lab.gas[1].left=1}"); g.wait(2500); ok(g.js("__room.lab.gas[1].on&&!__room.lab.gas[0].on"),'area 2 comes back by itself, area 1 does not')

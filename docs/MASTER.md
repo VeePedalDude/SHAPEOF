@@ -47,6 +47,8 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
 Always build before testing or committing: it stamps file names so phones don't keep old files.
 
 ## Where things are
+
+KC's list of things to come back to: `docs/TODO.md`.
 | To change | Go to |
 |---|---|
 | Rooms, halls, doors, keys, mirrors, hidden places | `tools/level/plan.json` |

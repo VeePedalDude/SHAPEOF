@@ -31,6 +31,10 @@ class Game:
     def ride(s,n):                                       # inside the elevator: press a floor and arrive
         s.g.wait_for_selector('.over.cabin .near',timeout=60000); s.wait(900); s.g.locator(f'.cabin .dot[data-floor="{n}"]').click()
     def more(s): s.wait(450); return s.talk() if s.g.locator('.over.talk:not(.care)').count() else []
+    def board(self):                                     # solves a lever board the short way and throws the big switch
+        self.g.wait_for_selector('.over.levers .flip'); 
+        for i in self.js("Levers.fewest(__board.b,__board.at)"): self.g.locator('.levers .flip').nth(i).click(); self.wait(60)
+        self.g.wait_for_selector('.levers.ready'); self.g.locator('.levers .big').click(); self.g.wait_for_selector('.over.levers',state='detached')
     def win(s):                                          # plays a fight with right answers and never runs out of Vitality
         s.g.wait_for_selector('.over.battle',timeout=20000)
         for _ in range(500):
