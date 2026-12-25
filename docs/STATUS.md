@@ -109,6 +109,7 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Checked: `tools/tests/gags.py`, the save test, the playthrough. A speech recogniser made out most of the notice. Not checked: by ear, or a real phone.
 
 ## The other side of the mirror (2026-12-23)
+- Level 2 has its own: the lab, `opening/hunt2.js` (surfaces, furniture, where the five searches are), run by `hunt.js` with `floor: 2`. Once only, kept as `my.revised`. Developer mode: "Mirror hunt, level 2". Test: `tools/tests/hunt2.py`.
 - From FIT 10, stepping through any mirror leads first to a small first-person piece of the ward, reversed: a hall, a patient room, a records room. Five places to search; the bill is in the last one. Then the lights go, the walls bleed, and The Observer comes closer whenever you look away. Out by the mirror you came in by; you can leave early and come back. Once you have the bill, mirrors are ordinary again.
 - The bill (Belongings, Itemized Bill) lists every charge so far, the total, and four things billed but not received. Those four are names only.
 - Real modelled furniture, light and shadow worked out when the place loads (about 1 second here). The picture softens itself on slow machines.

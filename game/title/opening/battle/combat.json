@@ -293,6 +293,41 @@
       "Do not press the call box again unless this is an emergency. In an emergency, do not press the call box. Thank you for your patients."
     ]
   },
+  "hunt2": {
+    "_": "the other side of level 2's mirrors (hunt2.js), KC: \"It needs to be the lab\". Anything not here comes from hunt. Words are Claude's until KC says",
+    "places": [
+      {
+        "id": "suits",
+        "label": "Search the pockets",
+        "text": "The pockets are sewn shut. One of them from the inside."
+      },
+      {
+        "id": "bed",
+        "label": "Check the straps",
+        "text": "Fastened. Still warm. It is a different shape from the last one."
+      },
+      {
+        "id": "fridge",
+        "label": "Search the fridge",
+        "text": "Every vial is labeled with today's date. Not this year's."
+      },
+      {
+        "id": "scope",
+        "label": "Look in the microscope",
+        "sound": "button_press",
+        "text": "Someone very small is looking in a microscope."
+      },
+      {
+        "id": "cabinet",
+        "label": "Search the open drawer",
+        "sound": "paper_turn",
+        "text": "Every folder holds one blank page. Yours holds two."
+      }
+    ],
+    "found": "It was in the last place you looked.",
+    "again": "Your bill has been revised. It was in the last place you looked.",
+    "after": "The air has been informed."
+  },
   "hunt": {
     "_": "the other side of the mirrors (hunt.js). KC: a scavenger hunt in first person, not grainy; the first find is the bill, and the bill names the other rewards. PLACEHOLDER words, waiting on KC. The bill is always in the last place you look",
     "touch": "Drag up to walk, sideways to turn.",
