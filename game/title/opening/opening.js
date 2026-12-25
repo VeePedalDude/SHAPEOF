@@ -7,7 +7,8 @@ const READ = .94                        // lines per second the contract and the
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3, battle: 44.651136, battle_back: 44.651136}, BEATS = {battle: 172, battle_back: 172}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, returning: 84*60/66, weight: 84*60/66}, BEATS = {battle: 172, battle_back: 172, weight: 132}   // seconds in each piece of music
+const PAIR = {returning: 'weight', weight: 'returning'}          // the same song twice, quiet and crushing (KC's level 2 walk and boss). They share one clock, so one always takes over exactly where the other is
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
 const base = new URL('.', document.currentScript.src), stamp = new URL(document.currentScript.src).search, file = n => new URL(n, base).href+stamp   // the stamp changes with every build, so no device keeps old files
@@ -19,14 +20,16 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)')
 let root, host, text, quit, art = {}, chosen = 0, name = ''
 
 // ---- sound ----
-let on = false, now = null, want = null, bits, cues; const songs = {}
+let on = false, now = null, want = null, bits, cues, clock = 0; const songs = {}          // clock: when the pair of songs began
+const fetched = (n, c) => songs[n] ||= fetch(file(n+'.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))
 async function music(n) {
   want = n; if (!n) return hush(); if (!on) return
-  const c = host.ctx(); songs[n] ||= fetch(file(n+'.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))
-  let buf; try { buf = await songs[n] } catch (e) { delete songs[n]; return console.warn(e) }
+  const c = host.ctx(); let buf; try { buf = await fetched(n, c) } catch (e) { delete songs[n]; return console.warn(e) }
   if (!on || want !== n || now?.n === n) return
-  hush(1.2); const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.loopStart = .5;   // a second of overlap at each end
-  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, c.currentTime, .4); s.start(0, 1); now = {n, s, g, t: c.currentTime}
+  if (PAIR[n]) fetched(PAIR[n], c).catch(() => delete songs[PAIR[n]])          // its other half is ready before it is needed
+  let at = c.currentTime, pos = 0; const swap = PAIR[n] && now?.n === PAIR[n]; if (PAIR[n]) { if (!clock) clock = at; const half = 30/66; if (swap) at = clock+Math.ceil((at-clock+.03)/half)*half; pos = (at-clock)%LAP[n] }          // the crush lands on the beat
+  hush(swap ? n === 'weight' ? .5 : 3 : 1.2); const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.loopStart = .5;   // a second of overlap at each end
+  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, at, n === 'weight' ? .03 : swap ? .8 : .4); s.start(at, 1+pos-(pos > LAP[n]-.5 ? LAP[n] : 0)); now = {n, s, g, t: at-pos}
 }
 function hush(t = .6) { if (!now) return; const {s, g} = now; now = null; g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, host.ctx().currentTime, t/4); s.stop(host.ctx().currentTime+t*2) }
 async function loadBits() { if (bits || !on) return; const [b, c] = await Promise.all([fetch(file('sfx.wav')).then(r => r.arrayBuffer()), fetch(file('sfx.json')).then(r => r.json())]); cues = c; bits = await host.ctx().decodeAudioData(b) }
@@ -154,6 +157,6 @@ async function start(h) {
   } catch (e) { if (!sig.aborted && e !== 'home') { console.error(e); art = {}; host.failed?.() } }
   quit.abort(); want = null; hush(); root.remove(); api.active = false; host.done()
 }
-const api = {active: false, start, stop: () => quit?.abort('home'), now: () => now?.n, sound(v) { on = v; if (v) { loadBits().catch(console.warn); if (want) music(want) } else hush(.4) }}
+const api = {active: false, start, stop: () => quit?.abort('home'), now: () => now?.n, pos: () => now && {n: now.n, clock, t: now.t, lap: LAP[now.n]}, sound(v) { on = v; if (v) { loadBits().catch(console.warn); if (want) music(want) } else hush(.4) }}
 return api
 })()

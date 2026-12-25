@@ -1,0 +1,21 @@
+# a blown pipe an octave below
+wave_a hollow
+wave_b saw
+morph .25
+unison 2
+detune 9
+spread .3
+cutoff 1500
+track .4
+res .2
+attack .02
+decay .5
+sustain .9
+release .12
+drift 4
+velocity .3
+volume .3
+amp_drive 5
+amp_tight 90
+amp_top 3600
+amp_mix .7

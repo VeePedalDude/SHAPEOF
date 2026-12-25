@@ -44,14 +44,14 @@ const testimony = (t, bank) => { left[t].length || (left[t] = mix(bank[t])); con
 const next = (my, C) => C.tuning.first_level+(my.level-1)*C.tuning.each_level
 function levelUp(my, C) { const T = C.tuning; my.level++; my.maximum_vitality += T.level_vitality; my.current_vitality = Math.min(my.maximum_vitality, my.current_vitality+Math.round(my.maximum_vitality/2)); my.maximum_focus += T.level_focus; my.current_focus = my.maximum_focus; for (const k of ['containment', 'burden', 'doubt']) my[k] += k === my.gift ? 2 : 1 }
 
-// The fight music (level 2 has its own), or the same notes backwards: by luck, but never the same one three times running
-const FIGHT = {1: 'battle', 2: 'battle'}          // level 2 borrows level 1's until KC's new one is here
-let tunes = []; const tune = lab => { const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return FIGHT[lab ? 2 : 1]+(back ? '_back' : '') }
+// The fight music, or the same notes backwards: by luck, but never the same one three times running. A boss can have a song of its own (KC)
+const BOSS = {director: 'weight'}
+let tunes = []; const tune = id => { if (BOSS[id]) return BOSS[id]; const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return 'battle'+(back ? '_back' : '') }
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = null}) {
   const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
-  const song = tune(room === 'lab'); music(song); sfx('damage', .9); window.__fight = {foe, name: E.name}
+  const song = tune(id); music(song); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
     const plate = el('span', {textContent: E.titles ? E.titles[0][1] : E.name}), hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, plate, el('div', {className: 'ehp'}, hp)))

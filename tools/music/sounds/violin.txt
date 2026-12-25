@@ -1,0 +1,24 @@
+# one bowed string, a little too human
+wave_a saw
+wave_b vowel
+morph .42
+morph_lfo .10
+unison 2
+detune 5
+spread .25
+cutoff 3400
+track .5
+res .16
+sweep .7
+sweep_attack .16
+sweep_decay 1.4
+attack .11
+decay .5
+sustain .86
+release .35
+lfo 5.3
+vibrato 13
+drift 7
+velocity .7
+noise .10
+volume .3

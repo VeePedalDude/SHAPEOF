@@ -1,0 +1,25 @@
+# a close, soft electric piano with a clean strike
+wave_a sine
+wave_b triangle
+morph .30
+fm .85
+fm_ratio 5
+fm_decay .09
+unison 2
+detune 5
+spread .7
+cutoff 2900
+track .5
+res .05
+sweep .8
+sweep_attack .001
+sweep_decay .35
+attack .003
+decay 2.6
+sustain .10
+release .9
+noise .25
+noise_decay .012
+drift 2
+velocity .9
+volume .34

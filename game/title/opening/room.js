@@ -28,7 +28,7 @@ const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup:
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
 const me = {x: 256, y: 320, right: false, back: false}, keys = new Set()
 let route = [], held = null, target, want, dist = 0, stride = 0, z = 1, size = '', busy = 0, idle = 0, near = null, hit = null, clock = 0, leave
-const WALK = {1: 'room', 2: 'room'}          // the walking song on each floor. Level 2 borrows level 1's until KC's new one is here
+const WALK = {1: 'room', 2: 'returning'}          // the walking song on each floor
 let hall = 'room'; const music = n => play(n === 'room' ? hall : n)          // each floor walks to its own song
 const hz = {signal: sig}, C = text.combat, B = Battle({el, wait, sfx, music, art, calm, beat: sound.beat, star: () => star()}); let roam = 0, rolled = 0
 const charges = () => Object.keys(C.debt.prices).filter(k => my.log[k] >= 1).map(k => { const [name, price] = C.debt.prices[k], n = Math.floor(my.log[k]); return {name, n, sum: Math.ceil(n*price)} }), owed = () => charges().reduce((a, q) => a+q.sum, 0)          // owed() is what the ending will ask for
