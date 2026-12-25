@@ -39,13 +39,13 @@
   {"id": "lift_in", "rect": [20, -40, 24, -37]},
   {"id": "lift", "name": "Elevator to Level 3", "rect": [24, -43, 33, -34], "walls": "LR"}
  ],
- "_gas": "rect = where it hurts. across = which way you walk through it. back = seconds until it comes on again by itself (0 = stays off). lever = where its lever stands",
+ "_gas": "rect = where it hurts. across = which way you walk through it. lever = where its lever stands",
  "gas": [
-  {"id": "g1", "n": 1, "rect": [18.8, 8, 23.4, 10.3], "across": "a", "back": 0, "lever": [-3.4, 47.2]},
-  {"id": "g2", "n": 2, "rect": [18, 33, 25, 36], "across": "a", "back": 50, "lever": [-20, 13.6]},
-  {"id": "g3", "n": 3, "rect": [8.2, -9, 10.7, -2.6], "across": "b", "back": 40, "lever": [40.4, 21.4]},
-  {"id": "g4", "n": 4, "rect": [8, -22, 11, -16], "across": "b", "back": 0, "lever": [-15.6, -19.6]},
-  {"id": "g5", "n": 5, "rect": [14, -14, 20, -11], "across": "a", "back": 0, "lever": [-15.6, 1.6]}
+  {"id": "g1", "n": 1, "rect": [18.8, 8, 23.4, 10.3], "across": "a", "lever": [-3.4, 47.2]},
+  {"id": "g2", "n": 2, "rect": [18, 33, 25, 36], "across": "a", "lever": [-20, 13.6]},
+  {"id": "g3", "n": 3, "rect": [8.2, -9, 10.7, -2.6], "across": "b", "lever": [40.4, 21.4]},
+  {"id": "g4", "n": 4, "rect": [8, -22, 11, -16], "across": "b", "lever": [-15.6, -19.6]},
+  {"id": "g5", "n": 5, "rect": [14, -14, 20, -11], "across": "a", "lever": [-15.6, 1.6]}
  ],
  "_props": "piece, a, b (its middle), and m to mirror it. Unmirrored pieces stand against a wall on the left (a); mirrored ones against a wall on the right (b). desk is the other way round",
  "props": [

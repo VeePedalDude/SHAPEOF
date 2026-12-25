@@ -6,7 +6,7 @@ window.FirstRoom = ({el, show, run, wait, sfx, music: play, art, text, calm, bea
 const PROCEDURES = 2                          // treatments the patient can have on each level
 const LOCK_EVERY = [35, 80]                   // seconds between doors locking on their own (only the X doors in plan.json)
 const SPEED = 62, STRIDE = 11, UNEVEN = .62, AURA = 1.7          // UNEVEN: how fast you still are in one slipper. AURA: seconds a pulse of the status aura lasts. The rest is from the walk test
-const KEYPAD_COST = 1, IDLE_MOST = 3          // Vitality: each time the keypad is opened; and standing still gives or takes 1 to this much, by luck
+const KEYPAD_COST = 1, KEYPAD_WRONG = 5, IDLE_MOST = 3          // Vitality: each time the keypad is opened; each wrong code; and standing still gives or takes 1 to this much, by luck
 const IDLE_SECONDS = 60, PULSE = .8           // how long a health change shows
 // Where things are, on the room's 512 x 453 grid: hit = what you tap, near = where it can be used from, go = where a tap walks to
 const FIRST = {
@@ -159,7 +159,7 @@ async function station(at = 'Nurses Station') {                               //
 }
 // ---- the file: the only place a run is kept. save.js turns it into a code ----
 const FLAGS = ['met', 'beaten', 'improved', 'asked', 'rooms', 'directory', 'cup', 'itemized', 'split', 'asleep', 'dosed', 'rooms2', 'gold', 'revised'], doings = () => Object.entries(my.log).reduce((a, [k, n]) => a+(k === 'step' ? 0 : n), 0); let filed = 0          // filed = how much had been done at the last save
-const doorsOf = (n, q) => n === 2 ? {locked: lab.gas.filter(q => q.on).map(q => q.id), known: lab.gas.flatMap(q => [...(q.known ? [q.id] : []), ...(q.solved && q.back ? ['b'+q.n] : [])])} : {locked: q.doors.filter(d => d.locked).map(d => d.id), known: q.doors.filter(d => d.known).map(d => d.id)}
+const doorsOf = (n, q) => n === 2 ? {locked: lab.gas.filter(q => q.on).map(q => q.id), known: lab.gas.filter(q => q.known).map(q => q.id)} : {locked: q.doors.filter(d => d.locked).map(d => d.id), known: q.doors.filter(d => d.known).map(d => d.id)}
 const others = () => [1, 2].filter(n => n !== F && kept[n]).map(n => { const k = kept[n]; return {ward: n, keys: k.keys, treated: k.treated, improved: k.improved, seen: [...k.w.seen], found: [...k.found], ...doorsOf(n, k.w)} })
 const written = () => Files.pack({others: others(), who: chosen, ward: F, name: signature, level: my.level, xp: my.xp, vitality: my.current_vitality, focus: my.current_focus, money: my.money, fit: my.fit, pills: my.pills, treated: my.treated, lift: my.lift, flags: FLAGS.filter(k => my[k]), status: my.status, keys: my.keys, ...doorsOf(F, w), seen: [...w.seen], found: [...my.found], items: {...my.items, cooldown: my.cool, spent: my.spent, jars: my.jars, deposit: my.deposit, looked: my.looked, peeked: my.peeked}, log: my.log})
 async function record() {
@@ -177,7 +177,7 @@ function restore(f) {                                    // a file, back into th
   const one = f.ward === 1 ? f : f.others.find(q => q.ward === 1), two = f.ward === 2 ? f : f.others.find(q => q.ward === 2); w.left = true; w.plan = my.directory; lab.down = my.split; lab.napping = my.asleep
   if (one) { one.seen.forEach(q => w.seen.add(q)); for (const d of w.doors) { d.locked = one.locked.includes(d.id); d.known = one.known.includes(d.id) } } for (const q of L.secrets) if (q.fit <= my.fit) Ward.shown.add(q.id)
   if (my.beaten) absent(); const own = o => ({keys: [...o?.keys || []], found: new Set(o?.found), treated: o?.treated || 0, improved: o === f ? my.improved : !!o?.improved}), mine = own(f)
-  if (two) for (const q of lab.gas) { q.on = q.back > 0 || two.locked.includes(q.id); q.k = q.on ? 1 : 0; q.known = two.known.includes(q.id); q.solved = !q.on || two.known.includes('b'+q.n); q.board = null }
+  if (two) for (const q of lab.gas) { q.on = two.locked.includes(q.id); q.k = q.on ? 1 : 0; q.known = two.known.includes(q.id); q.board = null }
   if (f.ward === 2) { Object.assign(my, own(one)); floor(2); two.seen.forEach(q => w.seen.add(q)); Object.assign(my, mine); enter(...DESK2) }
   else { if (two) kept[2] = {w: {here: '', seen: new Set(two.seen), plan: false, trail: new Set(), doors: []}, ...own(two)}; place(true); [me.x, me.y] = Ward.pt(V.desk.go); cam.x = me.x; cam.y = me.y }
   delete my.items.cooldown; for (const k of ['spent', 'jars', 'deposit', 'looked', 'peeked']) delete my.items[k]; me.back = true; filed = doings()
@@ -190,7 +190,7 @@ async function keypad(q, opened) {
   my.bill('keypad')
   if (!await health(-KEYPAD_COST)) return interrupted()
   music('keypad'); sfx('button_press')
-  await layer('keypad', (o, ok) => {
+  const got = await layer('keypad', (o, ok) => {
     let typed = '', stale = false, done = false
     const entry = el('span'), words = el('p', {textContent: q.introduction, role: 'status'}), lamp = el('img', {className: 'lamp', src: art.unlocked.src, alt: '', hidden: true}), open = el('b', {className: 'lamp', textContent: 'OPEN', hidden: true})
     const draw = () => { entry.textContent = 'ENTRY: '+typed.padEnd(2, '_') }
@@ -199,7 +199,7 @@ async function keypad(q, opened) {
       if (k === 'CLR') { typed = ''; sfx('rejection') }
       else if (k === 'OK') {
         if (Number(typed) === Number(q.answer) && typed) { done = true; opened(); words.textContent = q.success; lamp.hidden = open.hidden = false; sfx('success'); setTimeout(() => sfx('mechanical_unlock', 1.4), 270); quit.textContent = 'Continue'; quit.focus() }
-        else { stale = true; words.textContent = q.rejection; sfx('rejection') }
+        else { stale = true; words.textContent = q.rejection; sfx('rejection'); if (typed) { sfx('damage', 1.3); if (!sting(KEYPAD_WRONG)) { done = true; ok('down') } } }
       } else { if (stale) typed = ''; if (typed.length < 2) { typed += k; sfx('button_press') } }
       if (k !== 'OK') stale = false; draw()
     }
@@ -214,6 +214,7 @@ async function keypad(q, opened) {
     }
     return () => quit.click()
   })
+  if (got === 'down') return wake()
   music('room')
 }
 
@@ -296,7 +297,7 @@ function floor(n) {                                      // changes floors. Keys
 function enter(a, b) {                                   // stands you somewhere on level 2
   s.classList.add('wide', 'lab'); s.classList.remove('twin'); size = ''; ward = true; twin = false; BLOCK = BLOCK1; FLOOR = FLOOR1; keys.clear(); target = want = near = null; route = []; mark = null; [me.x, me.y] = lab.at(a, b); cam.x = me.x; cam.y = me.y-24; THINGS = {}; const last = []
   const thing = (id, label, a, b, [l, t, r, d], go, reach, use, on = () => true) => { const [x, y] = lab.at(a, b), p = lab.at(...go); THINGS[id] = {label, hit: around(x, y, l, t, r, d), go: p, near: close(p, reach), on, use} }, P = lab.L
-  for (const q of lab.gas) { const [a, b] = q.lever, side = [[1.1, 0], [0, 1.1], [-1.1, 0], [0, -1.1]].map(([i, j]) => [a+i, b+j]).find(p => lab.free(...lab.at(...p))); thing('lever_'+q.id, 'Lever', a, b, [34, 80, 34, 16], side, 58, () => q.solved ? shutOff(q) : lever(q), () => q.on) }
+  for (const q of lab.gas) { const [a, b] = q.lever, side = [[1.1, 0], [0, 1.1], [-1.1, 0], [0, -1.1]].map(([i, j]) => [a+i, b+j]).find(p => lab.free(...lab.at(...p))); thing('lever_'+q.id, 'Lever', a, b, [34, 80, 34, 16], side, 58, () => lever(q), () => q.on) }
   P.sinks.forEach(([a, b, m], i) => thing('sink'+i, 'Wash basin', a, b, [50, 80, 50, 24], m ? [a, b+1.2] : [a+1.2, b], 52, () => my.status.length ? wash() : closer('drain')));          // a basin still washes first; with nothing to wash off, you look down the drain
   P.mirrors.forEach(([a, b, m], i) => thing('glass'+i, 'Mirror', a, b, [36, 130, 36, 20], m ? [a, b+1.1] : [a+1.1, b], 52, () => look2(i)))
   C.floor2.found.forEach(([k, a, b], i) => thing('item'+i, 'Pick up', a, b, [34, 44, 34, 24], [a, b], 46, () => pick(k, i), () => !my.found.has(i)))
@@ -380,17 +381,22 @@ async function ascend() {                                // the ride up
   s.classList.add('dark'); music(''); await lab.load(); floor(2); my.bill('lift'); await wait(.4, sig); enter(...lab.L.start); me.right = true; me.back = false; sfx('tray', 1.2); lab.lifts.up = 1; music('room'); await wait(.3, sig); s.classList.remove('dark'); over(1.2, k => { lab.lifts.up = 1-k }).catch(() => {})
 }
 let eye = null                                           // somewhere else the camera is looking
-async function lever(q) {                                // a board of logic gates first (levers.js). The more you have done, the harder the next. Once done, areas that come back only need the lever
-  q.board ||= Levers.make(lab.gas.filter(p => p.solved).length); if (await layer('levers', (o, ok) => Levers.play(o, ok, {el, wait: t => wait(t, sig), sfx, calm, board: q.board, area: `AREA ${q.n}`})) !== true) return
-  q.solved = true; q.board = null; await shutOff(q)
+async function lever(q) {                                // a board of logic gates first (levers.js). The more you have done, the harder the next
+  q.board ||= Levers.make(lab.gas.filter(p => !p.on).length); const got = await board(q.board, `AREA ${q.n}`); if (got === 'down') return wake(); if (got !== true) return
+  q.board = null; await shutOff(q)
 }
+const sting = n => { my.current_vitality = Math.max(0, my.current_vitality-n); readout(); return my.current_vitality > 0 }          // a mistake at a machine costs Vitality at once (KC: "everything should hurt")
+const board = (b, area) => layer('levers', (o, ok) => Levers.play(o, ok, {el, wait: t => wait(t, sig), sfx, calm, board: b, area, hurt: sting, vitality: () => `${my.current_vitality}/${my.maximum_vitality}`}))
 async function shutOff(q) {                              // a lever: the camera goes to see what it did
-  my.bill('key'); sfx('mechanical_unlock', 1.5); await wait(.25, sig); eye = lab.at((q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2); await wait(1.1, sig); lab.pull(q); q.known = true; sfx('success'); sign.textContent = `Area ${q.n} clear`+(q.back ? `, ${q.back} seconds` : ''); await wait(1.7, sig); eye = null; mark = null; await wait(.5, sig)
+  my.bill('key'); sfx('mechanical_unlock', 1.5); await wait(.25, sig); eye = lab.at((q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2); await wait(1.1, sig); lab.pull(q); q.known = true; sfx('success'); sign.textContent = `Area ${q.n} clear`; await wait(1.7, sig); eye = null; mark = null; await wait(.5, sig)
 }
 async function gassed(n) {                               // what the gas takes. It doesn't stop you walking. A filter takes it for you while it lasts
   if (my.mask > 0) { my.mask -= lab.EVERY; sign.textContent = `Filter: ${Math.max(0, Math.ceil(my.mask))}`; mark = null; return } if (my.status.includes('lightheaded')) n *= 2
   my.current_vitality = Math.max(0, my.current_vitality-n); readout(); sfx('damage', .6); hit = {n: -n, t: clock, brief: true}; if (my.current_vitality) return
-  await trying(async () => { s.classList.add('dark'); await wait(.5, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); readout(); hit = null; enter(...lab.L.start); await wait(.4, sig); s.classList.remove('dark'); await say('Continuity / Interruption', ['Participation interrupted.']) })
+  await trying(wake)
+}
+async function wake() {                                 // out cold, but not from a fight: you come to at the elevator on level 2, or in your room on level 1
+  s.classList.add('dark'); await wait(.5, sig); my.current_vitality = Math.round(my.maximum_vitality*C.tuning.wake_share); readout(); hit = null; if (F === 2) enter(...lab.L.start); else { place(false); me.x = 256; me.y = 330 } await wait(.4, sig); s.classList.remove('dark'); await say('Continuity / Interruption', ['Participation interrupted.'])
 }
 const you2 = c => c.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1], 144, 128)
 const lying2 = () => C.floor2.found.flatMap(([k, a, b], i) => my.found.has(i) ? [] : [{r: [a-.25, b-.25, a+.25, b+.25], draw(g) { const [x, y] = lab.at(a, b); if (Math.abs(x-cam.x)*cam.k > innerWidth/2+60 || Math.abs(y-cam.y)*cam.k > innerHeight/2+60) return; const q = C.items[k], S = 3.28, c = q.gag ? '#c9b48a' : q.vitality ? '#c2402f' : q.focus ? '#e09a22' : q.mask ? '#9ccf2c' : '#4f8fae', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(10,12,20,.35)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#1c1d28'; g.fillRect(x-4.5*S, y-7.5*S, 9*S, 8*S); g.fillStyle = c; g.fillRect(x-3.5*S, y-6.5*S, 7*S, 6*S); g.fillStyle = '#fff'; g.fillRect(x-2*S, y-5*S, 4*S, 2.4*S); if (u > .8) { g.fillStyle = '#eaf8ff'; g.fillRect(x+3.4*S, y-10*S, S, 3*S); g.fillRect(x+2.4*S, y-9*S, 3*S, S) } }}])
@@ -647,7 +653,7 @@ const dev = {
   open() { my.open = my.called = my.lamp = true; w.left = true; if (!ward) place(true) }, down() { if (F === 2) { floor(1); place(true) } }, async place2(id) { my.open = my.called = my.lamp = true; my.lift = Math.max(2, my.lift); await lab.load(); floor(2); const [a, b, c, d] = lab.byId[id].rect, all = []; for (let i = a+.6; i < c-.4; i += .5) for (let j = b+.6; j < d-.4; j += .5) if (lab.free(...lab.at(i, j))) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), i, j]); const q = id === 'reception' ? [0, ...DESK2] : all.sort((p, k) => p[0]-k[0])[0]; enter(q[1], q[2]) }, gas(v) { for (const q of lab.gas) { q.on = v; q.left = v ? 0 : q.back } },
   async white() { my.fit = Math.max(C.twin.fit, my.fit); await dev.place2('north'); await copy('twin') }, async store() { my.fit = Math.max(C.store.fit, my.fit); my.jars = 0; opened.clear(); await dev.place2('south'); await copy('store') }, elevator() { dev.open(); my.lift = Math.max(2, my.lift); if (F === 2) my.lift = 3; trying(ride) }, lie() { my.beaten = true; absent() }, first() { if (F === 2) floor(1); place(false); me.x = 256; me.y = 320; sign.textContent = '' }, async fight(id) { const e = C.enemies[id]; if (e.floor && F !== 2) await dev.place2('south'); if (id !== 'director') dev.open(); trying(async () => id === 'director' ? (await dev.place2('office'), my.split = lab.down = false, await battle('director') === 'won' && await beaten()) : id === 'assistant' ? (await dev.place2('quar'), my.asleep = lab.napping = false, assistant(true)) : id === 'boss' ? (dev.down(), nurse()) : id === C.special.enemy ? special() : battle(id)) },
   place(id) { dev.down(); dev.open(); const q = Ward.byId[id]; if (q.secret) Ward.shown.add(q.secret); if (id === 'ward') [me.x, me.y] = Ward.pt(V.desk.go); else { const [a, b, c, d] = q.rect, all = []; for (let i = a+.8; i < c-.5; i += .5) for (let j = b+.8; j < d-.5; j += .5) { const p = Ward.at(i, j); if (Ward.free(...p, w.doors)) all.push([Math.hypot(i-(a+c)/2, j-(b+d)/2), p]) } if (!all.length) throw Error('no floor to stand on'); [me.x, me.y] = all.sort((p, k) => p[0]-k[0])[0][1] } cam.x = me.x; cam.y = me.y; target = want = null; route = []; gloom = 1 },
-  async board(n) { if (F !== 2) await dev.place2('records'); await trying(() => layer('levers', (o, ok) => Levers.play(o, ok, {el, wait: t => wait(t, sig), sfx, calm, board: Levers.make(n), area: `TEST ${n+1}`}))) },
+  async board(n) { if (F !== 2) await dev.place2('records'); await trying(async () => { if (await board(Levers.make(n), `TEST ${n+1}`) === 'down') await wake() }) },
   hunt() { dev.open(); my.itemized = false; trying(other) }, async hunt2() { my.revised = false; if (F !== 2) await dev.place2('observe'); trying(other) }, escape() { dev.place('treat'); my.treated = 0; my.improved = false; trying(treatment) }, after() { dev.place('boss'); trying(beaten) }, keep() { trying(async () => { for (let n = 1; n <= C.keepsakes.stages; n++) await behold(n, n-1) }) }, async after2() { await dev.place2('office'); trying(beaten) }, async escape2() { await dev.place2('treat'); my.treated = 0; my.improved = false; trying(treatment) }, notice() { my.called = my.lamp = true; nags = C.callbox.presses-1; trying(nag) }, bill() { trying(invoice) },
   fit(v) { my.fit = v; for (const q of L.secrets) q.fit <= v ? Ward.shown.add(q.id) : Ward.shown.delete(q.id) }, heal(v) { my.current_vitality = v || my.maximum_vitality; if (!v) my.current_focus = my.maximum_focus; readout() }, level() { B.levelUp(my, C); readout() },
   unlock() { w.doors.forEach(d => d.locked = false) }, keys() { if (F === 1) my.keys = L.keys.map(k => k.id); my.lift = F === 2 ? 3 : 2 }, items() { for (const k in C.items) my.items[k] = Math.max(1, my.items[k] || 0) }, map() { my.directory = w.plan = true; for (const q of L.spaces) if (!q.secret) w.seen.add(q.id); my.rooms = true; w.doors.forEach(d => d.known = true) }

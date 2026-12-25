@@ -3,7 +3,6 @@
 window.Lab = ({el, art, calm, file, sound, sfx, sig}) => {
 // ---- values to tweak ----
 const HURT = 2, HURT_EVERY = .32              // Vitality the gas takes, and how often, in seconds
-const WARN = 6                                // seconds of blinking before a gas area that comes back does
 const THICK = .20, PUFFS = 26                 // how thick the gas looks, and how many clouds to an area
 const GAS = [196, 240, 44], BLUE = [54, 176, 255]          // the two colours of the seams
 const GHOST = .42                             // how clearly you show through glass
@@ -21,7 +20,7 @@ const STANDING = [                            // painted things you can walk beh
 const WALLS = [...L.walls, ['a', 0, 0, 18, null, 165], ['b', 0, 0, 18, [8.35, 10.35], 165]]
 // where you can stand: rooms and halls, and only the middle of the short passages, where the doorway is
 const walkable = L.spaces.map(s => { const r = [...s.rect]; if (s.id.endsWith('_in')) { const w = r[2]-r[0], h = r[3]-r[1]; if (w < h) { r[0] += .5; r[2] -= .5; r[1] -= .4; r[3] += .4 } else { r[1] += .5; r[3] -= .5; r[0] -= .4; r[2] += .4 } } return r }), any = (a, b) => walkable.some(r => inR(r, a, b)), solid = [...L.blocks, ...FIXED]
-const gas = L.gas.map(q => ({...q, on: true, k: 1, left: 0, known: false})), D = L.director, N = L.assistant, NAP = L.sheet.assistant_asleep[2]/HW/2, LONG = L.sheet.director_dead[2]/HW/2; let down = false          // down: the Director is on the floor
+const gas = L.gas.map(q => ({...q, on: true, k: 1, known: false})), D = L.director, N = L.assistant, NAP = L.sheet.assistant_asleep[2]/HW/2, LONG = L.sheet.director_dead[2]/HW/2; let down = false          // down: the Director is on the floor
 let napping = false                                      // the assistant is asleep on her folders
 const free = (x, y) => { const [a, b] = tile(x, y); for (const [i, j] of [[BODY,0],[-BODY,0],[0,BODY],[0,-BODY]]) if (!any(a+i, b+j)) return false; return !solid.some(r => a > r[0]-.24 && a < r[2]+.24 && b > r[1]-.24 && b < r[3]+.24) && !pip(DESK, x, y) && (down ? !(Math.abs(a-b-D[0]+D[1]) < LONG && Math.abs(a+b-D[0]-D[1]) < .9) : Math.hypot(a-D[0], b-D[1]) > .9) && (napping ? !(Math.abs(a-b-N[0]+N[1]) < NAP && Math.abs(a+b-N[0]-N[1]) < .9) : Math.hypot(a-N[0], b-N[1]) > .9) }
 const space = (a, b) => L.spaces.find(s => !s.id.endsWith('_in') && inR(s.rect, a, b))?.id || L.spaces.find(s => inR(s.rect, a, b))?.id, byId = Object.fromEntries(L.spaces.map(s => [s.id, s])), name = (x, y) => byId[space(...tile(x, y))]?.name || ''
@@ -53,7 +52,7 @@ function seams(g) {                                     // the seams inside gas 
     g.beginPath(); for (const [l, z] of [[far, 3], [far, q.top], [edge, -3]]) { g.moveTo(...at(...l[0], z)); g.lineTo(...at(...l[1], z)) } for (const [w, v] of [[15, .10], [7, .22], [2.4, .85]]) { g.lineWidth = w; g.strokeStyle = `rgba(${c},${v*beat})`; g.stroke() } }
   g.globalCompositeOperation = 'source-over'
 }
-const blink = q => q.on || (q.left > 0 && q.left < WARN && Math.sin(T*9) > 0), beacons = (g, only) => { for (const [k, x, y, a0, b0] of L.covers) { if (!k.startsWith('arch') || !inView(x+70, y+80, 160)) continue; const q = gas.find(q => k === 'arch_a' ? q.across === 'a' && (a0 === q.rect[0] || a0 === q.rect[2]) : q.across === 'b' && (b0 === q.rect[1] || b0 === q.rect[3])); if (!q || (only && only !== k+x)) continue; const on = blink(q), n = on ? 'lamp_on' : 'lamp_off', [, , w, h] = L.sheet[n], X = x+L.sheet[k][2]/2, Y = y+34; stamp(g, n, X-w/2, Y-h); if (on) { const r = 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = calm.matches ? .4 : .3+.2*Math.sin(T*6); g.drawImage(puff, X-r, Y-14-r, r*2, r*2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' } } }
+const blink = q => q.on, beacons = (g, only) => { for (const [k, x, y, a0, b0] of L.covers) { if (!k.startsWith('arch') || !inView(x+70, y+80, 160)) continue; const q = gas.find(q => k === 'arch_a' ? q.across === 'a' && (a0 === q.rect[0] || a0 === q.rect[2]) : q.across === 'b' && (b0 === q.rect[1] || b0 === q.rect[3])); if (!q || (only && only !== k+x)) continue; const on = blink(q), n = on ? 'lamp_on' : 'lamp_off', [, , w, h] = L.sheet[n], X = x+L.sheet[k][2]/2, Y = y+34; stamp(g, n, X-w/2, Y-h); if (on) { const r = 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = calm.matches ? .4 : .3+.2*Math.sin(T*6); g.drawImage(puff, X-r, Y-14-r, r*2, r*2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' } } }
 let hurt = 0, hiss = null, clouded = false
 function breath(v) {                                    // the hiss, louder the nearer you are
   if (!sound.isOn() || sig.aborted) { hiss?.g.gain.setTargetAtTime(0, sound.ctx().currentTime, .05); return } const c = sound.ctx(); if (!hiss) { if (v < .02) return; const n = c.createBuffer(1, c.sampleRate*2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = 'bandpass'; f.frequency.value = 4200; f.Q.value = .6; g.gain.value = 0; s.connect(f).connect(g).connect(c.destination); s.start(); hiss = {s, g} } hiss.g.gain.setTargetAtTime(v*.05, c.currentTime, .15)
@@ -61,10 +60,10 @@ function breath(v) {                                    // the hiss, louder the 
 const stop = () => { try { hiss?.s.stop() } catch {} hiss = null }; sig.addEventListener('abort', stop)
 function tick(dt, x, y, playing) {                      // one step of the gas. Gives back how much Vitality it takes
   const [a, b] = tile(x, y); let near = 0, inside = null
-  for (const q of gas) { q.k += Math.max(-dt/1.1, Math.min(dt/1.4, (q.on ? 1 : 0)-q.k)); const r = q.rect, da = Math.max(r[0]-a, 0, a-r[2]), db = Math.max(r[1]-b, 0, b-r[3]), far = Math.hypot(da, db); if (far < 7) q.known = true; near = Math.max(near, q.k*Math.max(0, 1-far/9)); if (!q.on && q.back && playing) { const was = q.left; q.left -= dt; if (was > WARN && q.left <= WARN && far < 14) sfx('rejection', .6); if (q.left <= 0) { q.on = true; sfx('mechanical_unlock', far < 14 ? .8 : .2) } } if (!far && q.k > .45) inside = q }
+  for (const q of gas) { q.k += Math.max(-dt/1.1, Math.min(dt/1.4, (q.on ? 1 : 0)-q.k)); const r = q.rect, da = Math.max(r[0]-a, 0, a-r[2]), db = Math.max(r[1]-b, 0, b-r[3]), far = Math.hypot(da, db); if (far < 7) q.known = true; near = Math.max(near, q.k*Math.max(0, 1-far/9)); if (!far && q.k > .45) inside = q }
   breath(near); clouded = !!inside; if (!inside || !playing) { hurt = 0; return 0 } hurt += dt; if (hurt < HURT_EVERY) return 0; hurt -= HURT_EVERY; return HURT
 }
-const pull = q => { q.on = false; q.left = q.back }
+const pull = q => { q.on = false }          // and it stays off (KC)
 
 // ---- a frame, in two halves: room.js draws you in between ----
 const lifts = {up: 0, next: 0}; const doors = {twin: 0, store: 0}            // doors: how far each hidden door has appeared, 0 to 1
