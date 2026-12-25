@@ -7,7 +7,7 @@ const READ = .94                        // lines per second the contract and the
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8, lab: 83.478272, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, hold: 41.739136, hold_back: 60}, BEATS = {battle: 172, battle_back: 172, hold: 184, hold_back: 128}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, lab: 83.478272, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, hold: 60, hold_back: 60}, BEATS = {battle: 172, battle_back: 172, hold: 128, hold_back: 128}   // seconds in each piece of music
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
 const base = new URL('.', document.currentScript.src), stamp = new URL(document.currentScript.src).search, file = n => new URL(n, base).href+stamp   // the stamp changes with every build, so no device keeps old files

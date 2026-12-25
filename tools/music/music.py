@@ -11,7 +11,7 @@
   music.py list                         every sound, pedal, knob setting and finishing setting
 
 --once = a song with an ending. Without it, the song loops: the WAV repeats with no gap."""
-import hashlib, json, os, shutil, subprocess, sys; import numpy as np, mido; from pathlib import Path; from concurrent.futures import ThreadPoolExecutor
+import hashlib, json, os, threading, shutil, subprocess, sys; import numpy as np, mido; from pathlib import Path; from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import butter, sosfiltfilt; from scipy.io import wavfile
 H=Path(__file__).resolve().parent; W=Path(os.environ.setdefault('MUSIC_BUILD',str(Path.home()/'.cache/kc-music-rig'))); sys.path[:0]=[str(H),str(H/'synth')]
 REPOS={'completedfx':('https://github.com/VeePedalDude/CompletedFX','e2677cf'),'rig':('https://github.com/VeePedalDude/EARTHLING-','a1e6564')}   # the exact versions the mixes were made with
@@ -37,11 +37,14 @@ def build(name):
         p=pedals(); assert name in p,f"No pedal called {name}. There is: {', '.join(p)}"; b.parent.mkdir(exist_ok=True); print(f'building {name}',flush=True)
         t=b.with_suffix('.part'); daisyrig('build',p[name],'-o',t); t.rename(b)
     return b
+GUARD=threading.Lock(); BUSY={}
 def stomp(x,pedal,knobs):
     """One mono pass through one pedal. Remembered, so changing the mix doesn't mean waiting for every pedal again."""
     x=(x/max(1e-9,np.abs(x).max())*.35).astype(np.float32); b=build(pedal); C=W/'cache'; C.mkdir(exist_ok=True); k=hashlib.sha256(x.tobytes()+b.name.encode()+knobs.read_bytes()).hexdigest()[:20]; o=C/f'{k}.wav'
-    if o.exists(): o.touch()
-    else: f=C/f'{k}_in.wav'; wavfile.write(f,R,x); daisyrig('run',b,f,C/f'{k}_part.wav','--ctl',knobs); (C/f'{k}_part.wav').rename(o); f.unlink()
+    with GUARD: turn=BUSY.setdefault(k,threading.Lock())
+    with turn:                                               # two parts of a song may want the same pass at once: the second waits, then reuses it
+        if o.exists(): o.touch()
+        else: f=C/f'{k}_in.wav'; wavfile.write(f,R,x); daisyrig('run',b,f,C/f'{k}_part.wav','--ctl',knobs); (C/f'{k}_part.wav').rename(o); f.unlink()
     q=wavfile.read(o)[1]; return (q if q.ndim==1 else q[:,0]).astype(float)
 def tidy(keep=3e9):
     """The remembered pedal passes are big: only the newest 3 GB stay."""
@@ -97,6 +100,7 @@ def songs(f):
     return {k:{**j[v['like']],**v} if 'like' in v else v for k,v in j.items()}
 def make(name,s,folder,out,wet=True,fin=True,tweak=None):
     loops=s.get('loop',True); lap=s['lap'] if loops else s['lap']+TAIL; laps,times=(2.1,3) if loops else (1,1); N=round(lap*R); mid,_=read(folder/s['midi']); X=int(1.5*R)
+    if s.get('stretch'): mid={c:[(a*s['stretch'],b*s['stretch'],*q) for a,b,*q in v] for c,v in mid.items()}          # the same notes, slower (above 1) or faster
     def turn(y):
         """The second lap; its last 1.5 s melts into the moment before that lap began. A song that ends just fades its tail."""
         if not loops: z=np.zeros((N,2),np.float32); z[:min(N,len(y))]=y[:N]; z[-4*R:]*=np.cos(np.linspace(0,np.pi/2,4*R))[:,None].astype(np.float32)**2; return z

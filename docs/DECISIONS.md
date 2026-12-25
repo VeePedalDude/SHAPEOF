@@ -88,7 +88,7 @@
 - A hidden room on level 2 is a perfect copy of the first room, in lab white, with someone already under the blanket and a labeled pill. The label says PLACEBO, and it is the strongest item in the game (KC, 2026-12-24)
 - Level 2's second hidden room (FIT 40) is a storeroom of your own samples: shelves of labeled jars going back years before you arrived (KC, 2026-12-24)
 - High level rewards belong in between the nonsense, so it always feels like a gamble (KC, 2026-12-24)
-- Level 2's fight music is KC's "Hold Protocol Combat"; its other version is the same notes in reverse at a slower tempo (KC, 2026-12-24)
+- Level 2's fight music is KC's "Hold Protocol Combat"; its other version is the same notes in reverse. The slower tempo is better, and the lead is more square and saw, with delay and reverb (KC, 2026-12-24). Claude took that to mean both versions at 128 BPM
 - The patient you're playing, already treated, is saved for the boss at the midpoint of the game (KC, 2026-12-24)
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
 - More helpful items (full health, stimulants for Focus and so on) and a few new nonsensical ones (KC, 2026-12-24)

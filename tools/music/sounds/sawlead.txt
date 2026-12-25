@@ -1,0 +1,26 @@
+# a plain, bright saw and square lead that holds its note. Give it a delay and a reverb
+wave_a        saw
+wave_b        square
+morph         .45
+unison        3
+detune        15
+spread        .6
+cutoff        7200
+track         .35
+res           .12
+sweep         .5
+sweep_attack  .001
+sweep_decay   .12
+attack        .002
+decay         .4
+sustain       .88
+release       .10
+lfo           5.4
+vibrato       6
+drift         3
+velocity      .4
+volume        .3
+amp_drive     1.8
+amp_tight     180
+amp_top       8500
+amp_mix       .35
