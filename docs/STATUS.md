@@ -138,7 +138,7 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 - Music: none of its own yet. KC scrapped the first set and is rewriting it. Until then it borrows level 1's songs (`WALK` in `room.js`, `FIGHT` in `battle.js`; a new song also needs its length in `LAP` and, for a fight, its tempo in `BEATS`, both in `opening.js`). The scrapped MIDI files are still in `assets/source/music`, and the sounds made for them are still in the rig.
 - The white room: at FIT 30 a door appears in the North Hall. KC's picture `level2/white room.png`, cut by `tools/opening/make_white.py`; the code is `COPY` in `room.js`. No music in there, and the blanket breathes. `tools/tests/lab_white.py` plays it and checks the gamble.
 - The sample storeroom: KC's picture `level2/sample storeroom.png`; the code is `JARS`, `shelf`, `samples` and `empty` in `room.js`. `tools/tests/lab_store.py` plays it.
-- Inspect: a button on every item, the pill cup and the elevator key (`inspect` in `room.js`, words in `lore` in `combat.json`). Pictures still to come, in three sheets of nine; add each name to `PICTURES`.
+- Inspect: a button on every item, the pill cup and the elevator key (`inspect` in `room.js`, words in `lore` in `combat.json`). Pictures come in three sheets of nine from KC (`assets/source/inspect`), cut by `tools/opening/make_inspect.py`; sheet 1 is in. Add each name to `PICTURES`.
 - Not there yet: its music, level 3.
 - KC's art for level 2 is all in. The ceiling nozzle and the two wall panels from his gear sheet are not used yet.
 - `tools/tests/lab_boss.py` plays the fight, the ending, the key and the treatment. His difficulty has not been played by a person.

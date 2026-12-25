@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""The pictures Inspect shows: KC's sheets of nine (assets/source/inspect/items sheet N.png, magenta lines between) -> game/title/opening/inspect/NAME.webp. Run from the repo root."""
+import cv2, numpy as np; from pathlib import Path
+SHEETS={1:'broth saline salts wipe opinion slip block badge tooth',2:'shard clip token slipper form sticker transfusion ampoule adrenaline',3:'broad filter airjar glove control hairnet placebo pill lift'}
+O=Path('game/title/opening/inspect'); O.mkdir(exist_ok=True)
+def runs(line):                                          # the stretches between magenta lines
+    e=np.flatnonzero(np.diff(np.r_[0,(~line).astype(int),0])); return [(a,b) for a,b in zip(e[::2],e[1::2]) if b-a>150]
+for n,names in SHEETS.items():
+    f=Path(f'assets/source/inspect/items sheet {n}.png')
+    if not f.exists(): continue
+    im=cv2.imread(str(f)).astype(int); m=(im[...,2]>150)&(im[...,0]>150)&(im[...,1]<110); X,Y=runs(m.mean(0)>.6),runs(m.mean(1)>.6); assert len(X)==len(Y)==3,(n,X,Y)
+    for i,k in enumerate(names.split()):
+        (a,b),(c,d)=X[i%3],Y[i//3]; q=im[c+4:d-4,a+4:b-4].astype(np.uint8); s=min(q.shape[:2]); q=q[:s,:s]; left=((q[...,2].astype(int)-q[...,1]>70)&(q[...,0].astype(int)-q[...,1]>70)).sum()
+        cv2.imwrite(str(O/f'{k}.webp'),q,[cv2.IMWRITE_WEBP_QUALITY,90]); print(k,q.shape[:2],'magenta left',left)

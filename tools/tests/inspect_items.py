@@ -6,7 +6,7 @@ with sync_playwright() as p:
     for k,n in names:
         g.g.locator('.chart nav button',has_text='Belongings').click(); B(n).first.click(); B('Inspect').click(); t=g.g.locator('.chart .page').inner_text(); lore=g.js("k=>__room.C.lore[k]",k); im=g.js("()=>{const i=document.querySelector('.chart .inspected');return i?i.decode().then(()=>i.naturalWidth):-1}")
         if not all(q in t for q in lore) or im==0: fails.append(k)
-        if k in('glove','badge'): g.shot('inspect_'+k)
-        B('Back').click()
+        if k in('tooth','badge','saline'): g.shot('inspect_'+k)
+        B('Back').click(); fails+=[k+' nav gone'] if not g.g.locator('.chart nav').is_visible() else []
         if not B('Inspect').count(): fails.append(k+' back')
     print(len(names),'things;',g.js("Object.keys(__room.C.lore).length-1"),'pieces of lore; errors',g.errors,'fails',fails); g.close(); sys.exit(bool(fails or g.errors))
