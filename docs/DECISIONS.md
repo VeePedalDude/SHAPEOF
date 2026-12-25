@@ -86,6 +86,7 @@
 - Level 2's mini boss is the Director's assistant: super overworked, with an overly complicated title (KC, 2026-12-24)
 - Level 2's music is cleaner and colder than level 1: glassy tones, a slow pulse, almost no drums (KC agreed, 2026-12-24)
 - A hidden room on level 2 is a perfect copy of the first room, in lab white, with someone already under the blanket and a labeled pill. The label says PLACEBO, and it is the strongest item in the game (KC, 2026-12-24)
+- Level 2's second hidden room (FIT 40) is a storeroom of your own samples: shelves of labeled jars going back years before you arrived (KC, 2026-12-24)
 - High level rewards belong in between the nonsense, so it always feels like a gamble (KC, 2026-12-24)
 - The patient you're playing, already treated, is saved for the boss at the midpoint of the game (KC, 2026-12-24)
 - Every boss also adds to one special item per patient, which develops through the game. Daniel: a chalkboard with a schizophrenic mathematical proof that looks sophisticated at first and gets more nonsensical with each addition. Mara: an unhinged children's puzzle. Morgan: an altar that starts serious and quasi Christian and ends as a mix of pseudo-spiritual icons (KC, 2026-12-24). Six floors, so six stages
@@ -134,7 +135,7 @@
 - The names Children's Puzzle, Chalkboard and Altar. The attack: 44 damage plus 14 for every stage after the first, nothing softens it, it takes a turn, and then six fights have to be won before it works again (`keepsakes` in `combat.json`); its three lines
 - The white room, Claude's until KC says: FIT 30 opens it; the pill gives two levels, everything full and no negative statuses; all the words in it (`twin` in `battle/combat.json`)
 - The gamble, Claude's until KC says: the first time each useless item is used from the chart it pays out 30% of the time: a whole level (2 in 10), XP worth 60% of the next level (4 in 10) or everything full and cured (4 in 10). One chance each. Nothing in the game says so (`gamble` in `combat.json`)
-- What the second hidden room on level 2 is (FIT 40)
+- The sample storeroom: what is in the jars, how many you may open, what they give and cost, and where its door is (Claude's default: off the South Hall, as on the map draft)
 - Level 2's song itself is Claude's, waiting on KC's ear: his four-note tune turned upside down, the right way up halfway through, both together at the end (`tools/audio/lab_song.py`)
 - The Director's assistant, Claude's until KC says: she stands in Quarantine, behind gas area 5, and nobody has to fight her; her title gains a piece every turn and she hits 5% harder with each; her moves (Sign Here, Per My Last Memo, Please Hold); she leaves a Stimulant Ampoule; beaten, she isn't dead, she sleeps. All her lines and titles are in `battle/combat.json`
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; areas 2 and 3 come back after 50 and 40 seconds; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
