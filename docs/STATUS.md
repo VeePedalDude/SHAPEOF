@@ -165,3 +165,6 @@ KC asked for grain octaves on the main melodies (NES Grain Shimmer into Ghost Do
 KC said yes to switching on 2026-12-22: the game now plays all five new songs. The SHRUB recordings are no longer used.
 
 **How KC wants to work:** the biggest risk is generic filler. KC supplies the specific details; ask for them rather than inventing.
+
+## Level 3 art (2026-12-26)
+All in: `assets/source/level3/` (islands, equipment, seven enemies, The Outpatient, people, fight background, three treatments, the technician, the radiologist's two phases and transition, close-ups) and `assets/source/inspect/items sheet 4.png`. Still to come: two songs. Nothing of level 3 is built yet.
