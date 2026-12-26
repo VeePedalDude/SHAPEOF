@@ -172,8 +172,10 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
 function use(my, k, C, st) {
   const q = C.items[k], half = my.status.includes('pending') ? .5 : 1; if (q.gag) return (!st && gamble(my, k, C)) || {lines: q.gag}
   if (q.level) { if (st) return {lines: ['Not while anyone is watching.']}; my.items[k]--; my.status.splice(0); for (let i = 0; i < q.level; i++) levelUp(my, C); my.current_vitality = my.maximum_vitality; my.current_focus = my.maximum_focus; return {lines: [`Level ${my.level}.`, 'All of your Vitality. All of your Focus.', 'It worked because you read the label.'], good: true} }
-  if (q.fight) { if (!st) return {lines: ['This is for a fight.']}; my.items[k]--; if (q.fight === 'slip') st.slip = 15; else if (q.fight === 'surge') st.surge = true; else st.opinion = true; return {lines: [q.name, 'Applied to your next question.'], good: true} }
+  if (q.fight) { if (!st) return {lines: ['This is for a fight.']}; my.items[k]--; if (q.fight === 'slip') st.slip = 15; else if (q.fight === 'surge') st.surge = true; else if (q.fight === 'shelter') { st.shelter += q.shelter; return {lines: [q.name, `Shelter ${st.shelter}.`], good: true} } else st.opinion = true; return {lines: [q.name, 'Applied to your next question.'], good: true} }
   if (q.mask) { my.items[k]--; my.mask = (my.mask || 0)+q.mask; return {lines: ['The gas can\u2019t reach you for a while.'], good: true} }
+  if (q.dye) { my.items[k]--; my.dye = (my.dye || 0)+1; return {lines: ['It finds a vein by itself.', 'The next blockage will stay lit much longer.'], good: true} }
+  if (q.hush) { my.items[k]--; my.hush = (my.hush || 0)+q.hush; return {lines: ['Everything goes a long way away.'], good: true} }
   if (q.cure > 1 && my.status.length) { my.items[k]--; const all = my.status.splice(0).map(s => C.statuses[s]?.name || s); return {lines: [all.join(', ')+' removed.'], good: true} }
   if (q.cure) { if (!my.status.length) return {lines: ['No negative status to remove.']}; my.items[k]--; const s = my.status.pop(); return {lines: [(C.statuses[s]?.name || s)+' removed.'], good: true} }
   const dud = () => my.status.includes('placebo') && R() < .5 && (my.items[k]--, true), NOTHING = {lines: ['Nothing happens.', 'You may be in the control group.'], good: true}

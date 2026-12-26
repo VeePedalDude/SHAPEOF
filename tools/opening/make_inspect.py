@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The pictures Inspect shows: KC's sheets of nine (assets/source/inspect/items sheet N.png, magenta lines between) -> game/title/opening/inspect/NAME.webp. Run from the repo root."""
 import cv2, numpy as np; from pathlib import Path
-SHEETS={1:'broth saline salts wipe opinion slip block badge tooth',2:'shard clip token slipper form sticker transfusion ampoule adrenaline',3:'broad filter airjar glove control hairnet placebo pill lift'}
+SHEETS={1:'broth saline salts wipe opinion slip block badge tooth',2:'shard clip token slipper form sticker transfusion ampoule adrenaline',3:'broad filter airjar glove control hairnet placebo pill lift',4:'dye collar barium dosimeter plugs bulb ring sixth band'}
 O=Path('game/title/opening/inspect'); O.mkdir(exist_ok=True)
 def runs(line):                                          # the stretches between magenta lines
     e=np.flatnonzero(np.diff(np.r_[0,(~line).astype(int),0])); return [(a,b) for a,b in zip(e[::2],e[1::2]) if b-a>150]

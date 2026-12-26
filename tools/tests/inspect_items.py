@@ -10,7 +10,7 @@ with sync_playwright() as p:
         q=g.js("()=>{const s=document.querySelector('.battle>.goldstar');if(!s)return null;const a=s.getBoundingClientRect(),hit=[...document.querySelectorAll('.battle button,.battle .stats')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.left<a.right&&r.right>a.left&&r.top<a.bottom&&r.bottom>a.top});return{x:a.left,y:innerHeight-a.bottom,w:s.naturalWidth,hit:hit.map(h=>h.className+h.textContent)}}")
         check('star in the fight' if star else 'no star before',bool(q) and q['w']>0 and 0<=q['x']<30 and 0<=q['y']<30 and not q['hit'] if star else q is None,q); star and g.shot('goldstar_fight'); g.win(); g.wait(600)
         while g.g.locator('.over.talk:not(.care)').count(): g.talk(); g.wait(300)
-    battle(False); g.js("()=>{const r=__room,m=r.my;r.dev.items();m.pills=1;m.lift=3}"); g.tap('#op .open-chart'); names=g.js("(()=>{const C=__room.C;return[...Object.keys(C.items).map(k=>[k,C.items[k].name]),['pill','Unlabeled Pill Cup'],['lift','Elevator key']]})()"); was=g.js('__room.my.fit'); bad=[]; slow={}
+    battle(False); g.js("()=>{const r=__room,m=r.my;r.dev.items();m.pills=1;m.lift=3}"); g.tap('#op .open-chart'); names=g.js("(()=>{const C=__room.C,later='dye collar barium dosimeter plugs bulb ring sixth band'.split(' ');return[...Object.keys(C.items).filter(k=>!later.includes(k)).map(k=>[k,C.items[k].name]),['pill','Unlabeled Pill Cup'],['lift','Elevator key']]})()"); was=g.js('__room.my.fit'); bad=[]; slow={}
     for i,(k,n) in enumerate(names):
         g.g.locator('.chart nav button',has_text='Belongings').click(); B(n).first.click(); B('Inspect').click(); t=g.g.locator('.chart .page').inner_text(); lore=g.js("k=>__room.C.lore[k]",k)
         g.g.wait_for_function("k=>window.Inspecting?.now===k&&Inspecting.ready",arg=k); g.wait(1100); a=g.js(HASH); g.wait(200); b=g.js(HASH); slow[k]=round(g.js('Inspecting.slow'),1)
@@ -18,6 +18,7 @@ with sync_playwright() as p:
         if g.js("()=>{const r=[...document.querySelectorAll('.chart .page>*')].filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect());return r.some((q,i)=>i&&q.top<r[i-1].bottom-1)}"): bad.append(k+' overlaps')
         if a==b: bad.append(k+' still')
         if f'{i+1} of 27' not in t and i<26: bad.append(k+' count')
+        if i in(0,7): g.g.wait_for_function('Inspecting.e>.3',timeout=9000)          # the rare thing does happen
         if i==0: B('Back').click(); B('Inspect').click(); (f'1 of 27' in g.g.locator('.chart .page').inner_text()) or bad.append('counted twice')
         if k in('broth','lift'): g.wait(700); g.shot('inspect_'+k)
         if k=='broth': g.g.set_viewport_size({'width':820,'height':390}); g.wait(300); g.shot('inspect_wide'); g.g.set_viewport_size({'width':384,'height':686}); g.wait(200)

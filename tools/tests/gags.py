@@ -12,7 +12,7 @@ with sync_playwright() as p:
     d=[]
     for _ in range(24): n=vit(); J("__room.my.current_vitality=60;__room.idle(61);0"); g.g.wait_for_function('__room.my.current_vitality!==60'); d.append(vit()-60); idle()
     check('standing still gives or takes 1 to 3',min(d)<0<max(d) and max(map(abs,d))<=3 and 0 not in d,d); g.close()
-    g=Game(p,1,390,780,True); J=g.js; useless=J("Object.entries(__room.C.items).filter(([k,q])=>q.gives).map(([k,q])=>[k,q.gives])"); check('every useless item leaves something',len(useless)==9 and J("Object.values(__room.C.items).filter(q=>q.gag&&!q.gives).length")==0,useless); n=0
+    g=Game(p,1,390,780,True); J=g.js; useless=J("Object.entries(__room.C.items).filter(([k,q])=>q.gives).map(([k,q])=>[k,q.gives])"); check('every useless item leaves something',len(useless)==13 and J("Object.values(__room.C.items).filter(q=>q.gag&&!q.gives).length")==0,useless); n=0
     for k,s in useless:
         i,a,b=J("k=>{const i=__room.C.found.findIndex(q=>q[0]===k);return i<0?[-1,0,0]:[i,...__room.C.found[i].slice(1)]}",k)
         if i<0: print('   note  not lying around on this level:',k); continue
@@ -22,6 +22,7 @@ with sync_playwright() as p:
     slow=walked(); J("__room.my.status=__room.my.status.filter(k=>k!=='uneven')"); fast=walked(); check('Uneven Footing is slower',0<slow<fast*.8,(round(slow),round(fast)))
     g.tap('.ills'); g.g.wait_for_selector('.over.chart'); rows=g.g.locator('ul.effects li').all_text_contents(); check('the chart explains every status',len(rows)==J('__room.my.status.length') and all(len(r)>25 for r in rows),len(rows))
     J("__room.my.current_vitality=20;__room.my.items={broth:1,sticker:1}")
+    J("()=>{__room.my.spent=0xffff}")          # their one gamble is already behind them, or a win would fill the bar
     for name,want in (('Lukewarm Broth',45),('Participation Sticker',45)): g.g.locator('.paper nav button').nth(1).tap(); g.g.locator('.page').get_by_role('button',name=name).tap(); g.g.locator('.page').get_by_role('button',name='Use',exact=True).tap(); h=g.g.locator('.using canvas').bounding_box()['height']; g.g.wait_for_function("document.querySelectorAll('.page p:not(.gain)').length>0",timeout=9000); check(f'using {name} shows it happening',h>100 and J('__room.my.current_vitality')==want,round(h))
     g.g.locator('.paper nav button').last.tap(); g.wait(300); J("__room.dev.lie()"); check('nobody can stand on the Charge Nurse',J("LEVEL.lying.length>30&&LEVEL.lying.every(b=>!__room.Ward.free(...__room.Ward.at(b[0],b[1]),[]))"))
     J("__room.my.current_vitality=100;__room.my.status=['hold','brave','unfiled'];__room.battle('kin');0"); g.g.wait_for_selector('.over.battle .acts button',timeout=30000); check('On Hold: they went first',vit()<100,vit()); g.shot('gag_fight'); f=J('__room.my.current_focus'); g.g.locator('.over.battle .acts button').nth(1).click(); g.wait(500); check('Very Brave: no guarding','brave' in g.g.locator('.over.battle').text_content().lower() and J('__room.my.current_focus')==f)

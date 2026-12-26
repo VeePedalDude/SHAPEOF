@@ -4,8 +4,8 @@ window.Files = (() => {
 // ---- what a code can hold ----
 // Codes people wrote down must keep working. Only ever ADD to the END of these lists; the code says how long each one was. Never touch FIRST, the lengths in version 1. If anything else has to change, raise VERSION and keep reading the old kinds.
 const VERSION = 3, FIRST = {flags: 7, status: 8, keys: 3, locked: 11, known: 11, seen: 34, found: 17, items: 15, log: 20}
-const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet', 'cooldown', 'placebo', 'spent', 'jars', 'deposit', 'looked', 'peeked', 'spoke', 'gathered']
-const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave', 'placebo', 'lightheaded']
+const ITEMS = ['broth', 'saline', 'salts', 'wipe', 'opinion', 'slip', 'block', 'badge', 'tooth', 'shard', 'clip', 'token', 'slipper', 'form', 'sticker', 'transfusion', 'ampoule', 'adrenaline', 'broad', 'filter', 'airjar', 'glove', 'control', 'hairnet', 'cooldown', 'placebo', 'spent', 'jars', 'deposit', 'looked', 'peeked', 'spoke', 'gathered', 'dye', 'collar', 'barium', 'dosimeter', 'plugs', 'bulb', 'ring', 'sixth', 'band']
+const STATUS = ['carried', 'visiting', 'incomplete', 'clean', 'measured', 'outvoted', 'pending', 'review', 'uneven', 'unfiled', 'hold', 'complaint', 'brave', 'placebo', 'lightheaded', 'metal']
 const COSTS = ['step', 'keypad', 'key', 'lift', 'act', 'guard', 'item', 'won', 'fled', 'lost', 'pickup', 'care', 'wash', 'treatment', 'mirror', 'chart', 'survey', 'call', 'statement', 'save', 'talk', 'ride']
 const spare = (list, n) => [...list, ...Array.from({length: n-list.length}, (_, i) => 'spare'+(list.length+i))]
 const LEVELS = {1: {keys: ['supply', 'medication', 'office'], doors: ['north', 'med', 'treat', 'boss', 'lift', 'conta', 'maint', 'supply', 'contb', 'east', 'west'], found: 17,
