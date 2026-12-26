@@ -104,6 +104,7 @@
 - The elevator gag happens on every floor. Do it on all of them and you get a Public Speaking Badge, which can disable the final boss (KC, 2026-12-25)
 - Level 2 has a unique creature boss, like level 1's Examiner: something folded into a glass tank too small for it (KC, 2026-12-25)
 - Area 4's gas stays as it is: a frustrated player can muscle through it and never meet The Applicant (KC, 2026-12-25)
+- A red mirror always steps through to the other side, on every floor, before and after the bill. It has to be consistent because the side quest isn't obvious (KC, 2026-12-26). Claude's until KC says: you always come out of the next mirror along; the place remembers where you looked and stays dark once you have the bill; a mirror that isn't red (below FIT 10, and the first room's) never opens
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
 - On level 2, once a gas valve is shut off it stays off (KC, 2026-12-25). Areas 2 and 3 used to come back

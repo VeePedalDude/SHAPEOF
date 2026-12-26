@@ -1,7 +1,7 @@
 // The other side of the mirror: a small, clean, first-person piece of the ward, seen the wrong way round. Something is in it, and you have to look for it.
 // The surfaces are the title screen's own textures (window.SKINS, tools/title/template.html). The light is worked out once, for every corner of everything, when the place is built.
 // It returns {found} when the patient steps back through the mirror.
-window.Hunt = ({who, floor = 1, art, el, parent, file, ctx, isOn, sig, calm, words, done: had, taken, sfx}) => new Promise(finish => {
+window.Hunt = ({who, floor = 1, art, el, parent, file, ctx, isOn, sig, calm, words, done: had, seen = new Set(), taken, sfx}) => new Promise(finish => {
 // ---- values to tweak ----
 const WALK = 2.7, TURN = 1.9                    // metres a second, radians a second
 const EYES = {mara: 1.58, daniel: 1.34, morgan: .98}[who]          // how high each patient sees from. Morgan is on the sled
@@ -174,12 +174,12 @@ const gleam = (x, z) => { const L = [0,0,0]; let F = 0, red = 0; for (const [a, 
 
 // ---- being there ----
 const HOME = {id: 'mirror', x: 1.3, z: -.35, r: 1.15, label: words.back}, near = p => { const f = [-Math.sin(me.yaw), -Math.cos(me.yaw)], d = Math.hypot(p.x-me.x, p.z-me.z); return d < (p.r || REACH) && (d < .5 || ((p.x-me.x)*f[0]+(p.z-me.z)*f[1])/d > .35) }
-const places = spotsAt || {locker: [A[2]-.4, A[1]+1.8], pillow: [A[2]-.3, A[1]+3.42], cart: [2.3, -8.55], cabinet: [B[0]+.83, B[1]+.95], drawer: [B[0]+1.0, B[3]-.8]}, spots = words.places.map(q => ({...q, x: places[q.id][0], z: places[q.id][1], r: REACH+.35, seen: false}))
+const places = spotsAt || {locker: [A[2]-.4, A[1]+1.8], pillow: [A[2]-.3, A[1]+3.42], cart: [2.3, -8.55], cabinet: [B[0]+.83, B[1]+.95], drawer: [B[0]+1.0, B[3]-.8]}, spots = words.places.map(q => ({...q, x: places[q.id][0], z: places[q.id][1], r: REACH+.35, seen: !had && seen.has(q.id)}))
 const me = {x: 1.3, z: -1.0, yaw: 0, pitch: -.03, dist: 0}, keys = new Set(); let hold = null, busy = true, dead = false, got = had, bad = 0, clock = 0, last = 0, stepAt = 0, use = null, quality = 1, slow = 16, sinceSaid = 99, fade = 1, dim = 0, flicker = 1, held = 0, close = false
 const free = (x, z) => { const R = .24; return !solid.some(([a, b, c, d]) => x > a-R && x < c+R && z > b-R && z < d+R) && [HALL, A, B, [2.5, DA[0], 2.9, DA[1]], [-.3, DB[0], .1, DB[1]]].some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d) }
 const say = t => { line.textContent = t; line.classList.add('on'); sinceSaid = 0 }
 async function search(q) {
-  if (q === HOME) return leave(); q.seen = true; sfx(q.sound || 'plastic', 1.2)
+  if (q === HOME) return leave(); q.seen = true; seen.add(q.id); sfx(q.sound || 'plastic', 1.2)
   if (got || spots.some(s => !s.seen)) return say(q.text)                    // it is always in the last place you look
   busy = true; got = true; act.hidden = true; say(words.found); sfx('paper_turn', 1.4); await new Promise(r => setTimeout(r, 1700)); if (dead) return; await taken(); if (dead) return
   sfx('mechanical_unlock', 1.6); dim = 1; if (lab) sound.play('vent', 1.2, .7); them.visible = true; say(words.after); busy = false; cv.focus({preventScroll: true})
@@ -222,5 +222,6 @@ cv.onpointermove = e => { if (!hold || e.pointerId !== hold.id) return; if (!hol
 cv.onpointerup = cv.onpointercancel = e => { if (hold?.id === e.pointerId) { hold = null; stick.hidden = true } }; act.onclick = () => use && search(use)
 const key = e => e.key.length === 1 ? e.key.toLowerCase() : e.key; addEventListener('keydown', e => { if (busy || e.ctrlKey || e.metaKey) return; if ((e.key === 'Enter' || e.key === ' ') && use && document.activeElement !== act) { e.preventDefault(); e.stopPropagation(); return search(use) } keys.add(key(e)); if (e.key.startsWith('Arrow')) e.preventDefault() }, {...life, capture: true}); addEventListener('keyup', e => keys.delete(key(e)), life); addEventListener('blur', () => { keys.clear(); hold = null; stick.hidden = true }, life)
 sig.addEventListener('abort', () => dead || clean(), life); addEventListener('resize', size, life); size(); requestAnimationFrame(frame); cv.focus({preventScroll: true}); setTimeout(() => { if (dead) return; busy = false; say(touch ? words.touch : words.keys) }, 500)
+if (had) { dim = bad = 1; (lab ? U.gas : U.blood).value = 1; them.visible = true; if (lab) turnGas(1) }          // you have been: it is still how you left it
 window.__h = {me, spots, them, U, tick, size, ren, free, places, solid, shadow, search, leave, HOME, get use() { return use }, get busy() { return busy }, get got() { return got }, set dim(v) { dim = v; them.visible = !!v }, count: () => Object.values(pile).reduce((a, g) => a+g.i.length/3, 0), set quality(v) { quality = v; size() }}
 })
