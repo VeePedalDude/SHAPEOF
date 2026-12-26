@@ -100,6 +100,7 @@
 - At high FIT, everyone you have spoken to moves to the Elevator Landing (KC, 2026-12-25). Claude's until KC says: high means 20 (the most you can have before the Charge Nurse), one by one while out of view, they stay there, and it is saved
 - Once you have spoken to all six, they say "Leaving so soon?" when you speak to them at the landing (KC, 2026-12-25)
 - Level 2 has its own six people to talk to, in the laboratory's look (KC, 2026-12-25)
+- Hide tons of little rewards and ornamentation, like Symphony of the Night: things people are still finding and making "did you know" videos about years later (KC, 2026-12-25)
 - The elevator gag happens on every floor. Do it on all of them and you get a Public Speaking Badge, which can disable the final boss (KC, 2026-12-25)
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
