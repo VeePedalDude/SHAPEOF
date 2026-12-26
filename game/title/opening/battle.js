@@ -83,7 +83,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       ask.replaceChildren(el('p', {textContent: VERB}), ...q.words.map(x => el('p', {className: 'q', textContent: x})), ...(rows ? [rows] : []), answers); if (E.trait === 'fog') { answers.classList.add('fogged'); setTimeout(() => answers.classList.remove('fogged'), 3200) } timer.hidden = false; o.dataset.right = q.answer
       let t0 = performance.now(), then = t0; let swap = 3, tock = 0; const tick = setInterval(() => { const n0 = performance.now(); if (window.Dev?.open) t0 += n0-then; then = n0; const u = (performance.now()-t0)/1000; clock.style.width = Math.max(0, 1-u/seconds)*100+'%'; timer.classList.toggle('late', u > seconds*.7); if (u > seconds*.7 && Math.floor(u) !== tock) { tock = Math.floor(u); sfx('lub', 1) } if (has('outvoted') && u > swap) { swap += 3; const f = document.activeElement; answers.append(...mix(buttons)); if (buttons.includes(f)) f.focus({preventScroll: true}); sfx('cursor_click', .5) } if (u > seconds) ask.end?.(-1) }, 60)
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
-      const right = i === q.answer; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
+      const right = i === q.answer; did = {k: 'act', t, right}; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
       const surge = right && st.surge ? 2 : 1; if (right) st.surge = false
       const power = surge*tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
       const go = async special => { S.mine(t, special); sfx('tray', 1.1); await wait(S.LAND, sig) }
@@ -110,8 +110,19 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       const b = own.map(k => el('button', {}, el('span', {textContent: C.items[k].name}), el('small', {textContent: 'x'+my.items[k]}))), back = el('button', {textContent: 'Back'}); ask.replaceChildren(el('p', {textContent: 'Item'}), el('div', {className: 'tiers bag'}, ...b, back)); const i = await choose([...b, back], ask); if (i >= own.length) return false
       my.bill('item'); const got = use(my, own[i], C, st); if (got.n) number(got.n, true); if (got.good) S.heal(); sfx(got.good ? 'restore' : 'paper_turn', 1.4); show(); await tell(1.4, ...got.lines); return !!(got.good || C.items[own[i]].gag)
     }
+    async function copied() {                            // The Applicant: whatever you did last, it does
+      const K = E.copy, d = did, T2 = d?.k === 'act' && d.right ? d.t : -1; foe.held = false; st.turns++; S.grow?.(Math.min(1, st.turns/7))
+      if (d?.k === 'act' && !d.right) { S.mimic?.(); sfx('rejection', .8); return tell(1.4, ...K.wrong) }
+      if (d?.k === 'guard') { foe.held = true; S.mimic?.(); S.hold(); sfx('plastic', 1.2); return tell(1.3, ...K.guard) }
+      if (d?.k === 'keep') { S.mimic?.(); sfx('tray', .8); return tell(1.6, ...K.keep) }
+      if (d?.k === 'item') { const a = Math.min(E.hp-foe.hp, K.heal); S.mimic?.(); if (a) { foe.hp += a; number(a); show() } sfx('restore', .8); return tell(1.4, ...K.item) }
+      say(E.name, T2 >= 0 ? K.tiers[T2] : d ? K.flee : K.first); S.foeAct(T2 === 2 ? 'special' : 'hit'); await wait(.72, sig)
+      let n = Math.max(1, Math.round(int(...E.damage)*(T2 >= 0 ? K.power[T2] : .6)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.weak ? T.morgan_weaken : 1))); st.weak = false; if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
+      if (n) await hurtMe(n); if (T2 === 2 && my.current_vitality > 0) await caught(E.status)
+    }
+    let did = null                                       // what you did last, for something that copies you
     async function enemy() {
-      foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
+      if (E.trait === 'copy') return copied(); foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
       if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); S.hold(); sfx('restore'); show(); return tell(1.5, E.hold, E.holds || 'She does not move. Your next hit does half.') }
       st.turns++; for (let again = E.trait === 'twice' ? 2 : 1; again-- && my.current_vitality > 0;) {
       say(E.name, kind === 'special' ? E.special : E.hit); S.foeAct(kind); await wait(.72, sig)
@@ -138,7 +149,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
         st.guard = false; let used = false
         while (!used) {
           say('What will you do?'); const names = ['Act', 'Guard', 'Item', 'Flee'], b = names.map(n => el('button', {textContent: n})); if (E.boss) b[3].disabled = true; if (E.trait === 'grip' && st.turns) { b[1+st.turns%2].disabled = true; say(E.quirk, 'What will you do?') } if (keep) { const k = el('button', {className: 'keepsake'}, el('span', {textContent: C.keepsakes[who]}), el('small', {textContent: my.cool ? `Ready after ${my.cool} more ${my.cool === 1 ? 'win' : 'wins'}` : 'Ready'})); k.disabled = !!my.cool; b.push(k) } row.replaceChildren(...b); const i = await choose(b, row); b[i].classList.add('on')
-          if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items(); else if (i === 4) used = await unleash()
+          if (i) did = {k: ['', 'guard', 'item', 'flee', 'keep'][i]}; if (i === 0) used = await act(); else if (i === 1 && has('brave')) { await tell(1.4, C.statuses.brave.text) } else if (i === 1) { my.bill('guard'); st.guard = true; S.guard(); my.current_focus = Math.min(my.maximum_focus, my.current_focus+T.guard_focus); sfx('plastic'); show(); await tell(.8, 'You hold still.', `Focus +${T.guard_focus}.`); used = true } else if (i === 2) used = await items(); else if (i === 4) used = await unleash()
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); S.run(); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
         if (foe.hp <= 0 && E.trait === 'again' && !st.again) { st.again = true; S.back?.(); await wait(.9, sig); foe.hp = Math.round(E.hp*.4); show(); sfx('dub', 1.6); await tell(1.3, E.quirk) }

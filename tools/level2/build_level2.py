@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds level 2 from plan.json and KC's sheets in assets/source/level2: the picture in squares, the light that runs along the seams, the furniture again (to draw over you when you stand behind it), and level2/plan.js. Run from the repo root."""
 import json, cv2, numpy as np; from pathlib import Path
-SRC=Path('assets/source/level2'); O=Path('game/title/opening/level2'); O.mkdir(exist_ok=True); [p.unlink() for p in O.iterdir()]
+SRC=Path('assets/source/level2'); O=Path('game/title/opening/level2'); O.mkdir(exist_ok=True); [p.unlink() for p in O.iterdir() if p.stem not in('people','applicant','applicant_gone')]          # those three come from tools/opening
 P=json.loads(Path('tools/level2/plan.json').read_text()); SP=P['spaces']; load=lambda n:cv2.imread(str(SRC/f'{n}.png'))
 # ---- values to tweak ----
 HW,HH=40,20.8                  # half a floor tile, in picture pixels (measured on the painting)

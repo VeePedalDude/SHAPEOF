@@ -102,7 +102,8 @@
   "three": {"name": "The Peer Review", "floor": 2, "lab": true, "hp": 68, "damage": [11, 16], "xp": 30, "money": [6, 12], "weight": 10, "drop": ["opinion", 0.5], "status": "outvoted", "trait": "marks", "quirk": "All three marked it wrong.", "hit": "Noted", "special": "Major Revisions", "end": "The Peer Review was rejected."},
   "fridge": {"name": "Best Before", "floor": 2, "lab": true, "hp": 66, "damage": [10, 15], "xp": 32, "money": [6, 13], "weight": 9, "drop": ["transfusion", 0.3], "status": "review", "trait": "eyes", "quirk": "The eyes are opening.", "hit": "Cold Air", "special": "Everyone Is Looking", "end": "Best Before has passed."},
   "boss": {"name": "The Charge Nurse", "hp": 170, "damage": [15, 21], "xp": 70, "money": [25, 25], "weight": 0, "boss": true, "drop": ["badge", 1], "status": "review", "hit": "Line Correction", "special": "Recount", "hold": "Position Maintained", "end": "The Charge Nurse is off duty."},
-  "assistant": {"name": "The Director's Assistant", "hp": 150, "damage": [12, 16], "xp": 60, "money": [14, 22], "weight": 0, "room": "lab", "drop": ["ampoule", 1], "status": "review", "trait": "duties", "hit": "Sign Here", "special": "Per My Last Memo", "hold": "Please Hold", "holds": "She raises one finger. Your next hit does half.", "start": "She is on the phone. It is not plugged in.", "end": "Nobody is covering for her.",
+  "applicant": {"name": "The Applicant", "hp": 120, "damage": [12, 16], "xp": 60, "money": [10, 18], "weight": 0, "room": "lab", "drop": ["transfusion", 1], "status": "measured", "trait": "copy", "hit": "", "special": "", "start": "It is waiting to see what you do.", "end": "The position has been filled.", "copy": {"_": "it does whatever you did last (KC picked the fight from Claude's idea; words and numbers are Claude's until KC says). power: how hard it hits back after a right Routine, Advanced, Unreasonable", "power": [0.75, 1.15, 1.7], "tiers": ["It answers: Routine.", "It answers: Advanced.", "It answers: Unreasonable."], "first": "It taps the glass, where you would.", "wrong": ["It gets it wrong, too.", "It got that from you."], "guard": ["It holds still.", "Your next hit does half."], "item": ["It swallows something.", "It has nothing to swallow."], "heal": 12, "keep": ["It feels around in its own chest for one.", "It doesn't have one yet."], "flee": "It turns to leave, and meets the glass."}},
+    "assistant": {"name": "The Director's Assistant", "hp": 150, "damage": [12, 16], "xp": 60, "money": [14, 22], "weight": 0, "room": "lab", "drop": ["ampoule", 1], "status": "review", "trait": "duties", "hit": "Sign Here", "special": "Per My Last Memo", "hold": "Please Hold", "holds": "She raises one finger. Your next hit does half.", "start": "She is on the phone. It is not plugged in.", "end": "Nobody is covering for her.",
     "titles": [["", "Assistant to the Director"], ["Someone has left. She is covering.", "Associate Assistant to the Director"], ["The Deputy has not come back.", "Deputy Associate Assistant to the Director"], ["This is only temporary.", "Interim Deputy Associate Assistant to the Director"], ["It has been temporary for some time.", "Acting Interim Deputy Associate Assistant to the Director"], ["She has an office now. It is this room.", "Acting Interim Deputy Associate Assistant to the Office of the Director"], ["She has also been given nights.", "Acting Interim Deputy Associate Assistant to the Office of the Director (Nights)"], ["And weekends.", "Acting Interim Deputy Associate Assistant to the Office of the Director (Nights and Weekends)"], ["She volunteered for holidays. She does not recall this.", "Acting Interim Deputy Associate Assistant to the Office of the Director (Nights, Weekends and Holidays)"], ["Parking is hers as well.", "Acting Interim Deputy Associate Assistant to the Office of the Director (Nights, Weekends, Holidays and Parking)"]]},
   "director": {"name": "The Lab Director", "hp": 228, "damage": [17, 24], "xp": 90, "money": [30, 30], "weight": 0, "boss": true, "room": "lab", "status": "review", "statuses": ["measured", "clean", "review"], "hit": "Open Hand", "special": "Closer Look", "hold": "Both Halves Agree", "holds": "He comes back together. Your next hit does half.", "start": "He has been expecting a sample.", "end": "The Lab Director is in two minds."}
  },
@@ -653,6 +654,35 @@
         ],
         "again": "\"We've answered that.\" \"I haven't.\""
       }
+    ]
+  },
+  "applicant": {
+    "_": "level 2's creature in the tank, in Specimen Storage. It has the handle of Area 4's lever",
+    "at": [
+      37.4,
+      5.8
+    ],
+    "area": "g4",
+    "ask": "Its hand is on the glass, about where yours would go.",
+    "choices": [
+      "Put yours there",
+      "Step back"
+    ],
+    "won": [
+      "The tank is empty. The lid was opened from the inside.",
+      "At the bottom, under what is left of the fluid, there is a lever handle. You take it."
+    ],
+    "after": [
+      "There is a handprint on the inside of the glass.",
+      "It fits yours exactly."
+    ],
+    "bare": [
+      "The handle is gone. There is a tag where it should be.",
+      "\"Removed for cleaning. See Specimen Storage.\""
+    ],
+    "fitted": [
+      "The handle fits.",
+      "It is still damp."
     ]
   },
   "hunt2": {

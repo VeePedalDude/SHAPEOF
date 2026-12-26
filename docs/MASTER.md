@@ -44,6 +44,7 @@ Done and liked by KC: title screen, opening, first room, map, music, level 1 lay
     python3 tools/tests/hunt.py 0 1 2           the other side of the mirror, the bill
     python3 tools/tests/dev.py                  developer mode: notes, jumps, switches
     python3 tools/tests/lab_people.py           the people on level 2
+    python3 tools/tests/lab_tank.py [who]       The Applicant: the lever, the room, the fight, saving
     python3 tools/tests/people.py               the people on level 1: talking, being hurt, the intercom
     python3 tools/tests/gags.py                 the call box and its voice, useless items, negative status, standing still
 Always build before testing or committing: it stamps file names so phones don't keep old files.
