@@ -463,7 +463,7 @@
     ]
   },
   "people2": {
-    "_": "the people on level 2, the same way as people above. Words are Claude's until KC says. No gathering up here yet: KC to say",
+    "_": "the people on level 2, the same way as people above. Words are Claude's until KC says. The elevator gag again (KC), at the elevator to level 3",
     "touch": 2,
     "again": 4,
     "presses": 5,
@@ -486,6 +486,7 @@
         ]
       }
     },
+    "gather": {"fit": 40, "says": "Leaving so soon?", "at": [[25.6, -41.6], [28.4, -37.6], [27.2, -35.9], [31.3, -38.4], [30.9, -41.3], [31.2, -35.9]]},
     "moves": [6, 20],
     "spots": [
       [-23.6, 7.6],
