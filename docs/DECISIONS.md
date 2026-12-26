@@ -112,6 +112,7 @@
 - Level 3 should be more cosmic. The bosses are saved for last, after the treatment art (KC, 2026-12-26)
 - Level 3's mini boss is a heavily shielded person peering out from a blast shield, with one hand on a button control like the trigger of an old X-ray machine (KC, 2026-12-26)
 - Some patients reappear on other levels. After each level they are scrambled to different levels (KC, 2026-12-26). To build with level 3. The Leaving so soon? gag counts six people per floor, so it must be made to count by person first
+- Level 3's main boss has a second phase: he transforms into an MRI machine with a mouth where the tunnel would be, with a little transition scene between (KC, 2026-12-26)
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
 - On level 2, once a gas valve is shut off it stays off (KC, 2026-12-25). Areas 2 and 3 used to come back
