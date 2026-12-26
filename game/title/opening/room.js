@@ -22,8 +22,7 @@ const FLOOR1 = [[256,204],[474,302],[256,414],[38,291]], BLOCK1 = [{x:229,y:215,
 const w = Ward.start(), L = Ward.L, V = Ward.PAINTED, S = Ward.S, cam = {x: 0, y: 0, k: 1, ox: 0, oy: 0}     // where you are, what you've seen, every door
 let THINGS = FIRST, FLOOR = FLOOR1, BLOCK = BLOCK1, twin = false, ward = false, lockIn = 60, mark = null
 const inside = (x, y) => FLOOR.every((a, i) => { const b = FLOOR[(i+1)%4]; return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]) >= 0 })
-const folks = text.combat.people.list.map(q => { const [x, y] = Ward.at(...q.at); return {...q, x, y, home: q.at, met: false, away: 0, wait: 0} })          // the people on level 1 you can talk to
-const free = (x, y) => F === 2 && ward ? lab.free(x, y) : ward ? Ward.free(x, y, w.doors) && !folks.some(q => { const [a, b] = Ward.tile(x, y), r = q.id === 'oldman' ? .85 : .6; return Math.hypot(a-q.at[0], b-q.at[1]) < r }) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
+const free = (x, y) => F === 2 && ward ? lab.free(x, y) && !standing(...lab.tile(x, y)) : ward ? Ward.free(x, y, w.doors) && !standing(...Ward.tile(x, y)) : inside(x, y) && BLOCK.every(b => ((x-b.x)/b.rx)**2+((y-b.y)/b.ry)**2 >= 1)
 const within = ([a, b, c, d], x, y) => x >= a && x < c && y >= b && y < d
 const my = {...text.stats[chosen], called: false, lamp: false, open: false, cup: true, pills: 0, keys: [], level: 1, treated: 0, improved: false, spent: 0, jars: 0, deposit: 0, looked: 0, peeked: 0, spoke: 0, gold: false, revised: false, dosed: false, rooms2: false, status: [], beaten: false, lift: 0, items: {}, xp: 0, mask: 0, cool: 0, found: new Set(), met: false, itemized: false, split: false, asleep: false, gift: ['containment', 'burden', 'doubt'][chosen]}          // this visit; record() writes it to a file. status = negative effects, items = how many of each, gift = the number that grows fastest, lift = the level the elevator key opens (0 = no key)
 my.run = Math.random().toString(36).slice(2); my.log = {}; my.bill = (k, n = 1) => { my.log[k] = (my.log[k] || 0)+n }          // the hidden debt: how often you did each thing. Prices are in combat.json, so the sum can change without touching this
@@ -53,6 +52,9 @@ const closer = k => layer('chart closer', (o, ok) => {
 })
 const cabin = Cabin({el, file: sound.file, calm, sfx, sound, wait, sig})          // the elevator, from the inside: cabin.js
 let F = 1; const lab = Lab({el, art, calm, file: sound.file, sound, sfx, sig})          // F: which floor of the hospital you are on. Floor 2 is lab.js
+// the people you can talk to, by floor. bit: their place in my.spoke
+const PEOPLE = {1: text.combat.people, 2: text.combat.people2}, place3 = {1: (...p) => Ward.at(...p), 2: (...p) => lab.at(...p)}, everyone = {}; for (const n of [1, 2]) everyone[n] = PEOPLE[n].list.map((q, i) => { const [x, y] = place3[n](...q.at); return {...q, x, y, bit: i+(n-1)*6, home: q.at, met: false, away: 0, wait: 0} })
+const folks = () => everyone[F], spotted = p => place3[F](...p), standing = (a, b) => folks().some(q => Math.hypot(a-q.at[0], b-q.at[1]) < (q.id === 'oldman' ? .85 : .6))
 let g = cv.getContext('2d'); const lamps = Light(L, art, S, calm, el); let glows = []; const amb = Ambience({...sound, sig}); let away = false, beyond = false
 music('room')
 const s = await show('room', sig, cv, vit, ills, hint, act, back, chartB, mapB, sign), p = pulse.getContext('2d')
@@ -101,25 +103,30 @@ async function nag() {
 // ---- nobody is ever seen walking (KC): once you have met someone and looked away, they are somewhere else ----
 const inSight = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+110*cam.k && y-cam.y > -innerHeight/2/cam.k-90 && y-cam.y < innerHeight/2/cam.k+190          // a little more than the screen shows, for shadows and reflections
 function drift(dt) {
-  const P = C.people, all = P.gather, high = my.fit >= all.fit; for (const [i, q] of folks.entries()) {
-    const spot = all.at[i], due = high && my.spoke>>i&1; if (due && q.at === spot) { q.met = true; continue }          // at high FIT, everyone you have spoken to goes to the Elevator Landing and waits there (KC)
+  const P = PEOPLE[F], all = P.gather, high = all && my.fit >= all.fit, room = F === 2 ? lab.space : Ward.space, mine = folks(); for (const [i, q] of mine.entries()) {
+    const spot = all?.at[i], due = high && my.spoke>>q.bit&1; if (due && q.at === spot) { q.met = true; continue }          // at high FIT, everyone you have spoken to goes to the Elevator Landing and waits there (KC)
     if (inSight(q.x, q.y)) { q.met = true; q.away = 0; q.wait = P.moves[0]+Math.random()*(P.moves[1]-P.moves[0]); continue }
     if ((!q.met && !due) || (q.away += dt) < q.wait) continue
-    if (due) { if (!inSight(...Ward.at(...spot))) { q.at = spot; [q.x, q.y] = Ward.at(...spot) } continue }
-    const can = [...P.spots, q.home].filter(([a, b]) => (a !== q.at[0] || b !== q.at[1]) && w.seen.has(Ward.space(a, b)) && !inSight(...Ward.at(a, b)) && folks.every(o => o === q || Math.hypot(o.at[0]-a, o.at[1]-b) > 5)), far = p => { const [x, y] = Ward.at(...p); return Math.hypot(x-me.x, (y-me.y)*2) }
-    q.away = 0; if (!can.length) continue; const one = can[Math.floor(Math.random()*can.length)], two = can[Math.floor(Math.random()*can.length)]; q.at = far(one) < far(two) ? one : two; [q.x, q.y] = Ward.at(...q.at)          // the nearer of two: you should run into them again
+    if (due) { if (!inSight(...spotted(spot))) { q.at = spot; [q.x, q.y] = spotted(spot) } continue }
+    const can = [...P.spots, q.home].filter(([a, b]) => (a !== q.at[0] || b !== q.at[1]) && w.seen.has(room(a, b)) && !inSight(...spotted([a, b])) && mine.every(o => o === q || Math.hypot(o.at[0]-a, o.at[1]-b) > 5)), far = p => { const [x, y] = spotted(p); return Math.hypot(x-me.x, (y-me.y)*2) }
+    q.away = 0; if (!can.length) continue; const one = can[Math.floor(Math.random()*can.length)], two = can[Math.floor(Math.random()*can.length)]; q.at = far(one) < far(two) ? one : two; [q.x, q.y] = spotted(q.at)          // the nearer of two: you should run into them again
   }
 }
 // ---- people to talk to (KC): staff explain the game, patients explain the rest and don't agree. They all hurt you, and going on at the same one brings the intercom, in the call box's voice ----
 let row = 0, whom = '', reaching = ''; const heard = {}
+function meetable() { for (const q of folks()) THINGS['who_'+q.id] = {label: 'Talk', get hit() { return around(q.x, q.y, 34, 120, 34, 16) }, get go() { return spotted([q.at[0]-.2, q.at[1]+1.25]) }, near: (u, v) => close(THINGS['who_'+q.id].go, 62)(u, v), on: () => true, use: () => chat(q)} }          // worked out each time: they don't stay put
+const leaning = q => reaching === q.id && me.x > q.x+6, figure = (q, i, T) => c => {          // they breathe, and lean in when they have hold of you
+  const u = Math.sin(T*(1.1+i*.07)+i*2)*.8+(q.kind.endsWith('patient') && Math.sin(T*.43+i*2.1) > .99 ? Math.sin(T*46) : 0); c.save(); if (leaning(q)) { c.translate(130, 0); c.scale(-1, 1) } c.drawImage(F === 2 ? art.lab_people : art.people, q.frame*130, (reaching === q.id)*150, 130, 141, 0, -u, 130, 141+u); c.restore()
+}
+const people2 = () => folks().flatMap((q, i) => !inSight(q.x, q.y) ? [] : [{r: [q.at[0]-.35, q.at[1]-.35, q.at[0]+.35, q.at[1]+.35], draw(g) { const T = calm.matches ? 0 : clock, X = q.x-(leaning(q) ? 58 : 72), Y = q.y-140; g.save(); g.fillStyle = 'rgba(12,14,24,.34)'; g.beginPath(); g.ellipse(q.x, q.y-3, q.id === 'pair' ? 38 : 27, 11, 0, 0, 7); g.fill(); g.translate(X, Y); figure(q, i, T)(g); g.restore() }}])          // on level 2, which has no lamps to light them
 async function chat(q) {
-  const P = C.people, N = P.notices[q.kind], down = async n => await health(-n) || (await wake(), false); if (whom !== q.id) { whom = q.id; row = 0 }
-  my.bill('talk'); my.spoke |= 1 << C.people.list.findIndex(o => o.id === q.id); row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
+  const P = PEOPLE[F], N = P.notices[q.kind], down = async n => await health(-n) || (await wake(), false); if (whom !== q.id) { whom = q.id; row = 0 }
+  my.bill('talk'); my.spoke |= 1 << q.bit; row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
   try {
     await wait(.35, sig)
     if (row >= P.presses) { row = 0; music(''); sfx('rejection', 1.6); try { await say(N.title, N.pages, i => Speech.say('_'+q.kind+i)) } finally { Speech.stop() } music('room'); await down(P.penalty); return }
     const over = row > q.says.length; if (!await down(over ? P.again : P.touch)) return
-    if (my.spoke === 2**folks.length-1 && P.gather.at.includes(q.at)) return await say(q.name, [P.gather.says])          // you have spoken to all of them, and here they all are (KC)
+    if (P.gather?.at.includes(q.at) && folks().every(o => my.spoke>>o.bit&1)) return await say(q.name, [P.gather.says])          // you have spoken to all of them, and here they all are (KC)
     if (over) return await say(q.name, [q.again]); const n = heard[q.id] || 0; heard[q.id] = (n+1)%q.says.length; await say(q.name, q.says[n])
   } finally { reaching = '' }
 }
@@ -265,7 +272,7 @@ function place(out) {                                    // false = the first ro
   for (const k of L.keys) { const [x, y] = Ward.at(...k.at); thing('key_'+k.id, 'Key', around(x, y, 34, 40, 34, 24), [x, y], 46, () => key(k), () => !my.keys.includes(k.id) && !guarded(k)) }
   C.found.forEach(([k, a, b], i) => { const [x, y] = Ward.at(a, b); thing('item'+i, 'Pick up', around(x, y, 34, 40, 34, 24), [x, y], 46, () => pick(k, i), () => !my.found.has(i) && !Ward.veil(a, b)) })
   { const [x, y] = Ward.at(...C.special.at); thing('special', C.enemies[C.special.enemy].name, around(x, y, 60, 170, 60, 30), Ward.at(C.special.at[0]+1, C.special.at[1]+1), 80, special, () => !my.met) }
-  for (const q of folks) THINGS['who_'+q.id] = {label: 'Talk', get hit() { return around(q.x, q.y, 34, 120, 34, 16) }, get go() { return Ward.at(q.at[0]-.2, q.at[1]+1.25) }, near: (u, v) => close(THINGS['who_'+q.id].go, 62)(u, v), on: () => true, use: () => chat(q)}          // worked out each time: they don't stay put
+  meetable()
   L.looks.forEach(([k, a, b], i) => {                     // everything you can lean in to. Last, so nothing you need is ever hidden behind one
     const home = Ward.space(a, b), [x, y] = Ward.at(a, b); let spot = null; const find = () => spot ||= (q => q && Ward.at(...q))(k === 'papers' ? [a, b] : [[0, 1], [1, 0], [0, -1], [-1, 0], [.7, .7]].flatMap(([p, q]) => [.9, 1.2, 1.5, 1.9, 2.3].map(d => [a+p*d, b+q*d])).find(p => Ward.space(...p) === home && Ward.free(...Ward.at(...p), [])))
     THINGS['look'+i] = {label: 'Look closer', hit: around(x, y, 40, 80, 40, 22), get go() { return find() }, near: (u, v) => !!find() && close(find(), 48)(u, v), on: () => !Ward.veil(a, b) && !!find(), use: () => closer(k)}          // worked out when first needed: a hidden room has no floor until it appears
@@ -334,6 +341,7 @@ function enter(a, b) {                                   // stands you somewhere
   thing('assistant', C.enemies.assistant.name, ...P.assistant, [70, 180, 70, 20], [P.assistant[0], P.assistant[1]+1.6], 90, () => assistant())
   thing('twin', 'Door', ...P.twin, [66, 150, 66, 40], [P.twin[0], P.twin[1]+1], 58, () => copy('twin'), () => my.fit >= C.twin.fit)
   thing('store', 'Door', ...P.store, [66, 150, 66, 40], [P.store[0], P.store[1]+1], 58, () => my.jars >= C.store.jars ? (sfx('rejection'), say('Locked', C.store.locked)) : copy('store'), () => my.fit >= C.store.fit)
+  meetable()
   for (const [i, [k, a, b, m]] of P.props.entries()) {          // everything else you can lean in to. Last, so nothing you need is ever hidden behind one
     const front = k === 'desk' ? !m : m, ways = front ? [[0, 1], [1, 0], [0, -1], [-1, 0]] : [[1, 0], [0, 1], [-1, 0], [0, -1]], go = ways.flatMap(([x, y]) => [1.1, 1.4, 1.8, 2.2].map(d => [a+x*d, b+y*d])).find(p => lab.free(...lab.at(...p))); if (go) last.push(() => thing('look'+i, 'Look closer', a, b, [46, 110, 46, 22], go, 50, () => closer(KINDS[k])))
   }
@@ -434,9 +442,9 @@ const open2 = () => my.fit < C.fit.portal ? [] : lab.L.covers.filter(q => q[0].s
   const G = g.createLinearGradient(0, Y+30, 0, Y+108); G.addColorStop(0, `rgba(8,3,5,${Math.min(1, u*1.15)})`); G.addColorStop(1, `rgba(8,3,5,${u*.7})`); g.fillStyle = G; g.beginPath(); g.ellipse(c, Y+42, 6, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(c-3, Y+48); g.quadraticCurveTo(c-12, Y+52, c-12, Y+66); g.lineTo(c-9, Y+112); g.lineTo(c+9, Y+112); g.lineTo(c+12, Y+66); g.quadraticCurveTo(c+12, Y+52, c+3, Y+48); g.fill(); g.restore()
   g.globalCompositeOperation = 'lighter'; const H = g.createRadialGradient(c, Y+62, 6, c, Y+62, 92); H.addColorStop(0, `rgba(255,40,28,${.30*u})`); H.addColorStop(1, 'rgba(255,40,28,0)'); g.fillStyle = H; g.fillRect(c-92, Y-30, 184, 184); g.restore()
 }}))
-lab.extra = () => [...lying2(), ...open2()]
+lab.extra = () => [...lying2(), ...open2(), ...people2()]
 function floor2() { for (const k in lab.doors) lab.doors[k] = my.fit >= C[k].fit ? 1-(fading[k] || 0) : 0                                      // level 2, up to your feet
-  lab.back(g, clock, [-cam.ox/cam.k, -cam.oy/cam.k, (innerWidth-cam.ox)/cam.k, (innerHeight-cam.oy)/cam.k], me.x, me.y); g.save(); lab.floors(g); g.clip(); g.globalAlpha = .13; g.translate(0, me.y*2-2); g.scale(1, -1); you2(g); g.restore()          // the floor is polished
+  lab.back(g, clock, [-cam.ox/cam.k, -cam.oy/cam.k, (innerWidth-cam.ox)/cam.k, (innerHeight-cam.oy)/cam.k], me.x, me.y); g.save(); lab.floors(g); g.clip(); g.globalAlpha = .13; folks().forEach((q, i) => { if (!inSight(q.x, q.y)) return; g.save(); g.translate(0, q.y*2-4); g.scale(1, -1); g.translate(q.x-(leaning(q) ? 58 : 72), q.y-140); figure(q, i, calm.matches ? 0 : clock)(g); g.restore() }); g.translate(0, me.y*2-2); g.scale(1, -1); you2(g); g.restore()          // the floor is polished
 }
 async function nurse() {
   const won = await layer('nurse', (o, ok) => { sfx('damage', 1.2)
@@ -586,8 +594,7 @@ function scenery() {
   crowd = []; const inView = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+140 && Math.abs(y-cam.y)*cam.k < innerHeight/2+320, join = (id, x, y, W, H, foot, draw) => { if (!inView(x, y)) return; const f = lamps.person(id, x, y, W, H, foot, draw); folk.push(f); crowd.push({f, near: y > me.y}) }, T = calm.matches ? 0 : clock
   if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at), u = Math.sin(T*1.5)*1.6+(Math.sin(T*.61) > .985 ? Math.sin(T*50)*2 : 0); join('special', x, y, q, h+4, [q/2, h+2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 4-u, q, h+u) }) }          // The Examiner leans in and out
   if (!my.beaten) { const [x, y] = Ward.at(...L.nurse); join('nurse', x, y, Math.round(34*S), Math.round(88*S), [17*S, 85*S], nurseBody) }
-  folks.forEach((q, i) => { const u = Math.sin(T*(1.1+i*.07)+i*2)*.8+(q.kind === 'patient' && Math.sin(T*.43+i*2.1) > .99 ? Math.sin(T*46) : 0), r = reaching === q.id, flip = r && me.x > q.x+6          // they breathe, and lean in when they have hold of you
-    join(q.id, q.x, q.y, 130, 150, [flip ? 58 : 72, 140], c => { c.save(); if (flip) { c.translate(130, 0); c.scale(-1, 1) } c.drawImage(art.people, q.frame*130, r*150, 130, 141, 0, -u, 130, 141+u); c.restore() }) })
+  folks().forEach((q, i) => join(q.id, q.x, q.y, 130, 150, [leaning(q) ? 58 : 72, 140], figure(q, i, T)))
   if (guard) folk.push(lamps.person('guard', guard.x, guard.y, 170, 179, [85, 168], c => c.drawImage(art.guard, guard.f*200, 0, 200, 210, 0, 0, 170, 178.5)))
   const beat2 = calm.matches ? 1 : .82+.18*Math.sin(clock*3), spots = glows.map(([x, y, red]) => [x, y+3*S, 24, red ? '255,52,36' : '70,230,120', red ? .5*beat2 : .34])
   { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 34, '90,235,170', calm.matches ? .3 : .26+.07*Math.sin(clock*7)*Math.sin(clock*2.3)]) }          // the monitor in the Treatment Room
@@ -687,7 +694,7 @@ const dev = {
   fit(v) { my.fit = v; for (const q of L.secrets) q.fit <= v ? Ward.shown.add(q.id) : Ward.shown.delete(q.id) }, heal(v) { my.current_vitality = v || my.maximum_vitality; if (!v) my.current_focus = my.maximum_focus; readout() }, level() { B.levelUp(my, C); readout() },
   unlock() { w.doors.forEach(d => d.locked = false) }, keys() { if (F === 1) my.keys = L.keys.map(k => k.id); my.lift = F === 2 ? 3 : 2 }, items() { for (const k in C.items) my.items[k] = Math.max(1, my.items[k] || 0) }, map() { my.directory = w.plan = true; for (const q of L.spaces) if (!q.secret) w.seen.add(q.id); my.rooms = true; w.doors.forEach(d => d.known = true) }
 }
-if (file?.file.ward === 2) await lab.load(); if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {folks, drift, inSight, closer, PEEKS, beat: sound.beat, dev, lab, JARS, free, enter, ascend, where: () => F === 2 ? lab.name(me.x, me.y) || w.here : Ward.name(me.x, me.y) || w.here, get floor() { return F },  who: chosen, get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
+if (file?.file.ward === 2) await lab.load(); if (file) { restore(file.file); my.run = file.run || my.run } else { place(false); me.x = 256; me.y = 320 } readout(); cv.focus({preventScroll: true}); window.__room = {get folks() { return folks() }, PEOPLE, drift, inSight, closer, PEEKS, beat: sound.beat, dev, lab, JARS, free, enter, ascend, where: () => F === 2 ? lab.name(me.x, me.y) || w.here : Ward.name(me.x, me.y) || w.here, get floor() { return F },  who: chosen, get spoke() { return spoke }, get nags() { return nags }, tint, written, record, art, calm, el, step, amb, lamps, prints, rattle, get wet() { return wetFeet }, get gloom() { return gloom }, owed, charges, battle, C, B, to: k => { want = k; route = way(THINGS[k].go); target = route.shift() || THINGS[k].go }, spot: p => { want = null; route = way(p); target = route.shift(); want = '' }, get busy() { return busy }, me, my, w, lockSome, place, cam, Ward, get ward() { return ward }, get THINGS() { return THINGS }, idle: v => idle = v}
 await new Promise((ok, no) => {
   leave = ok; back.onclick = () => { if (busy) return; sfx('button_press'); if (doings() === filed) return ok(); trying(async () => { if (await ask('Return to title', 'Anything since your file was last saved will not be kept. Files are saved at the nurses station.', ['Leave anyway', 'Stay']) === 0) ok() }) }
   run((t, dt) => {
@@ -698,7 +705,7 @@ await new Promise((ok, no) => {
       const e = 1-Math.exp(-dt*4), H2 = H/2; const to = eye || [me.x, me.y-24]; cam.x += (to[0]-cam.x)*e; cam.y += (to[1]-cam.y)*e; cam.ox = W/2-cam.x*cam.k; cam.oy = H2-cam.y*cam.k; if (held && target && !want) target = spot(held)
     } else if (key !== size) { size = key; z = k*d; cv.width = Math.round(ROOM[0]*z); cv.height = Math.round(ROOM[1]*z); cv.style.width = ROOM[0]*k+'px'; cv.style.height = ROOM[1]*k+'px' }
     if (beyond) return
-    const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (F === 2 && ward) { const n = lab.tick(dt, me.x, me.y, !busy); if (n) gassed(n) } if (ward && F !== 2 && !busy) drift(dt); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health((Math.random() < .5 ? -1 : 1)*(1+Math.floor(Math.random()*IDLE_MOST)))) await interrupted() }) }
+    const had = dist, moving = !busy && walk(dt); going = moving; if (moving) my.bill('step', (dist-had)/(STRIDE*2)); if (moving && !near) wander(dist-had); if (F === 2 && ward) { const n = lab.tick(dt, me.x, me.y, !busy); if (n) gassed(n) } if (ward && !busy) drift(dt); if (ward) { zone(); swing(dt); for (const k in fading) fading[k] = Math.max(0, fading[k]-dt/2.5); cab.open += Math.max(-dt, Math.min(dt, cab.to-cab.open)) } if (!busy && w.left && (lockIn -= dt) < 0) { lockIn = LOCK_EVERY[0]+Math.random()*(LOCK_EVERY[1]-LOCK_EVERY[0]); lockSome() } if (moving || busy) idle = 0; else if ((idle += dt) > IDLE_SECONDS) { idle = 0; trying(async () => { if (!await health((Math.random() < .5 ? -1 : 1)*(1+Math.floor(Math.random()*IDLE_MOST)))) await interrupted() }) }
     if (moving && dist-stride > STRIDE*2) { stride = dist; sfx(['mara_shuffle', 'daniel_step', 'morgan_plate'][chosen], .35); hint.hidden = true; tread() }
     const by = k => THINGS[k].on() && (ward ? THINGS[k].near(me.x, me.y) : within(THINGS[k].near, me.x, me.y)); near = want && by(want) ? want : Object.keys(THINGS).find(by) || null          // what you tapped comes first
     if (near && near === want && !busy) interact()

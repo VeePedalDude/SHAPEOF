@@ -124,6 +124,8 @@ Not carried over from the ROM: containment sealing, light switches, people, enco
 
 **People to talk to, level 1 (2026-12-25):** three staff who explain the game, three patients whose lore doesn't agree. `chat()` in `room.js`; words, places and costs in `combat.json` (`people`); pictures cut by `tools/opening/make_people.py`; intercom voices by `make_voice.py`. They move when out of view: `drift()` in `room.js`, `moves` and `spots` in `combat.json`. At FIT 20 everyone you have spoken to (`my.spoke`, saved) gathers at the Elevator Landing (`gather`). What you've heard isn't saved. Test: `tools/tests/people.py`.
 
+**People to talk to, level 2 (2026-12-25):** six more, `people2` in `combat.json`, the same code (`PEOPLE`, `folks()` in `room.js`), drawn by `people2()`. Picture: `opening/level2/people.webp`. No gathering at high FIT. Test: `tools/tests/lab_people.py`.
+
 **The guard (2026-12-24):** KC's own art is in, cut by `tools/opening/make_guard.py`; Claude's dark stand-in is gone.
 
 **Level 2 (2026-12-24): playable from the elevator to its boss, waiting on KC.** After the Charge Nurse, the elevator goes up. All of the draft map except the two hidden rooms, built from KC's sheets: `tools/level2/plan.json` is the plan, `tools/level2/build_level2.py` draws it, `opening/lab.js` runs it.

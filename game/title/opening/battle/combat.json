@@ -462,6 +462,198 @@
       }
     ]
   },
+  "people2": {
+    "_": "the people on level 2, the same way as people above. Words are Claude's until KC says. No gathering up here yet: KC to say",
+    "touch": 2,
+    "again": 4,
+    "presses": 5,
+    "penalty": 10,
+    "notices": {
+      "labstaff": {
+        "title": "INTERCOM — LABORATORY NOTICE",
+        "pages": [
+          "Attention, resident. You have engaged the same member of laboratory staff five times. This exceeds the sample size required to establish that they do not want to talk to you.",
+          "Laboratory personnel are sterile. Conversation is not. The employee will now be wiped down, and so will their recollection of this.",
+          "Ten units of vitality will now be withheld as a contaminated sample. You may have it returned by not asking for it. Thank you for your accuracy."
+        ]
+      },
+      "labpatient": {
+        "title": "INTERCOM — CONTAMINATION NOTICE",
+        "pages": [
+          "Attention, resident. You have engaged the same patient five times. The patient has begun to give your answers instead of their own. This study has one variable, and it is not supposed to be you.",
+          "Statements made by patients on this level are results. Results may not be repeated, believed, or wrapped in something and taken home.",
+          "Ten units of vitality will now be withheld and given to the control group, who does not need them. Please step away from the patient until you are a separate person."
+        ]
+      }
+    },
+    "moves": [6, 20],
+    "spots": [
+      [-23.6, 7.6],
+      [-23.2, 12.8],
+      [-25.2, 21.6],
+      [-19.6, 21.6],
+      [-8.8, -26.8],
+      [-15.2, -25.2],
+      [-12, 15.6],
+      [-11.6, 32.4],
+      [9.2, 34.0],
+      [-11.2, 33.2],
+      [0.8, 34.0],
+      [-3.2, 44.8],
+      [-11.2, 43.6],
+      [-3.2, -12.8],
+      [22.8, -12.8],
+      [7.6, -13.2],
+      [8.8, -14.4],
+      [10.4, -23.6],
+      [16, 42.8],
+      [9.2, 46.0],
+      [12, 19.6],
+      [12, 24.8],
+      [24, -22.0],
+      [32, -22.8],
+      [26, 20.4],
+      [26, 10.0],
+      [38.8, 14.8],
+      [32.8, 14.4],
+      [34, 31.2],
+      [38.8, 29.6],
+      [37.2, 0.0],
+      [40.8, 3.6],
+      [11.3, 7],
+      [4.5, 15.6]
+    ],
+    "list": [
+      {
+        "id": "valve",
+        "kind": "labstaff",
+        "frame": 0,
+        "name": "Valve technician",
+        "at": [9.2, 34],
+        "says": [
+          [
+            "The gas isn't a leak. It's a policy. Every area has a lever, and the lever is never anywhere near the gas.",
+            "Find it, set the board, and that area stays clear. That's the only promise I'm allowed to make."
+          ],
+          [
+            "Get every light on the board lit and the big switch will move. One flip can change more than one light. It's not supposed to be fair.",
+            "You only get so many flips. Run out, and the board takes it from you instead. Each one's worse than the last."
+          ],
+          [
+            "A Fresh Filter will do your breathing for a while. Put it on before you walk in. Afterwards is also an option.",
+            "The hose? It doesn't go to anything. It's for morale."
+          ]
+        ],
+        "again": "I'm only checking your pressure. There. It's lower."
+      },
+      {
+        "id": "courier",
+        "kind": "labstaff",
+        "frame": 1,
+        "name": "Sample courier",
+        "at": [12, 24.8],
+        "says": [
+          [
+            "After treatment, you were given something to keep. You can use it in a fight. Nothing else you own will hit that hard.",
+            "Then it has to rest, and it rests for a long time. Don't spend it on something you could have answered."
+          ],
+          [
+            "There's a room up here with your samples in it. You won't see the door until you have enough FIT.",
+            "You can open three. Not three a visit. Three. The labels are honest. The older it is, the worse the odds and the better the prize."
+          ],
+          [
+            "Those useless things you've been picking up. Try using one. Every so often, one of them is worth something.",
+            "Each kind only gets one chance to surprise you. I relate to that."
+          ]
+        ],
+        "again": "The case isn't for you. It's of you. The paperwork is completely different."
+      },
+      {
+        "id": "measure",
+        "kind": "labstaff",
+        "frame": 2,
+        "name": "Measurement nurse",
+        "at": [9.2, 14.2],
+        "says": [
+          [
+            "The things on this floor were made here, so they were made properly. They hit harder, and each of them has a habit.",
+            "It'll tell you what the habit is. People never read it. I've measured those people."
+          ],
+          [
+            "Every quarter of your FIT, your reflection catches up with you. Look in a mirror. Compare.",
+            "Keep going and there'll be doors in walls that didn't have any. I've measured the walls, too. They're lying."
+          ],
+          [
+            "The Director is in his office, past the North Hall. The elevator to the next floor is behind him. He'll be very even about it.",
+            "His assistant is in Quarantine. You don't have to bother her. The people who do seem to get something out of it."
+          ]
+        ],
+        "again": "You're smaller than you were a minute ago. Hold still."
+      },
+      {
+        "id": "control",
+        "kind": "labpatient",
+        "frame": 3,
+        "name": "Healthy man",
+        "at": [26, 10],
+        "says": [
+          [
+            "Nothing has ever been done to anyone here. I'd know. I'm the one they compare you to."
+          ],
+          [
+            "There isn't a shape. There's you, and there's the correct answer. I'm the correct answer."
+          ],
+          [
+            "You can't leave, because you haven't been admitted. This is still the interview."
+          ]
+        ],
+        "again": "I feel fine. I felt fine the last time you asked. I felt fine before I got here."
+      },
+      {
+        "id": "dome",
+        "kind": "labpatient",
+        "frame": 4,
+        "name": "Woman in the dome",
+        "at": [-19.6, 21.6],
+        "says": [
+          [
+            "It's the air. It was always the air. The hospital is only what they built to keep it in."
+          ],
+          [
+            "The shape is what you breathe out. Mine's on the glass. Look, it's nearly got a face."
+          ],
+          [
+            "That healthy man was dying for years. They cured him into that."
+          ]
+        ],
+        "again": "You'll have to speak up. It's very full in here."
+      },
+      {
+        "id": "pair",
+        "kind": "labpatient",
+        "frame": 5,
+        "name": "Two patients",
+        "at": [-3.2, -12.8],
+        "says": [
+          [
+            "\"We came in together.\"",
+            "\"I came in alone.\""
+          ],
+          [
+            "\"The shape is two people agreeing.\"",
+            "\"No, it isn't.\"",
+            "\"See?\""
+          ],
+          [
+            "\"One of us is allowed to leave.\"",
+            "\"They haven't said which.\"",
+            "\"They told me.\""
+          ]
+        ],
+        "again": "\"We've answered that.\" \"I haven't.\""
+      }
+    ]
+  },
   "hunt2": {
     "_": "the other side of level 2's mirrors (hunt2.js), KC: \"It needs to be the lab\". Anything not here comes from hunt. Words are Claude's until KC says",
     "places": [

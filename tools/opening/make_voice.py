@@ -12,7 +12,7 @@ BAND, DRIVE = (320, 3300), 2.6           # what the speaker lets through, how ha
 # -------------------------
 O=Path(__file__).resolve().parents[2]/'game/title/opening'; R=32000
 C=json.loads((O/'battle/combat.json').read_text())
-for i,words in [(f'{k}{i}',w) for k,q in [('',C['callbox']),*(('_'+k,q) for k,q in C['people']['notices'].items())] for i,w in enumerate(q['pages'])]:
+for i,words in [(f'{k}{i}',w) for k,q in [('',C['callbox']),*(('_'+k,q) for p in ('people','people2') for k,q in C[p]['notices'].items())] for i,w in enumerate(q['pages'])]:
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(['flite','-voice','kal16','--setf',f'int_f0_target_mean={PITCH}','--setf',f'int_f0_target_stddev={WOBBLE}','--setf',f'duration_stretch={SLOW}','-t',words,'-o',d+'/a.wav'],check=True)
         r,x=wavfile.read(d+'/a.wav'); x=resample_poly(x/32768,R//1000,r//1000); x=np.concatenate([np.zeros(R//8),x,np.zeros(R//3)]); t=np.arange(len(x))/R
