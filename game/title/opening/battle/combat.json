@@ -685,6 +685,39 @@
       "It is still damp."
     ]
   },
+  "finds": {
+    "_": "what the other side gives, in this order, one for each floor you finish: the bill first, then these (KC: rewards that change how the game plays). Only those with lines are built. The words are Claude's until KC says",
+    "another": "There was something else in the last place you looked.",
+    "list": [
+      {
+        "id": "portable",
+        "name": "Portable File",
+        "cost": 5,
+        "lines": [
+          "Your file, in a size you can carry.",
+          "You may be saved anywhere, from Belongings. You will still wake at the nurses station."
+        ],
+        "text": "Saves your file from wherever you are.",
+        "price": "Vitality -5. It is kept in your handwriting.",
+        "save": "Save file",
+        "weak": [
+          "There is not enough of you to file."
+        ]
+      },
+      {
+        "id": "visitors",
+        "name": "Visitor List"
+      },
+      {
+        "id": "pass",
+        "name": "Staff Elevator Pass"
+      },
+      {
+        "id": "dispute",
+        "name": "Itemized Dispute"
+      }
+    ]
+  },
   "hunt2": {
     "_": "the other side of level 2's mirrors (hunt2.js), KC: \"It needs to be the lab\". Anything not here comes from hunt. Words are Claude's until KC says",
     "places": [
@@ -763,7 +796,7 @@
       "total": "AMOUNT OWED",
       "also": "BILLED, NOT YET RECEIVED",
       "not": "NOT RECEIVED",
-      "unreceived": [
+      "got": "RECEIVED", "unreceived": [
         "Portable file",
         "Visitor list",
         "Staff elevator pass",
