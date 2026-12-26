@@ -113,6 +113,7 @@
 - Level 3's mini boss is a heavily shielded person peering out from a blast shield, with one hand on a button control like the trigger of an old X-ray machine (KC, 2026-12-26)
 - Some patients reappear on other levels. After each level they are scrambled to different levels (KC, 2026-12-26). To build with level 3. The Leaving so soon? gag counts six people per floor, so it must be made to count by person first
 - Level 3's main boss has a second phase: he transforms into an MRI machine with a mouth where the tunnel would be, with a little transition scene between (KC, 2026-12-26)
+- The first ride through each vessel on level 3 always costs 1 Vitality, and going back is free. Things costing 1 the first time is an ongoing gag in the game (KC, 2026-12-26)
 - The lore people contradict each other: "It will come across as absurd or deep based on the person" (KC, 2026-12-25)
 - Everything should hurt (KC, 2026-12-25). A mistake costs something, as a rule for new things too. So running out of flips takes Vitality
 - On level 2, once a gas valve is shut off it stays off (KC, 2026-12-25). Areas 2 and 3 used to come back
@@ -171,6 +172,7 @@
 - Level 2, Claude's until KC says: which furniture stands in which room; gas takes 2 Vitality about three times a second, so running through one area costs about 20; running out of Vitality in the gas wakes you at the elevator with the same share of health as losing a fight; a lever shows you what it did; there is no way back down to level 1
 - Inspect, Claude's until KC says: what each of the 27 pictures does (`ITEMS` in `opening/inspect.js`); the gold star is worth 2 FIT, and its words (`gold` in `battle/combat.json`). It does nothing else in a fight
 - Looking closer, Claude's until KC says: what each of the eighteen pictures does, their words (`closer` in `battle/combat.json`), and that a level 2 basin shows its drain only when there is nothing to wash off. Mirrors, the treatment chair and the bottle carts have no close-up
+- Level 3's islands, Claude's until KC says: the twelve names and how they connect, the blockage puzzle (contrast shows the way for a moment, then you steer the wire from memory; 1 Vitality an injection, 8 to 13 for a wrong turn, easy to hard), and every word (`floor3` in `battle/combat.json`). Losing on level 3 wakes you on the table in Procedure Room 1. The Control Room is its station
 - The guard and the post-it: Claude reads "everything" as every close-up on levels 1 to 3, not the 27 items.
 - KC expected to go into the mirrors on level 2 as well (2026-12-25), so they follow level 1's rules: open from FIT 10, the first trip leads to the bill. Claude's until KC says: the order they lead in (Observation, Wash Station, East Hall, Gowning, and round again)
 - The other side of level 2's mirrors is the lab (KC, 2026-12-25: "It needs to be the lab"). Claude's until KC says: the five places and their words (`hunt2` in `battle/combat.json`); gas instead of blood once you have the bill; and that a patient who already has the bill still gets one trip there, where the bill has been revised. That last find is a good place for one of the four rewards the bill promises

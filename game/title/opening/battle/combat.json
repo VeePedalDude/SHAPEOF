@@ -15,7 +15,7 @@
    "step": ["Floor wear", 0.05], "keypad": ["Keypad entries", 2], "key": ["Key acceptance", 3], "lift": ["Elevator travel", 5],
    "act": ["Participation", 1], "guard": ["Holding still", 1], "item": ["Administration", 3], "won": ["Removal of persons", 4], "fled": ["Leaving without consent", 6], "lost": ["Return to room", 20],
    "pickup": ["Receipt of belongings", 2], "care": ["Basic care", 15], "wash": ["Water", 2], "treatment": ["Improvement", 40],
-   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10], "save": ["Records kept", 5], "talk": ["Conversation", 2]
+   "mirror": ["Reflection", 1], "chart": ["Access to your records", 1], "survey": ["Architecture", 1], "call": ["Calls answered", 2], "statement": ["Statements", 10], "save": ["Records kept", 5], "talk": ["Conversation", 2], "ride": ["Contrast administered", 9]
   },
   "ask": "Statements are issued in person, at the nurses station. Your interest has been noted.", "end": "This statement has been added to your account."},
  "quiet": ["ward", "lift", "lift_in", "boss", "boss_in", "treat"],
@@ -77,7 +77,13 @@
   "fit2": {"_": "where level 2's 25 FIT comes from, besides the treatment (5) and the three jars (1 each)", "director": [5, "He was right about one of you."], "assistant": [5, "You have been added to her list."], "pill": [5, "You read the label anyway."], "rooms": [2, "Every room has been seen."]},
   "floor2": {"_": "level 2: how often level 1's enemies still turn up there (share of their usual weight), how often the rusty seven from Ward Encounters II do next to the laboratory's own, and where nobody finds you", "old": 0.2, "rust": 0.35, "found": [["broth", 15.4, 46.4], ["slip", -4.6, 46.6], ["filter", -20.2, 8.2], ["hairnet", -25.6, 13.6], ["broad", -20.6, 27.4], ["ampoule", 38.4, 33.4], ["glove", 40.6, 37.4], ["saline", 34, 6.2], ["airjar", 40.4, 6], ["salts", 25.4, 22.6], ["control", 33.4, 20.6], ["wipe", 32.4, -12], ["adrenaline", -8, -20.4], ["transfusion", 29.4, -20.4], ["opinion", -12.4, 9.6], ["filter", 12.4, 31]],
   "quiet": ["reception", "arrive", "arrive_in", "treat", "office", "lift", "lift_in"]},
- "enemies": {
+ "floor3": {"_": "level 3: where nobody finds you, and the words of the vessels. Drafts by Claude",
+    "quiet": ["arrive", "desk", "reading"],
+    "vessel": "Vessel", "dark": "Blocked vessel", "ride": "Travel",
+    "first": ["Contrast will be injected now.", "You may feel warm. You may feel that you are somewhere else. You will be."],
+    "ask": ["Occlusion", "Nothing is getting through. A wire can be passed from this side.", "Pass the wire", "Step back"],
+    "wire": {"title": "Occlusion", "inject": "Inject contrast", "left": "Left", "right": "Right", "quit": "Withdraw", "ready": "Inject contrast to see the way. Then steer from memory.", "look": "Remember the way to the blockage.", "dark": "The picture has faded. Which way?", "wrong": "That is not a vessel. The wire has been withdrawn.", "done": "Flow restored."}},
+  "enemies": {
   "_": "floor 2 = only from level 2 up. trait = its trick (battle.js): revise wipes your progress on its special (Morgan's permissions are suspended); clock gives you less time every turn; even heals by half of what it takes; sign takes money; hollow takes Focus; twice hits twice; again gets up once; fog blurs the answers for a moment; glass softens the first three hits; study hits harder every turn; grip stops you guarding or using items, by turns; slices caps every hit; marks hurts you for a wrong answer; eyes open over two turns and the third hits double, so guard",
   "remainder": {"name": "The Remainder", "hp": 34, "damage": [8, 12], "xp": 12, "money": [1, 4], "weight": 15, "drop": ["broth", 0.35], "status": "carried", "hit": "Compression", "special": "Carry the One", "end": "The Remainder comes out even."},
   "kin": {"name": "Next of Kin", "hp": 30, "damage": [6, 11], "xp": 11, "money": [2, 6], "weight": 14, "drop": ["salts", 0.35], "status": "visiting", "hit": "Reach", "special": "Stay a While", "end": "Next of Kin has been notified."},

@@ -4,7 +4,7 @@ window.Cabin = ({el, file, calm, sfx, sound, wait, sig}) => {
 // ---- values to tweak ----
 const SHUT = 1.1, RIDE = 1.5, OPEN = 1.2      // seconds: doors closing, each floor passed, doors opening
 const FLOORS = 6, SHAKE = 3                   // buttons on the wall; how hard it shakes, in picture pixels
-const BEYOND = {1: ['#5a3320', '#1c0d08'], 2: ['#cfe9ff', '#3f7fb0']}          // the light behind the doors on each floor: middle, edge
+const BEYOND = {1: ['#5a3320', '#1c0d08'], 2: ['#cfe9ff', '#3f7fb0'], 3: ['#8fc4d6', '#0c1a24']}          // the light behind the doors on each floor: middle, edge
 // Where things are in the picture (604 x 1174)
 const W = 604, H = 1174, LEAF = [[131, 166], [297, 156]], DOOR = [324, 643], HOLE = [153, 330, 281, 630], SCREEN = [309, 261], BUTTON = i => [520, 684-i*49]          // button 0 is the lowest
 // -------------------------

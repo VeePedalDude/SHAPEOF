@@ -167,4 +167,7 @@ KC said yes to switching on 2026-12-22: the game now plays all five new songs. T
 **How KC wants to work:** the biggest risk is generic filler. KC supplies the specific details; ask for them rather than inventing.
 
 ## Level 3 art (2026-12-26)
-All in: `assets/source/level3/` (islands, equipment, seven enemies, The Outpatient, people, fight background, three treatments, the technician, the radiologist's two phases and transition, close-ups) and `assets/source/inspect/items sheet 4.png`. Still to come: two songs. Nothing of level 3 is built yet.
+All in: `assets/source/level3/` (islands, equipment, seven enemies, The Outpatient, people, fight background, three treatments, the technician, the radiologist's two phases and transition, close-ups) and `assets/source/inspect/items sheet 4.png`. Still to come: two songs. Built so far:
+
+**Level 3, part 1: the islands (2026-12-26).** `opening/isles.js` (place, vessels, survey), `opening/wire.js` (blockages), `tools/level3/plan.json` and `build_level3.py` (cuts the art; `show` draws the floors). Twelve islands, fourteen vessels, eight blocked. The Lab Director's key now goes up to it. Works: riding, clearing, the elevator, the Control Room (care and saving), the wash basin, the map, save codes, developer mode (places and every blockage).
+Not built yet: treatment there, close-ups, items, people, level 3's own enemies and fight background (levels 1 and 2's enemies turn up meanwhile), the technician, the radiologist, mirrors, the patient scramble. Exposure Control and the Reading Room are empty. Music is level 2's. Test: `tools/tests/isles.py`. Not checked: a real phone, or by ear.
