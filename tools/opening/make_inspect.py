@@ -16,7 +16,7 @@ for n,names in SHEETS.items():
 s=cv2.imread(str(O/'sticker.webp')); cx,cy,r=306,78,29; q=cv2.resize(s[cy-r-2:cy+r+2,cx-r-2:cx+r+2],(186,186),interpolation=cv2.INTER_CUBIC); m=np.zeros((186,186),np.uint8); cv2.circle(m,(93,93),86,255,-1,cv2.LINE_AA); cv2.imwrite(str(O/'star.webp'),np.dstack([q,m]),[cv2.IMWRITE_WEBP_QUALITY,92])
 # the furniture up close: KC's sheets of nine with black lines between
 on=[(3,416),(421,833),(838,1251)]
-for f,names in(('level2/closeups.png','scope tank box suits drain fridge screen hollow drawer'),('closeups, level 1.png','under drip curtain jars fingers tools crate stool papers')):
+for f,names in(('level2/closeups.png','scope tank box suits drain fridge screen hollow drawer'),('closeups, level 1.png','under drip curtain jars fingers tools crate stool papers'),('level3/closeups.png','tunnel lightbox sono glass eye syringe aprons sheet hand')):
   im=cv2.imread('assets/source/'+f)
   for i,k in enumerate(names.split()):
     (a,b),(c,d)=on[i%3],on[i//3]; cv2.imwrite(str(O/f'{k}.webp'),cv2.resize(im[c+2:d-2,a+2:b-2],(405,405),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,90])
