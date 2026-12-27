@@ -22,11 +22,12 @@ function at(k, x, y, {v = 1, wall = false, wet = .35, rate = 1, reach = 4} = {})
   if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan(x); f.connect(p); p.connect(g) } else f.connect(g); const r = make(wet, room); g.connect(r); s.start(0, ...cues[k]); s.onended = () => { g.disconnect(); r.disconnect() }
 }
 function step(kind, wet) { at(kind, me[0], me[1], {v: STEP*(.85+Math.random()*.3), wet: .22, rate: .93+Math.random()*.14}); if (wet > .15) at('wet', me[0], me[1], {v: .5*wet, wet: .1, rate: .9+Math.random()*.2}) }
-function hear(t, x, y, how, tubes, rooms) {   // every frame. tubes = [x, y, brightness] of the lamps near you; rooms() gives a place somebody could be
+function hear(t, x, y, how, tubes, rooms, own) {   // own: this floor has its own air (sounds.js), so no vents and nobody in the next room
+    // every frame. tubes = [x, y, brightness] of the lamps near you; rooms() gives a place somebody could be
   me = [x, y]; mode = how; if (!isOn()) { if (master) master.gain.setTargetAtTime(0, c.currentTime, .1); return } load(); if (!master || t-last < .09 && t >= last) return; last = t
   let n = 0, side = 0; for (const [a, b, k] of tubes) { const q = k*(1+(k < .9 ? .5 : 0))/(1+(far(a, b)/2.4)**2); n += q; side += q*pan(a) } const T = c.currentTime
   master.gain.setTargetAtTime(LOUD*DUCK[how], T, .25); hum.g.gain.setTargetAtTime(HUM*Math.min(1, n*.55), T, .06); if (dull.pan) dull.pan.setTargetAtTime(n ? side/n*.8 : 0, T, .15)
-  if (how === 'walk' && (next -= .1) < 0) { next = FAR[0]+Math.random()*(FAR[1]-FAR[0]); const p = rooms(), k = ['door_far', 'drag', 'knock', 'pace', 'pace', 'drag'][Math.floor(Math.random()*6)]; if (p) at(k, p[0], p[1], {v: k === 'door_far' ? 1.1 : 1.5, wall: true, wet: .8, reach: 9, rate: .88+Math.random()*.2}) }
+  air.g.gain.setTargetAtTime(own ? 0 : AIR, T, .6); if (how === 'walk' && !own && (next -= .1) < 0) { next = FAR[0]+Math.random()*(FAR[1]-FAR[0]); const p = rooms(), k = ['door_far', 'drag', 'knock', 'pace', 'pace', 'drag'][Math.floor(Math.random()*6)]; if (p) at(k, p[0], p[1], {v: k === 'door_far' ? 1.1 : 1.5, wall: true, wet: .8, reach: 9, rate: .88+Math.random()*.2}) }
 }
 sig.addEventListener('abort', () => { dead = true; if (!master) return; const T = c.currentTime; master.gain.cancelScheduledValues(T); master.gain.setTargetAtTime(0, T, .12); for (const q of [hum, air]) q.s.stop(T+.8) })
 return {hear, at, step, get ready() { return !!master }}

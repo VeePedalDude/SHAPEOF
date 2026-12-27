@@ -101,5 +101,6 @@ function survey(cv, w, me) {
   const [x, y] = M(at(...me)); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-17); g.lineTo(x+14, y+11); g.lineTo(x-14, y+11); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-11); g.lineTo(x+9, y+8); g.lineTo(x-9, y+8); g.fill(); return (a, b) => M(at(a, b))
 }
 const found = (x, y, w) => { const q = isles.map(q => { const [a, b] = M(q.mid); return [Math.hypot(a-x, b-y), q] }).sort((a, b) => a[0]-b[0])[0]; return q[0] < 46 && (w.plan || w.seen.has(q[1].id)) ? {name: q[1].name, seen: w.seen.has(q[1].id)} : null }
-return {tints, L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
+const SCANNERS = props.filter(p => p.k === 'mri').map(p => [p.x, p.y, 1]); const sources = () => ({RADIOLOGY_VESSEL_FLOW_LOOP: vessels.filter(v => v.k === 1).flatMap(v => v.ends.map(e => [...e.p, 1])), RADIOLOGY_MRI_IDLE_LOOP: SCANNERS})          // what can be heard from where
+return {tints, sources, L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
 }

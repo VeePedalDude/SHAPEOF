@@ -24,7 +24,7 @@ function make(tier) {                         // grown from the bottom, a row at
 const curve = (g, a, b, k = 1) => { const m = (a.py+b.py)/2; if (k >= 1) { g.moveTo(a.px, a.py); g.bezierCurveTo(a.px, m, b.px, m, b.px, b.py) } else { g.moveTo(a.px, a.py); for (let i = 1; i <= 12; i++) g.lineTo(...along(a, b, k*i/12)) } }
 function along(a, b, t) { const m = (a.py+b.py)/2, u = 1-t; return [u*u*u*a.px+3*u*u*t*a.px+3*u*t*t*b.px+t*t*t*b.px, u*u*u*a.py+3*u*u*t*m+3*u*t*t*m+t*t*t*b.py] }
 const fork = q => { while (q.kids.length === 1) q = q.kids[0]; return q }          // the next place there is a choice, or the end
-function play(o, ok, {el, wait, sfx, calm, board: b, hurt, vitality, words: Q}) {
+function play(o, ok, {el, wait, sfx, snd = (k, old) => sfx(...old), more, calm, board: b, hurt, vitality, words: Q}) {
   const cv = el('canvas', {width: W*2, height: H*2, role: 'img', 'aria-label': 'An angiogram: a tree of vessels'}), g = cv.getContext('2d'), line = el('p', {className: 'word', role: 'status', textContent: Q.ready}), vit = el('output', {}), L = el('button', {textContent: Q.left}), R = el('button', {textContent: Q.right}), I = el('button', {className: 'dye'}), quit = el('button', {className: 'quit', textContent: Q.quit})
   const way = []; for (let c = b.at; c.up; c = c.up) way.unshift(c); let lit = 0, busy = false, gone = false, tip = null, bad = null, flash = 0, t = 0, last = 0, done = false
   const read = () => { vit.textContent = 'Vitality '+vitality(); I.textContent = `${Q.inject} (-${DYE})`; L.disabled = R.disabled = busy || !b.seen; I.disabled = busy }
@@ -38,14 +38,14 @@ function play(o, ok, {el, wait, sfx, calm, board: b, hurt, vitality, words: Q}) 
   ;(function frame(ms) { if (gone || (last && !cv.isConnected)) return; const s = ms/1000 || 0, dt = Math.min(.05, last ? s-last : 0); last = s || last; t += dt; flash = Math.max(0, flash-dt*2); draw(); requestAnimationFrame(frame) })(0)
   const slide = async (from, to, secs) => { const a = performance.now(); for (;;) { const k = Math.min(1, (performance.now()-a)/1000/secs); lit = mix(from, to, k); if (k === 1) return; await wait(.016) } }
   async function inject() {
-    if (busy || done) return; busy = true; read(); sfx('admin', 1.2); if (!hurt(DYE)) return end('down'); read(); line.textContent = Q.look; await slide(0, 1, .35); await wait(b.look); await slide(1, 0, .6); b.seen++; busy = false; line.textContent = Q.dark; read()
+    if (busy || done) return; busy = true; read(); snd('RADIOLOGY_CONTRAST_INJECT', ['admin', 1.2]); if (!hurt(DYE)) return end('down'); read(); line.textContent = Q.look; await slide(0, 1, .35); await wait(b.look); await slide(1, 0, .6); b.seen++; busy = false; line.textContent = Q.dark; read()
   }
   async function push(q, secs) { tip = {a: q.up, b: q, k: 0}; const a = performance.now(); while (tip.k < 1) { tip.k = Math.min(1, (performance.now()-a)/1000/secs); await wait(.016) } way.push(q); b.at = q; tip = null }
   async function pull(to) { while (b.at !== to) { const q = way.pop(); tip = {a: q.up, b: q, k: 1}; const a = performance.now(); while (tip.k > 0) { tip.k = Math.max(0, 1-(performance.now()-a)/1000/.12); await wait(.016) } tip = null; b.at = q.up } }
   async function steer(i) {
-    if (busy || done || !b.seen || b.at.kids.length < 2) return; busy = true; read(); const from = b.at; let q = from.kids[i]; sfx('cursor_click'); await push(q, .3); while (q.kids.length === 1) { q = q.kids[0]; await push(q, .22) }
-    if (!q.true) { flash = 1; sfx('damage', 1.4); line.textContent = Q.wrong; const alive = hurt(b.hurt); read(); if (!alive) return end('down'); await wait(.5); await pull(from); busy = false; read(); return }
-    if (q === b.clot) { done = true; b.at = q; sfx('mechanical_unlock', 1.4); line.textContent = Q.done; slide(0, 1, .5); await wait(.5); sfx('success'); await wait(1.1); return end(true) }
+    if (busy || done || !b.seen || b.at.kids.length < 2) return; busy = true; read(); const from = b.at; let q = from.kids[i]; snd('RADIOLOGY_GUIDEWIRE_ADVANCE', ['cursor_click']); await push(q, .3); while (q.kids.length === 1) { q = q.kids[0]; await push(q, .22) }
+    if (!q.true) { flash = 1; snd('RADIOLOGY_GUIDEWIRE_WRONGTURN', ['damage', 1.4]); line.textContent = Q.wrong; const alive = hurt(b.hurt); read(); if (!alive) return end('down'); await wait(.5); await pull(from); busy = false; read(); return }
+    if (q === b.clot) { done = true; b.at = q; more ? sfx('lub', 1.3) : sfx('mechanical_unlock', 1.4); line.textContent = Q.done; slide(0, 1, .5); await wait(.5); if (!more) sfx('success'); await wait(1.1); return end(true) }
     sfx('lub', 1); busy = false; read()
   }
   const end = v => { gone = true; ok(v) }, safe = f => f.catch(() => {})

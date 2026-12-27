@@ -1,0 +1,26 @@
+THE SHAPE IT WANTS US IN | BATCH 01 | RADIOLOGY
+24-bit PCM / 48 kHz. Preview: two repetitions per loop; one second silence between assets.
+Name | Length (s) | Peak (dBFS) | Channels | Preview start (mm:ss.mmm) | Loop seam step / interior RMS step
+
+TSIWUI_AMB_RADIOLOGY_VOID_LOOP_01_V01.wav | 32.000 | -9.00 | 2 | 00:00.000 | 0.0131
+TSIWUI_MEC_RADIOLOGY_VESSEL_FLOW_LOOP_01_V01.wav | 8.000 | -9.00 | 1 | 01:05.000 | 0.0004
+TSIWUI_MEC_RADIOLOGY_MRI_IDLE_LOOP_01_V01.wav | 6.000 | -9.00 | 1 | 01:22.000 | 0.0009
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_01_V01.wav | 0.170 | -3.00 | 1 | 01:35.000 | —
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_02_V01.wav | 0.200 | -3.00 | 1 | 01:36.170 | —
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_03_V01.wav | 0.160 | -3.00 | 1 | 01:37.370 | —
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_04_V01.wav | 0.220 | -3.00 | 1 | 01:38.530 | —
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_05_V01.wav | 0.190 | -3.00 | 1 | 01:39.750 | —
+TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_06_V01.wav | 0.180 | -3.00 | 1 | 01:40.940 | —
+TSIWUI_ANM_RADIOLOGY_VESSEL_ENTER_01_V01.wav | 0.700 | -3.00 | 1 | 01:42.120 | —
+TSIWUI_ANM_RADIOLOGY_VESSEL_RIDE_LOOP_01_V01.wav | 4.000 | -9.00 | 2 | 01:43.820 | 0.1034
+TSIWUI_ANM_RADIOLOGY_VESSEL_EXIT_01_V01.wav | 0.900 | -3.00 | 1 | 01:52.820 | —
+TSIWUI_MEC_RADIOLOGY_CONTRAST_INJECT_01_V01.wav | 2.200 | -3.00 | 1 | 01:54.720 | —
+TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_ADVANCE_01_V01.wav | 0.350 | -3.00 | 1 | 01:57.920 | —
+TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_ADVANCE_02_V01.wav | 0.350 | -3.00 | 1 | 01:59.270 | —
+TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_ADVANCE_03_V01.wav | 0.350 | -3.00 | 1 | 02:00.620 | —
+TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_WRONGTURN_01_V01.wav | 0.800 | -3.00 | 1 | 02:01.970 | —
+TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_WRONGTURN_02_V01.wav | 0.800 | -3.00 | 1 | 02:03.770 | —
+TSIWUI_ANM_RADIOLOGY_BLOCKAGE_CLEAR_01_V01.wav | 3.100 | -3.00 | 1 | 02:05.570 | —
+
+Validation: exact PCM format, durations, channels and peak targets checked; loop wraps are circularly synthesized and measured at the join; one-shot starts/ends and DC checked; variation pairs checked for non-identical waveform.
+All sounds are original layered DSP synthesis, not recordings.
