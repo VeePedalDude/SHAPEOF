@@ -23,7 +23,7 @@ def occlude(walls,props,L,P,skip,me):
         v*=1-.95*s
     return v
 
-def bake(buf,walls,props,lamps,img,atlas_path,glow_path,valid):
+def bake(buf,walls,props,lamps,img,atlas_path,glow_path,valid,wet=None):
     A,B,Z,N,hid,E,X=buf; H,W=A.shape; tiles=[]
     for q in lamps:
         i=q['i']; r=q['r']; col=np.array(q['c'],np.float32); x,y=q['at']; x0,x1=max(0,int(x-r*17)),min(W,int(x+r*17)); y0,y1=max(0,int(y-r*8.5-50)),min(H,int(y+r*8.5+8)); s=slice(y0,y1),slice(x0,x1)
@@ -47,6 +47,7 @@ def bake(buf,walls,props,lamps,img,atlas_path,glow_path,valid):
         if q.get('plane'):
             yb=q['base'][1]; xb=q['base'][0]; m=N[s]==0; streak=np.exp(-((xx-xb)/4.2)**2)*np.exp(-((yy-(yb+18))/13)**2); g+=np.where(m,.34*streak*np.minimum(1,lum*2.2),0)*(.75+.25*np.sin(xx*2.1+yy*.7))
         if q['plane'] is None and not q.get('painted'): m=N[s]==0; g+=np.where(m,.13*np.exp(-((xx-x)/9)**2-((yy-y)/15)**2),0)
+        if wet is not None: g+=wet[s]*np.clip(lum*1.5,0,1)**1.4          # fresh blood catches the lamp
         g=np.where(valid[s],g,0); gl=g[...,None]*col; keep=(rgb.max(2)>.012)|(gl.max(2)>.012)
         if not keep.any(): tiles.append(None); continue
         ys,xs=np.nonzero(keep); c=slice(ys.min(),ys.max()+1),slice(xs.min(),xs.max()+1); tiles.append((x0+xs.min(),y0+ys.min(),rgb[c],gl[c]))

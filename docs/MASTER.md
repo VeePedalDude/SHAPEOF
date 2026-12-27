@@ -61,6 +61,7 @@ KC's list of things to come back to: `docs/TODO.md`.
 | Furniture | near the end of `tools/level/build_level.py` |
 | What is on a room's walls and floor | the two lists at the top of `tools/level/detail.py` |
 | Room light: colours, brightness, how many lamps fail | top of `tools/level/light.py` |
+| Dark corners, beams, red bounce, wet blood | top of `tools/level/air.py` |
 | Shadows, dust, how dark, floor shine (live) | top of `opening/light.js` |
 | Enemies, items, statuses, numbers, FIT amounts, debt prices, fight lines | `opening/battle/combat.json` |
 | How a fight runs | `opening/battle.js` |

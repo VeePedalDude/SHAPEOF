@@ -676,7 +676,7 @@ function scenery() {
   if (my.beaten) g.drawImage(art.lv_after, L.after[0]*S, L.after[1]*S, art.lv_after.width*S, art.lv_after.height*S)
   if (cab.open > .01) shaft()
   for (const d of w.doors) leaf(d)
-  C.found.forEach(([k, a, b], i) => { if (my.found.has(i) || Ward.veil(a, b)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0', u = calm.matches ? 0 : Math.max(0, Math.sin(clock*2+i*1.7)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); if (u > .8) { g.fillStyle = '#fff'; g.fillRect(x+3*S, y-9*S, S, 3*S); g.fillRect(x+2*S, y-8*S, 3*S, S) } })
+  C.found.forEach(([k, a, b], i) => { if (my.found.has(i) || Ward.veil(a, b)) return; const [x, y] = Ward.at(a, b), c = C.items[k].gag ? '#b9a27a' : C.items[k].vitality ? '#a8483a' : '#7d95a0'; g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-5*S, y, 10*S, S); g.fillStyle = '#17130f'; g.fillRect(x-4*S, y-7*S, 8*S, 7*S); g.fillStyle = c; g.fillRect(x-3*S, y-6*S, 6*S, 5*S); g.fillStyle = '#e8dcc0'; g.fillRect(x-2*S, y-5*S, 4*S, 2*S); })
   for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
   // now the light. People are lit and cast shadows on their own, so they come after
   const folk = [lamps.person('you', me.x, me.y, 144, 128, [me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0], FOOT[chosen][1]], q => q.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, 0, 0, 144, 128))]
@@ -686,13 +686,17 @@ function scenery() {
   folks().forEach((q, i) => join(q.id, q.x, q.y, 130, 150, [leaning(q) ? 58 : 72, 140], figure(q, i, T)))
   if (guard) folk.push(lamps.person('guard', guard.x, guard.y, 170, 179, [85, 168], c => c.drawImage(art.guard, guard.f*200, 0, 200, 210, 0, 0, 170, 178.5)))
   const beat2 = calm.matches ? 1 : .82+.18*Math.sin(clock*3), spots = glows.map(([x, y, red]) => [x, y+3*S, 24, red ? '255,52,36' : '70,230,120', red ? .5*beat2 : .34])
-  { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 34, '90,235,170', calm.matches ? .3 : .26+.07*Math.sin(clock*7)*Math.sin(clock*2.3)]) }          // the monitor in the Treatment Room
+  { const [x, y] = Ward.at(L.chair[0]-5.2, L.chair[1]-2); spots.push([x, y-26*S, 40, '90,235,170', calm.matches ? .3 : pulse2()]) }          // the monitor in the Treatment Room
   { const [x, y] = Ward.at(L.lift[0], L.lift[1]); spots.push([x, y-38*S, 26, '255,46,34', .4*beat2]); if (cab.open > .02) spots.push([x+10*S, y-4*S, 60*cab.open+4, '255,226,170', .75*cab.open]) }          // over the elevator, and what comes out of it
   { const [x, y] = Ward.pt([1092, 838]); spots.push([x, y, 30, '255,50,36', .42*beat2]) }                                                                                         // the stair sign
   if (my.fit >= C.fit.portal) for (const m of L.mirrors) if (!Ward.veil(m.a, m.b+1)) { const [x, y] = Ward.at(m.a, m.b); spots.push([x, y-16*S, 34, '255,40,28', .42*beat2]) }          // open mirrors
-  C.found.forEach(([, a, b], i) => { if (!my.found.has(i) && !Ward.veil(a, b)) { const [x, y] = Ward.at(a, b); spots.push([x, y-3*S, 13, '255,236,200', .30]) } }); for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at); spots.push([x, y-4*S, 20, '255,226,150', .95]) }
-  lamps.lay(g, folk, spots); for (const q of glows) bead(...q)
+  L.lights.forEach((q, i) => { const n = lamps.power[i]; if (q.mood === 'fail' && n > .06 && n < .6) { const [a, b, z] = q.pos; spots.push([((a-b)*12+L.origin[0])*S, ((a+b)*6+L.origin[1]-z)*S, 17, '255,96,28', .55]) } })          // a failing tube glows orange before it catches
+  lamps.lay(g, folk, spots); for (const q of glows) bead(...q); glints()
   for (const f of folk) lamps.mirror(g, f); screens(); for (const q of crowd) if (!q.near) stand(q); figures = folk
+}
+function glints() {                                      // things you can pick up are lit by the room and nothing else (KC: light comes from things in the world). A sparkle now and then is all that gives them away
+  const star = (x, y) => { g.fillStyle = '#fff'; g.fillRect(x, y-S, S, 3*S); g.fillRect(x-S, y, 3*S, S) }, on = n => !calm.matches && Math.sin(clock*2+n) > .8
+  C.found.forEach(([, a, b], i) => { if (!my.found.has(i) && !Ward.veil(a, b) && (calm.matches || on(i*1.7))) { const [x, y] = Ward.at(a, b); star(x+3*S, y-8*S) } }); L.keys.forEach((k, i) => { if (my.keys.includes(k.id) || guarded(k)) return; const [x, y] = Ward.at(...k.at); g.fillStyle = '#f6d670'; for (const [a, b, c, e] of [[-4, -7, 4, 1], [0, -6, 5, 1]]) g.fillRect(x+a*S, y+(b+(calm.matches ? 0 : Math.round(Math.sin(clock*2.4))))*S, c*S, e*S); if (calm.matches || Math.sin(clock*3+i) > .5) star(x+4*S, y-8*S) })
 }
 const stand = ({f, id}) => { Touch(g, id+(reaching === id ? me.x > f.x+6 ? 'l' : 'r' : ''), f.body, [0, 0, f.w, f.h], f.w, f.h, f.x-f.foot[0], f.y-f.foot[1]); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) }
 // ---- small movement: nothing in the ward keeps quite still ----
@@ -717,6 +721,7 @@ function stir() {                                        // drawn before the lig
     if (f < fall) { const e = f/fall; g.fillStyle = kind === 'iv' ? '#e8b8a8' : '#cfe6ee'; g.fillRect(x*S, (a+(b-a)*e*e)*S, S*.8, S*(kind === 'iv' ? 1.6 : 1.2)) } else if (kind !== 'iv' && f < fall+.22) { g.fillStyle = `rgba(220,240,248,${.7*(1-(f-fall)/.22)})`; g.fillRect((x-1.2)*S, b*S, 3.2*S, .7*S) }
     if (f >= fall && fell.get(i) !== n) { if (fell.has(i) && Math.hypot(x-me.x/S, (b-me.y/S)*2) < 170) amb.at(kind, x, b, {v: kind === 'iv' ? .30 : .55, wall: Ward.space(...Ward.tile(x*S, (b+14)*S)) !== w.here && !k, wet: .5}); fell.set(i, n) } })
 }
+const pulse2 = () => { const f = my.current_vitality/my.maximum_vitality, u = clock/(f > .5 ? 1.07 : f > .25 ? .53 : .36)%1; return .22+.05*Math.sin(clock*31)+.34*Math.exp(-((((u+.5)%1-.5)/.07)**2)) }          // its light jumps with your heart
 function screens() {                                     // the monitor in the Treatment Room. The heart on it is yours
   const f = my.current_vitality/my.maximum_vitality, T = f > .5 ? 1.07 : f > .25 ? .53 : .36, W = 9.5; for (const [x, y] of L.screens) { if (Math.abs(x*S-cam.x)*cam.k > innerWidth/2+80) continue; g.save(); g.transform(S, -.27*S, 0, S, (x+1.5)*S, (y+5.2)*S); g.fillStyle = '#04120c'; g.fillRect(0, 0, W, 8); g.strokeStyle = '#123d2a'; g.lineWidth = .25; g.beginPath(); for (let i = 2; i < W; i += 2.4) { g.moveTo(i, 0); g.lineTo(i, 8) } g.moveTo(0, 4); g.lineTo(W, 4); g.stroke()
     const head = (clock/T/2%1)*W, up = i => { const q = (i/W*2)%1; return q < .1 ? 0 : q < .16 ? -.8 : q < .22 ? .3 : q < .28 ? -3.1 : q < .36 ? 1.5 : q < .5 ? 0 : q < .62 ? -.7 : 0 }; for (let i = 0; i < W; i += .25) { const old = ((head-i+W)%W)/W; g.fillStyle = `rgba(110,255,170,${Math.max(0, 1-old*1.25)})`; const a = 4+up(i), b = 4+up(i+.25); g.fillRect(i, Math.min(a, b), .35, Math.abs(a-b)+.45) } g.restore() }

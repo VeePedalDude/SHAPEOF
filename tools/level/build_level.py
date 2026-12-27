@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the whole connected level from plan.json: one picture, what hides what, where you can walk, doors, keys and furniture. Run from the repo root."""
-import json, sys, cv2, numpy as np; from pathlib import Path; sys.path.insert(0,'tools/level'); import kit, light as LT, detail as DT; from kit import D,H
+import json, sys, cv2, numpy as np; from pathlib import Path; sys.path.insert(0,'tools/level'); import kit, light as LT, detail as DT, air as AIR; from kit import D,H
 O=Path('game/title/opening/level'); O.mkdir(exist_ok=True); plan=json.loads(Path('tools/level/plan.json').read_text()); SP=plan['spaces']; rng=np.random.default_rng(12)
 A0,B0,A1,B1=(f(s['rect'][i] for s in SP) for f,i in((min,0),(min,1),(max,2),(max,3))); pad=8
 OX=int(np.ceil((B1-A0)*12))+pad; OY=int(np.ceil(-min(s['rect'][0]+s['rect'][1] for s in SP)*6))+H+pad; W=int(np.ceil((A1-B0)*12))+OX+pad; HH=int(np.ceil(max(s['rect'][2]+s['rect'][3] for s in SP)*6))+OY+pad+70
@@ -222,8 +222,9 @@ x0,y0=int(round(PXO)),int(round(PYO)); PL=[((230,400),(135,293),7.5,.72,'buzz'),
 for (x,y),q,r,v,m in PL:
     x,y=x/4+x0,y/4+y0; s_=(x-OX)/12; q_=(y-OY)/6; LAMPS.append(dict(i=len(LAMPS),painted=True,pos=((s_+q_)/2,(q_-s_)/2,30 if q else 56),plane=None,c=(1.,.94,.80),v=v,r=r,at=(x,y),mood=m,slope='a',**({'lamp':(q[0]/4+x0,q[1]/4+y0)} if q else {})))
 LAMPS[-8]['slope']='b'
-LIGHTS=LT.bake((PA,PB,PZ,PN,hid,PE,PX_),WALLS,[p for p in PROPS if p[4]>0],LAMPS,img,O/'light.webp',O/'glow.webp',PN>=0)
-cv2.imwrite(str(O/'after.png'),np.dstack([np.clip(AFTER['img']*1.32,0,255),255*((np.abs(AFTER['img']-AFTER['was']).max(2)>.6)&(hid[AFTER['box']]==AFTER['under']))]).astype(np.uint8));          # only what changed, and nothing that stands in front
+MEET=AIR.shade(PA,PB,PZ,PN,WALLS,PROPS,STAINS); WETS=AIR.wet(img,PN,np.isin(own,[i+1 for i,s in enumerate(SP) if s.get('kind') in('boss','unlisted')])); img*=MEET                                   # the dark where things meet
+LIGHTS=LT.bake((PA,PB,PZ,PN,hid,PE,PX_),WALLS,[p for p in PROPS if p[4]>0],LAMPS,img,O/'light.webp',O/'glow.webp',PN>=0,WETS); AIR.beams(PA,PB,PZ,PN,LAMPS,LIGHTS,(OX,OY),O/'air.webp')
+cv2.imwrite(str(O/'after.png'),np.dstack([np.clip(AFTER['img']*1.32*MEET[AFTER['box']],0,255),255*((np.abs(AFTER['img']-AFTER['was']).max(2)>.6)&(hid[AFTER['box']]==AFTER['under']))]).astype(np.uint8));          # only what changed, and nothing that stands in front
 cv2.imwrite(str(O/'floor.png'),np.dstack([np.zeros((HH,W,3),np.uint8),((PN==0)|((PN==5)&FLOORP())).astype(np.uint8)*255])); LT.preview(np.clip(img,0,255),LIGHTS,O/'light.webp',O/'glow.webp','/tmp/op/lit.png')
 secret=[]                                                                       # a black cover for each hidden place, taken off when it appears
 for q in plan['secrets']:
