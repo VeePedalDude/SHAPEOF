@@ -174,7 +174,7 @@ def nurse_down(old=draw[-1][1]):
 draw[-1]=(draw[-1][0],nurse_down)
 for u in(.08,.2,.8,.92): prop('cabinet',*C('boss',u,.06),(.5,.85),(.7,.7))
 for v in(.25,.45,.7): prop('machine',*C('boss',.05,v),(.5,.8),(.7,.7))
-bed('boss',.24,.62); bed('boss',.8,.62,'bed2'); prop('trolley',*C('boss',.33,.2),(.5,.82),(.9,.8)); prop('trays',*C('boss',.68,.2),(.5,.85),(.6,.5)); prop('stand',*C('boss',.14,.5),(.5,.95),(.4,.4),shadow=False); light(*C('boss',.5,.42),SID['boss'],z=56,v=1.1,m='buzz',r=10); light(*C('treat',.5,.5),SID['treat'],z=56,v=1.1,m='steady',r=6)
+bed('boss',.24,.62); prop('trolley',*C('boss',.33,.2),(.5,.82),(.9,.8)); prop('trays',*C('boss',.68,.2),(.5,.85),(.6,.5)); prop('stand',*C('boss',.14,.5),(.5,.95),(.4,.4),shadow=False); light(*C('boss',.5,.42),SID['boss'],z=56,v=1.1,m='buzz',r=10); light(*C('treat',.5,.5),SID['treat'],z=56,v=1.1,m='steady',r=6)
 for i,a,b,k in(('h2',-13,-33.2,'cart'),('h2',5.2,-33.3,'drawers'),('h2',20.5,-33.2,'trolley'),('h3',21.8,-3,'cart'),('h3',21.8,17,'drawers'),('h6',4.3,22.8,'trolley'),('h9',-14,12.8,'cart'),('h10',-29.2,-20,'drawers'),('h10',-29.2,-2,'cart'),('lift',-26,-37,'cabinet')): prop(k,a,b,(.5,.82),(.8,.6))
 # rooms that are not there at first
 prop('bed',*C('unl',.32,.34),(.5,.72),(1.7,1.1)); prop('bed2',*C('unl',.36,.78),(.5,.72),(1.7,1.1)); prop('stand',*C('unl',.12,.55),(.5,.95),(.4,.4),shadow=False); prop('machine',*C('unl',.08,.2),(.5,.8),(.7,.7)); prop('box6',*C('unl',.8,.2),(.5,.7),(.6,.6))

@@ -8,11 +8,12 @@ const pictures = {
   wallL: () => paint(512, 512, g => { g.fillStyle = WHITE; g.fillRect(0, 0, 512, 512); for (const x of [0, 128, 256, 384]) { const q = g.createLinearGradient(x, 0, x+128, 0); q.addColorStop(0, 'rgba(255,255,255,.35)'); q.addColorStop(.5, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(90,86,120,.14)'); g.fillStyle = q; g.fillRect(x, 0, 128, 512) } lines(g, [0, 128, 256, 384, 512].map(x => [x, 0, x, 512]), LINE, 3); g.fillStyle = '#aeabbf'; g.fillRect(0, 468, 512, 44); g.fillStyle = '#f2f0f8'; g.fillRect(0, 466, 512, 4); g.fillStyle = '#c4c1d2'; g.fillRect(0, 0, 512, 22); lines(g, [[0, 23, 512, 23]], LINE, 2) }),
   tileL: () => paint(512, 768, g => { for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const v = 214+((i*7+j*13)%5)*3; g.fillStyle = `rgb(${v-2},${v-3},${v+7})`; g.fillRect(i*128, j*128, 128, 128) } g.fillStyle = '#8f8da0'; for (const [i, j] of [[1, 4], [3, 1]]) { g.globalAlpha = .35; g.fillRect(i*128, j*128, 128, 128); g.globalAlpha = 1 } lines(g, [0,1,2,3,4].map(i => [i*128, 0, i*128, 768]).concat([0,1,2,3,4,5,6].map(j => [0, j*128, 512, j*128])), '#a9a6ba', 2.5) }),
   ceilL: () => paint(256, 256, g => { g.fillStyle = '#d3d1de'; g.fillRect(0, 0, 256, 256); lines(g, [[0,0,256,0],[0,0,0,256],[128,0,128,256],[0,128,256,128]], '#a5a2b5', 3); g.fillStyle = '#8e8ba0'; for (const x of [12, 116, 140, 244]) for (const y of [12, 116, 140, 244]) g.fillRect(x-1.5, y-1.5, 3, 3) }),
+  readL: HuntKit.monitor('readout', [120, 226, 255]),
   liftL: () => paint(256, 512, g => { const q = g.createLinearGradient(0, 0, 256, 0); q.addColorStop(0, '#8d90a2'); q.addColorStop(.3, '#c9cbd8'); q.addColorStop(.5, '#a4a6b7'); q.addColorStop(.75, '#cfd1dd'); q.addColorStop(1, '#8d90a2'); g.fillStyle = q; g.fillRect(0, 0, 256, 512); g.fillStyle = '#5d5b6e'; g.fillRect(126, 0, 4, 512); lines(g, [[0,0,256,0],[2,0,2,512],[254,0,254,512]], '#e8e6f0', 8) }),
 }
 // name: [picture or none, its colour, shine, how deep it looks]
-const SKINS2 = {wallA: ['wallL', [1,1,1], .5, 0], wallB: ['wallL', [1,1,1], .5, 0], floor: ['tileL', [1,1,1.02], .5, 0], ceil: ['ceilL', [.92,.92,.95], .1, 0], doorR: ['liftL', [1,1,1], 1, 0],
-  cream: [null, [.70,.69,.78], .5, 0], steel: [null, [.44,.45,.53], 1.6, 0], rust: [null, [.44,.45,.53], 1.2, 0], linen: [null, [.78,.77,.84], .05, 0], ticking: [null, [.66,.65,.73], .05, 0], suit: [null, [.80,.80,.86], .15, 0], wood: [null, [.62,.61,.70], .7, 0], rubber: [null, [.045,.045,.06], .5, 0], ink: [null, [.02,.02,.03], .4, 0],
+const SKINS2 = {wallA: ['wallL', [1,1,1], .5, .8], wallB: ['wallL', [1,1,1], .5, .8], floor: ['tileL', [1,1,1.02], .6, .8], ceil: ['ceilL', [.92,.92,.95], .1, .8], doorR: ['liftL', [1,1,1], 1, .6],
+  cream: [null, [.70,.69,.78], .5, 0], steel: ['pipe', [1.7,1.75,2.0], 1.8, .3], rust: [null, [.44,.45,.53], 1.2, 0], linen: ['sheet', [2.9,2.9,3.1], .05, .8], ticking: ['sheet', [2.5,2.5,2.75], .05, .6], suit: ['sheet', [3.0,3.0,3.2], .25, .9], wood: [null, [.62,.61,.70], .7, 0], rubber: ['leather', [.20,.20,.27], .6, .6], ink: [null, [.02,.02,.03], .4, 0],
   card: [null, [.52,.51,.60], .1, 0], file: [null, [.72,.64,.46], .06, 0], paper: [null, [.85,.84,.88], .05, 0], glass: [null, [.40,.56,.62], 2.2, 0], brass: [null, [.45,.45,.52], 1.5, 0], guest: [null, [.012,.035,.045], .2, 0], dweller: [null, [.012,.035,.045], .2, 0]}
 const GLOWS = {neon: [.24,.72,1], screen: [.10,.50,.62], blue: [.16,.70,1.1]}          // things that shine by themselves
 function build({A, B, HALL, DA, DB, H, at, face, cube, tube, soft, surf, block, shade, solid, shadow, wall, ground, castor, cabinet, cart, basin, chair, lamp, lamps, plate, seeded}) {
@@ -68,7 +69,7 @@ function build({A, B, HALL, DA, DB, H, at, face, cube, tube, soft, surf, block, 
   }
   const computer = () => {                                                 // 1.6 x .75, you sit at +z
     cube('wood', 0, .7, 0, 1.6, .75, .75); cube('cream', 1.1, 0, .05, 1.56, .7, .7); cube('cream', .03, 0, .05, .08, .7, .7); for (let k = 0; k < 3; k++) { cube('cream', 1.12, .08+k*.205, .7, 1.54, .27+k*.205, .715, {cast: false}); tube('steel', [1.26, .18+k*.205, .73], [1.40, .18+k*.205, .73], .008) }
-    cube('cream', .4, .75, .1, .92, .86, .56); cube('cream', .43, .88, .1, .89, 1.27, .5); cube('ink', .465, .925, .5005, .855, 1.235, .503, {cast: false}); face('screen', [.48, .94, .506], [.84, .94, .506], [.48, 1.22, .506]); cube('cream', .4, .75, .58, .9, .775, .73); for (let r = 0; r < 4; r++) cube('card', .42, .775, .595+r*.032, .88, .782, .618+r*.032, {cast: false}); block(0, 0, 1.6, .77)
+    cube('cream', .4, .75, .1, .92, .86, .56); cube('cream', .43, .88, .1, .89, 1.27, .5); cube('ink', .465, .925, .5005, .855, 1.235, .503, {cast: false}); surf('read', (u, v) => [.48+.36*u, .94+.28*v, .506], 1, 1, [1, 1], [0, 0, 1]); cube('cream', .4, .75, .58, .9, .775, .73); for (let r = 0; r < 4; r++) cube('card', .42, .775, .595+r*.032, .88, .782, .618+r*.032, {cast: false}); block(0, 0, 1.6, .77)
   }
   const box = () => {                                                      // the glove box, 1.4 x .7
     cube('cream', 0, 0, 0, 1.4, .8, .7); cube('cream', 0, .8, 0, 1.4, 1.62, .06); for (const x of [0, 1.36]) cube('cream', x, .8, .06, x+.04, 1.5, .5); cube('cream', 0, 1.5, .06, 1.4, 1.62, .46); cube('cream', 0, .8, .62, 1.4, .9, .7); face('glow', [.3, 1.495, .2], [1.1, 1.495, .2], [.3, 1.495, .3]); surf('pane', (u, v) => [.04+1.32*u, .9+.6*v, .68-.22*v], 1, 1, [1, 1], [0, .3, .95])
@@ -81,5 +82,5 @@ function build({A, B, HALL, DA, DB, H, at, face, cube, tube, soft, surf, block, 
   plate('OBSERVATION', .014, 2.24, -10.35, 'z', 1); plate('GOWNING', 2.586, 2.24, -4.8, 'z', -1)
   return {suits: [A[0]+2.25, A[1]+.45], bed: [A[2]-1.2, -4.0], fridge: [A[0]+2.2, A[3]-.5], scope: [B[0]+2.55, B[1]+.45], cabinet: [B[2]-1.7, B[1]+.95]}
 }
-return {pictures, skins: SKINS2, glows: GLOWS, build, gas: [.80, 1, .10]}
+return {pictures, skins: SKINS2, glows: GLOWS, build, gas: [.80, 1, .10], plain: {steel: .92, linen: .90, ticking: .90, suit: .90}, flat: {read: 'readL'}}
 })()
