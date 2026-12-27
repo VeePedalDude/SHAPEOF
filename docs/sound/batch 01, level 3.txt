@@ -1,0 +1,203 @@
+SOUND DESIGN REQUEST: BATCH 01
+Project: The Shape It Wants Us In (file prefix TSIWUI)
+Return: 19 WAV files, 1 preview MP3 and 1 list, together in a single ZIP
+
+WHAT THIS IS
+You are the sound designer for a cosmic horror hospital game played in a web browser, mostly on phones. You need no other information than this page. The game is seen from above at an angle, in detailed pixel art. The tone is calm, polite and clinical, over something very wrong. It is dry and sometimes funny. The horror comes from procedure and machinery, never from jump scares.
+
+This batch is for level 3, the imaging floor. It is a set of broken hospital rooms floating like islands in a dark space that looks like a giant angiogram, a scan of blood vessels. Glowing vessels as thick as corridors join the islands, and the player travels through them. Some are blocked and must be cleared.
+
+HOW THE GAME PLAYS THESE SOUNDS
+- The game adds distance, left and right position and room echo itself. Keep files dry unless an entry says otherwise.
+- Most players use phone speakers, which cannot play much below about 200 Hz. Every low sound needs something audible between 200 Hz and 1 kHz as well.
+- Music plays underneath, slow and wide, in D minor. Anything with a pitch should use D, F or A, unless an entry says otherwise.
+
+TECHNICAL RULES
+- WAV, 48 kHz, 24-bit. Mono unless an entry says stereo.
+- One-shots: peaks at about -3 dBFS, no silence longer than 5 ms at the start, and a clean fade to silence at the end.
+- Loops: peaks no higher than -9 dBFS. The last sample must run into the first with no click, dip or bump.
+- No clipping, no constant offset, no unintended background noise.
+- Original work only. If you create sounds with code, build each from several layers with different behavior. Don't reuse one recipe with new numbers. Don't use recordings or sample libraries.
+
+CHECK BEFORE RETURNING
+1. Measure the length, peak level and channels of every file and compare them with this page.
+2. Join each loop to itself and check that the seam cannot be seen or measured.
+3. Check that variations differ from one another in more than volume.
+4. Fix anything that fails. If something cannot be made well, say so plainly instead of sending a weak file.
+
+RETURN
+- One ZIP named TSIWUI_BATCH01.zip holding the 19 WAV files with exactly the names below.
+- TSIWUI_BATCH01_PREVIEW.mp3: every sound once, in order, with one second of silence between them. Play each loop twice so the seam can be heard.
+- TSIWUI_BATCH01_LIST.txt: for each file, its name, length, peak level, and its start time in the preview.
+- Never rename a file. If a sound is remade later, raise V01 to V02 and keep the rest of the name.
+
+============================================================
+A. THE PLACE
+============================================================
+
+1. ASSET ID: TSIWUI_AMB_RADIOLOGY_VOID_LOOP_01_V01.wav
+PURPOSE: Tells the player they have left the building. Levels 1 and 2 have rooms and air vents. Here the floor hangs in open space.
+TRIGGER: Plays the whole time the player walks on level 3, underneath everything else.
+SOUND SOURCE: Supernatural. The sound of a very large vessel system seen on a scan: no wind and no room, only slow pressure.
+ACOUSTIC DESCRIPTION: A bed around 45 to 110 Hz that swells very slowly. Above it, a thin band of soft noise from 300 to 900 Hz, like fluid heard through a chest wall. Very faint glassy partials between 2 and 5 kHz that drift in and out one at a time. Keep 900 Hz to 2 kHz nearly empty, because speech and other sounds sit there. Any pitched part uses D, A or F.
+TEMPORAL STRUCTURE: No clear events. Three swells of different lengths (about 7, 11 and 14 seconds) overlap, so it never seems to repeat. The end must flow into the start.
+LISTENING PERSPECTIVE: Huge and all around. The low part is centered. The noise and glassy parts drift slowly between left and right.
+EMOTIONAL INTENT: Weightless and watched. Calm enough to stand in for ten minutes.
+DURATION: 32 seconds
+PLAYBACK TYPE: Seamless stereo loop
+PROCESSING: May have its own sense of space, since the game adds none to this one. No obvious echoes.
+VARIATIONS: 1
+EXCLUSIONS: No wind, no spaceship engine, no choir, no whispers, no thunder, no heartbeat (the game has its own).
+
+2. ASSET ID: TSIWUI_MEC_RADIOLOGY_VESSEL_FLOW_LOOP_01_V01.wav
+PURPOSE: Lets the player hear where an open vessel is before seeing it. Blocked vessels are silent, so this means "this way is open".
+TRIGGER: Loops at the mouth of every lit vessel and gets louder as the player walks up to it.
+SOUND SOURCE: Organic and mechanical at once: glowing contrast dye running through a blood vessel as thick as a corridor.
+ACOUSTIC DESCRIPTION: Smooth wet flow between 180 and 700 Hz with a slow swirl. A faint electric shimmer at 3 to 6 kHz on top. A soft push of pressure at 70 to 90 Hz about once every 1.6 seconds.
+TEMPORAL STRUCTURE: Steady, with five gentle swells across the loop, like lights passing through it.
+LISTENING PERSPECTIVE: Mono, close, about one meter away and just below floor level.
+EMOTIONAL INTENT: Inviting and slightly wrong. Warm, like something alive.
+DURATION: 8 seconds
+PLAYBACK TYPE: Seamless mono loop, positioned by the game
+PROCESSING: Dry
+VARIATIONS: 1
+EXCLUSIONS: No river, no water tap, no bubbles, no toilet or drain sounds, no birds or nature.
+
+3. ASSET ID: TSIWUI_MEC_RADIOLOGY_MRI_IDLE_LOOP_01_V01.wav
+PURPOSE: Gives the MRI room a machine that is on, though nobody turned it on.
+TRIGGER: Loops at the MRI machine and gets louder as the player comes near.
+SOUND SOURCE: Mechanical: the cold pump and coils of an MRI scanner at rest.
+ACOUSTIC DESCRIPTION: A dry double chirp at about 1.1 kHz and 1.4 kHz with a rubbery thump at 90 Hz under it, repeating every 1.5 seconds. Between them, a steady hum at 60 and 120 Hz and a thin hiss of cold gas above 5 kHz.
+TEMPORAL STRUCTURE: Exactly four cycles. In the third cycle the second chirp comes slightly late, as if it was listening.
+LISTENING PERSPECTIVE: Mono, about two meters away, facing the tunnel.
+EMOTIONAL INTENT: Patient. Bored. Waiting for somebody to lie down.
+DURATION: 6 seconds
+PLAYBACK TYPE: Seamless mono loop, positioned by the game
+PROCESSING: Dry
+VARIATIONS: 1
+EXCLUSIONS: No loud scanning noise (that is kept for a boss), no alarm beeps, no science fiction power-up.
+
+4. ASSET ID: TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_01_V01.wav
+   through TSIWUI_FOL_RADIOLOGY_STONETILE_STEP_06_V01.wav (6 files)
+PURPOSE: Tells the player this floor is broken stone with nothing under it.
+TRIGGER: Each time a foot lands on level 3. This is only the floor. The game adds a separate sound for each character's own way of moving.
+SOUND SOURCE: Physical: cracked hospital tile on a slab of concrete, hanging in space.
+ACOUSTIC DESCRIPTION: A short hard contact from 700 Hz to 3 kHz, a small hollow knock at about 160 Hz, and in some variations two or three grains of grit at 4 to 7 kHz falling away afterwards.
+TEMPORAL STRUCTURE: Attack under 5 ms. The body is gone by 90 ms. Any grit ends by 200 ms.
+LISTENING PERSPECTIVE: Mono, heard from standing height.
+EMOTIONAL INTENT: Exposed. The floor is thin.
+DURATION: 0.15 to 0.22 seconds each
+PLAYBACK TYPE: One-shot, picked at random
+PROCESSING: Dry
+VARIATIONS: 6, clearly different in weight, brightness and grit, and all equally loud
+EXCLUSIONS: No boots or high heels, no wood, no squeaks, no echo.
+
+============================================================
+B. RIDING A VESSEL
+============================================================
+
+5. ASSET ID: TSIWUI_ANM_RADIOLOGY_VESSEL_ENTER_01_V01.wav
+PURPOSE: The body stops being a body and becomes part of the dye.
+TRIGGER: The moment the player steps into an open vessel, just before the ride starts.
+SOUND SOURCE: Supernatural and organic: a person drawn into a vein.
+ACOUSTIC DESCRIPTION: A quick inward rush of wet noise falling from 2.5 kHz to 250 Hz. A soft valve flap at 0.25 seconds, felt at 110 Hz. High frequencies close off at the end, as if going under.
+TEMPORAL STRUCTURE: Builds for 0.25 seconds, flaps shut, then leaves a muffled tail that fades by the end.
+LISTENING PERSPECTIVE: Mono, from inside the listener's own head.
+EMOTIONAL INTENT: Swallowed gently, by something that does this all day.
+DURATION: 0.7 seconds
+PLAYBACK TYPE: One-shot
+PROCESSING: Dry, but the muffling is part of the sound
+VARIATIONS: 1
+EXCLUSIONS: No splash, no gulp, no cartoon suction, no scream.
+
+6. ASSET ID: TSIWUI_ANM_RADIOLOGY_VESSEL_RIDE_LOOP_01_V01.wav
+PURPOSE: Speed and closeness inside the vessel.
+TRIGGER: Loops during the ride, which lasts 1.5 to 3 seconds. The game fades it in and out.
+SOUND SOURCE: Organic: blood and dye moving past the ears at high speed.
+ACOUSTIC DESCRIPTION: Thick flowing noise from 120 to 800 Hz that wobbles about three times a second. Wall ripples pass from one ear to the other. A sub layer at 50 to 60 Hz. Almost nothing above 3 kHz.
+TEMPORAL STRUCTURE: Even energy from start to end, with six ripples across the loop.
+LISTENING PERSPECTIVE: Stereo, from inside the flow, with walls close on both sides.
+EMOTIONAL INTENT: Carried. Fast, but not in control.
+DURATION: 4 seconds
+PLAYBACK TYPE: Seamless stereo loop
+PROCESSING: Muffled as if underwater, with no added echo
+VARIATIONS: 1
+EXCLUSIONS: No wind, no rocket or car, no roller coaster, no heartbeat (the game adds one).
+
+7. ASSET ID: TSIWUI_ANM_RADIOLOGY_VESSEL_EXIT_01_V01.wav
+PURPOSE: The body comes back, and the player knows the ride is over.
+TRIGGER: The moment the player steps out at the far end.
+SOUND SOURCE: Organic and physical: pushed out of a vein onto cold tile.
+ACOUSTIC DESCRIPTION: A soft pressure release opening from 300 Hz up to 4 kHz, then a dull wet landing at 95 Hz. Two or three droplets of dye tick on tile at 2 to 5 kHz.
+TEMPORAL STRUCTURE: Opens for 0.15 seconds, lands at 0.2 seconds, and the droplets finish by 0.8 seconds.
+LISTENING PERSPECTIVE: Mono, at the listener's own feet.
+EMOTIONAL INTENT: Returned, with something missing.
+DURATION: 0.9 seconds
+PLAYBACK TYPE: One-shot
+PROCESSING: Dry
+VARIATIONS: 1
+EXCLUSIONS: No pop, no cork, no cartoon spit, no vomiting.
+
+============================================================
+C. CLEARING A BLOCKED VESSEL (a puzzle where a wire is steered through a scan from memory)
+============================================================
+
+8. ASSET ID: TSIWUI_MEC_RADIOLOGY_CONTRAST_INJECT_01_V01.wav
+PURPOSE: Contrast dye goes in, and the hidden picture lights up. It also costs the player health.
+TRIGGER: When the player presses Inject. The picture lights up at the same moment, then fades.
+SOUND SOURCE: Mechanical, then organic: a power injector pushing dye into an arm.
+ACOUSTIC DESCRIPTION: A small motor whirr rising from 240 to 420 Hz with a faint plastic ratchet. Then a warm bloom spreads: soft noise opening from 400 Hz to 5 kHz over a quiet D and A.
+TEMPORAL STRUCTURE: Motor for 0.5 seconds, bloom to its peak at 0.8 seconds, then a slow fade as the dye thins.
+LISTENING PERSPECTIVE: Mono, close, at arm's length.
+EMOTIONAL INTENT: A warm flush that should not feel this nice.
+DURATION: 2.2 seconds
+PLAYBACK TYPE: One-shot
+PROCESSING: Dry
+VARIATIONS: 1
+EXCLUSIONS: No syringe squelch, no magical chime, no alarm.
+
+9. ASSET ID: TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_ADVANCE_01_V01.wav
+   through TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_ADVANCE_03_V01.wav (3 files)
+PURPOSE: The wire has moved forward safely by one branch.
+TRIGGER: Each correct turn left or right.
+SOUND SOURCE: Mechanical: a coiled steel wire sliding inside a vessel wall.
+ACOUSTIC DESCRIPTION: A tight metallic slither from 2 to 6 kHz, made of many tiny ridges passing quickly. It ends in a soft touch at 220 Hz.
+TEMPORAL STRUCTURE: Slides for 0.25 seconds, then a short soft stop.
+LISTENING PERSPECTIVE: Mono, very close, as if held in the fingers.
+EMOTIONAL INTENT: Precise and held-breath.
+DURATION: 0.35 seconds each
+PLAYBACK TYPE: One-shot, picked at random
+PROCESSING: Dry
+VARIATIONS: 3, with slightly different slide speeds
+EXCLUSIONS: No sword or knife, no zipper, no spring boing.
+
+10. ASSET ID: TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_WRONGTURN_01_V01.wav
+   through TSIWUI_MEC_RADIOLOGY_GUIDEWIRE_WRONGTURN_02_V01.wav (2 files)
+PURPOSE: The wire has gone the wrong way and hurt the player.
+TRIGGER: When the player picks the wrong branch and loses health.
+SOUND SOURCE: Physical: a wire tip pressing into a vessel wall that gives slightly.
+ACOUSTIC DESCRIPTION: The metallic slither stops dead. A stretched rubbery creak from 300 to 600 Hz, then a small deep thud at 70 Hz. A short, dry electronic error tone at 233 Hz (B flat), as if a monitor noticed.
+TEMPORAL STRUCTURE: Slither for 0.1 seconds, creak to 0.35, thud and tone together, gone by the end.
+LISTENING PERSPECTIVE: Mono, very close, from inside the body.
+EMOTIONAL INTENT: A private mistake that has been written down.
+DURATION: 0.8 seconds each
+PLAYBACK TYPE: One-shot
+PROCESSING: Dry
+VARIATIONS: 2, with a different creak in each
+EXCLUSIONS: No scream, no gore, no tearing flesh, no game-show buzzer.
+
+11. ASSET ID: TSIWUI_ANM_RADIOLOGY_BLOCKAGE_CLEAR_01_V01.wav
+PURPOSE: The clot is gone, and light runs through the whole vessel. The main reward sound on this floor.
+TRIGGER: When the puzzle is solved. Light travels along the vessel for 2.2 seconds while the camera follows it.
+SOUND SOURCE: Organic, then supernatural: a plug giving way and a long dark tube filling with light.
+ACOUSTIC DESCRIPTION: A dull plug release at 130 Hz with a soft crumble. Then flow noise rises from 200 Hz to 3 kHz, with glassy partials joining one by one on D, A, D and F. It settles on one breath of pressure at 80 Hz.
+TEMPORAL STRUCTURE: Release at 0.0, rising steadily to arrive at exactly 2.2 seconds, then a 0.9 second fade.
+LISTENING PERSPECTIVE: Mono, starting close and getting larger.
+EMOTIONAL INTENT: Relief that belongs to the building, not to you.
+DURATION: 3.1 seconds
+PLAYBACK TYPE: One-shot
+PROCESSING: Dry
+VARIATIONS: 1
+EXCLUSIONS: No victory fanfare, no choir, no sparkle, no plunger or drain sound.
+
+END OF BATCH 01. 11 sounds, 19 files.
