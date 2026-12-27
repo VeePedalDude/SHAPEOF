@@ -99,7 +99,7 @@ function survey(cv, w, me) {
   for (const q of gas) if (q.known) { box(q.rect, 0, q.on ? '#b6ec2c' : '#8fd0ff'); g.fillStyle = '#12131c'; g.font = '700 26px Silkscreen,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.n, X((q.rect[0]+q.rect[2])/2), Y((q.rect[1]+q.rect[3])/2)) }
   g.fillStyle = '#c0392b'; for (const k of w.trail) { const [a, b] = k.split(',').map(Number); g.fillRect(X(a)-2, Y(b)-2, 5, 5) }
   for (const k in doors) if (doors[k] > 0) { const [a, b] = L[k]; box([a-1.6, b-3, a+1.6, b], 5, '#8fd0ff'); box([a-1.6, b-3, a+1.6, b], 0, '#ffffff') }
-  const x = X(me[0]), y = Y(me[1]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-20); g.lineTo(x+17, y+15); g.lineTo(x-17, y+15); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-13); g.lineTo(x+11, y+11); g.lineTo(x-11, y+11); g.fill()
+  const x = X(me[0]), y = Y(me[1]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-20); g.lineTo(x+17, y+15); g.lineTo(x-17, y+15); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-13); g.lineTo(x+11, y+11); g.lineTo(x-11, y+11); g.fill(); return (a, b) => [X(a), Y(b)]
 }
 const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0, s = L.spaces.find(s => s.name && inR(s.rect, a, b) && shows(w, s)); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
 return {L, at, tile, free, floors, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, get napping() { return napping }, set napping(v) { napping = v }, doors, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}

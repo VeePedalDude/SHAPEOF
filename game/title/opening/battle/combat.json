@@ -740,10 +740,7 @@
           "There is not enough of you to file."
         ]
       },
-      {
-        "id": "visitors",
-        "name": "Visitor List"
-      },
+      {"id": "visitors", "name": "Visitor List", "lines": ["Everyone who has been to see you.", "Read it from Belongings. It shows where they are. They can tell when it is open."], "text": "Shows where everyone on this floor is.", "price": "They come closer while it is open.", "read": "Read it", "open": "They know you are looking.", "none": "Nobody has asked to see you on this floor.", "door": "Somebody has arrived.", "here": "HERE", "shut": "Put it away", "_": "steps: paces to a tile. first, every, warn: seconds before the first one moves, between moves, and between 'arrived' and having hold of you", "steps": 2, "first": 3, "every": 1.8, "warn": 2},
       {
         "id": "pass",
         "name": "Staff Elevator Pass"

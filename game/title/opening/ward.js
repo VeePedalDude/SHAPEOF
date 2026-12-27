@@ -70,7 +70,7 @@ function survey(cv, w, me, sheet, map) {
   for (const d of w.doors) { if (!d.known && !w.plan) continue; const x = X(d.at[0]), y = Y(d.at[1]), up = d.wall === 'a'
     g.fillStyle = INK; g.fillRect(...(up ? [x-W/2-1, y-13, W+2, 26] : [x-13, y-W/2-1, 26, W+2])); g.fillStyle = d.known ? d.locked ? '#7d1a13' : floor : DARK; g.fillRect(...(up ? [x-W/2-1, y-10, W+2, 20] : [x-10, y-W/2-1, 20, W+2]))
     if (!d.known) { g.fillStyle = '#b3a68f'; g.font = '44px VT323,monospace'; g.textAlign = 'center'; g.fillText('?', x, y+13) } else if (d.locked) { g.save(); g.translate(Math.round(x), Math.round(y)); if (up) g.rotate(Math.PI/2); g.drawImage(sheet, ...map.lock, -21, -14, 42, 28); g.restore() } }
-  you(X(me[0]), Y(me[1]))
+  you(X(me[0]), Y(me[1])); return (a, b) => [X(a), Y(b)]          // where a tile is on the drawing
 }
 const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0; if (inR(CELL, a, b) && w.seen.has('ward')) return {name: 'Protected Difference', seen: true}; const s = L.spaces.find(s => s.name && there(s) && (w.plan || w.seen.has(s.id)) && rects(s).some(r => inR(r, a, b))); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
 return {shown, veil, L, S, PAINTED, pt, un, at, tile, free, hides, space, name, byId, start, survey, found}
