@@ -20,6 +20,22 @@ q=pics['bare'][0]; k=q[:120,int(q.shape[1]*.5):]; lum=k[...,:3].max(2).astype(np
 # ---- his first island: everything outside its outline is painted vessels, which the game draws itself ----
 S=cv2.imread(str(SRC/'first island.png')); m=np.zeros(S.shape[:2],np.uint8); cv2.fillPoly(m,[np.array(P['outline'])],255); dark=(S.max(2)<30)&(cv2.dilate(m,np.ones((3,3)))>0); n,l,st,_=cv2.connectedComponentsWithStats(dark.astype(np.uint8),connectivity=4); m[np.isin(l,[i for i in range(1,n) if st[i,4]>60])&(np.arange(S.shape[0])[:,None]>P['under'])]=0
 ys,xs=np.where(m>0); x0,y0,x1,y1=xs.min(),ys.min(),xs.max()+1,ys.max()+1; K=P['first']; pics['proc']=(small(np.dstack([S,m])[y0:y1,x0:x1],K),x0,y0,K)
+# ---- the dark where walls meet the floor and each other, and which spots shine (KC: light comes from things in the world) ----
+CORNER=1.                                               # 0 = off
+SHINE={}
+for k,(im,X,Y,s) in pics.items():
+    h,w=im.shape[:2]; yy,xx=np.mgrid[:h,:w].astype(np.float32); keep=np.ones((h,w),np.float32); b=im[...,:3].astype(int)
+    if k!='bare':
+        f=[(float(a-X)*s,float(c-Y)*s) for a,c in P['shapes'][k]['floor']]; back=[(34,265),(382,143),(729,268)] if k=='proc' else [(x,y-9) for x,y in f[:3]]
+        for (ax,ay),(bx,by) in zip(back,back[1:]):
+            L2=(bx-ax)**2+(by-ay)**2; t=np.clip(((xx-ax)*(bx-ax)+(yy-ay)*(by-ay))/L2,0,1); d=np.hypot(xx-ax-t*(bx-ax),(yy-ay-t*(by-ay))*1.5); keep*=1-.26*np.exp(-(d/15)**1.3)*CORNER
+        x,y=back[1]; keep*=1-.26*np.exp(-np.abs(xx-x)/15)*np.clip((y+6-yy)/12,0,1)*CORNER
+    cold=((b[...,0]>205)&(b.min(2)>150)&(im[...,3]>200)); warm=((b[...,2]>215)&(b[...,0]<140)&(b[...,1]>110)&(im[...,3]>200)); out=[]
+    for m,c in((cold,'cold'),(warm,'warm')):
+        n,l,st,ce=cv2.connectedComponentsWithStats(cv2.dilate(m.astype(np.uint8),np.ones((7,7),np.uint8)))
+        for i in range(1,n):
+            if st[i,4]>140: out.append([int(ce[i][0]),int(ce[i][1]),c,int(st[i,2])])
+    SHINE[k]=out; keep=np.where(cold|warm,1,keep); im[...,:3]=np.clip(im[...,:3]*keep[...,None],0,255).astype(np.uint8); print(k,out)
 for k,(im,*_) in pics.items(): save(f'{k}.webp',im)
 # ---- the machines, on one sheet ----
 eq=sorted(cut(SRC/'equipment.png',9,2500),key=lambda q:(int((q[1]+q[2].shape[0]/2)//313),q[0])); names='ct mri desk films xray echo injector cabinet shield stretcher sink files'.split(); assert len(eq)==12; box={}; x=y=row=0; W=1000; put=[]
@@ -32,7 +48,7 @@ for q,x,y in put: A[y:y+q.shape[0],x:x+q.shape[1]]=q
 save('machines.webp',A)
 # ---- the plan: floors measured on KC's sheets, turned into each picture's own pixels ----
 shapes={}
-for k,(im,X,Y,s) in pics.items(): shapes[k]={'w':im.shape[1],'h':im.shape[0],**{f:[[round(float(a-X)*s,1),round(float(b-Y)*s,1)] for a,b in P['shapes'][k][f]] for f in('floor','edge')},**({'door':[round(float(P['shapes'][k]['door'][0]-X)*s,1),round(float(P['shapes'][k]['door'][1]-Y)*s,1)]} if 'door' in P['shapes'][k] else {})}
+for k,(im,X,Y,s) in pics.items(): shapes[k]={'w':im.shape[1],'h':im.shape[0],'shine':SHINE[k],**{f:[[round(float(a-X)*s,1),round(float(b-Y)*s,1)] for a,b in P['shapes'][k][f]] for f in('floor','edge')},**({'door':[round(float(P['shapes'][k]['door'][0]-X)*s,1),round(float(P['shapes'][k]['door'][1]-Y)*s,1)]} if 'door' in P['shapes'][k] else {})}
 plan={'shapes':shapes,'machines':box,'islands':P['islands'],'vessels':P['vessels']}
 (OUT/'plan.js').write_text('// Made by tools/level3/build_level3.py from tools/level3/plan.json. Change it there.\nwindow.LEVEL3 = '+json.dumps(plan,separators=(',',':'))+'\n')
 if 'show' in sys.argv:

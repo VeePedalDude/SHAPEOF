@@ -6,6 +6,7 @@ P=json.loads(Path('tools/level2/plan.json').read_text()); SP=P['spaces']; load=l
 # ---- values to tweak ----
 HW,HH=40,20.8                  # half a floor tile, in picture pixels (measured on the painting)
 H=147; DIM=.86; ROOM_DIM=.90   # wall height; how dark walls and floors are before the lamps; the same for the painting, which has its own light
+CORNER=1.                     # how dark it gets where walls, floors and furniture meet (0 = off)
 BLUE=(255,170,40)              # blue, green, red
 CH=512; RIM=26                 # size of one square of the picture; how deep the floor's front edge is
 # -------------------------
@@ -78,7 +79,7 @@ for poly in([q(-1.5,-1.5,170),q(18.9,-1.2,170),q(19.4,-.8),q(19.2,19),q(17,20.5,
 mal=np.where(keep>0,mal,0).astype(np.uint8)
 def painting():
     ys,xs=slice(py0,py0+941),slice(px0,px0+1672); m=mal>0; r=img[ys,xs]; r[m]=main[m]; solid[ys,xs][m]=255; painted[ys,xs][m]=True; DEEP[ys,xs][m]=-999
-painted=np.zeros((HT,W),bool)
+painted=np.zeros((HT,W),bool); MEET=np.zeros((HT,W),np.float32); CORNERS=[s['rect'][:2] for s in SP if len(s.get('walls',''))>1]          # MEET: the dark where a wall meets the floor or another wall
 # ---- walls ----
 def hidden(pl,c,t):
     for k in np.arange(.4,H/HH/2+.2,.4):
@@ -86,14 +87,14 @@ def hidden(pl,c,t):
         if any(s['rect'][0]<a<s['rect'][2] and s['rect'][1]<b<s['rect'][3] for s in SP if not s['id'].endswith('_in')): return True
     return False
 def put(p,x0,y0,d=None):
-    h,w=p.shape[:2]; ya,xa,yb,xb=max(0,y0),max(0,x0),min(HT,y0+h),min(W,x0+w); s=slice(ya,yb),slice(xa,xb); c=p[ya-y0:yb-y0,xa-x0:xb-x0]; m=c[...,3]>0; img[s][m]=c[...,:3][m]; solid[s][m]=255; painted[s][m]=False; DEEP[s][m]=d if d is not None else DEEP[s][m]
+    h,w=p.shape[:2]; ya,xa,yb,xb=max(0,y0),max(0,x0),min(HT,y0+h),min(W,x0+w); s=slice(ya,yb),slice(xa,xb); c=p[ya-y0:yb-y0,xa-x0:xb-x0]; m=c[...,3]>0; img[s][m]=c[...,:3][m]; solid[s][m]=255; painted[s][m]=False; MEET[s][m]=0; DEEP[s][m]=d if d is not None else DEEP[s][m]
 def lay(tex,pl,c,t0,t1,low=False,at=None):
     """a texture along a wall from t0 to t1. pl a: b runs, rising to the right"""
     n=int(round((t1-t0)*HW)); tw=tex.shape[1]
     for i in range(n):
         t=t1-(i+.5)/HW if pl=='a' else t0+(i+.5)/HW; x,y=pt(c,t) if pl=='a' else pt(t,c); u=i if at is not None else int((-t if pl=='a' else t)*HW)%tw; col=tex[:,min(u,tw-1)]
         if low: col=np.concatenate([col[:14],col[TALL-26:]])
-        x=int(np.floor(x)); y1=int(round(y))+1; y0=y1-len(col); m=col[:,3]>0; img[y0:y1,x][m]=col[m][:,:3]; solid[y0:y1,x][m]=255; painted[y0:y1,x][m]=False; DEEP[y0:y1,x][m]=c+t
+        x=int(np.floor(x)); y1=int(round(y))+1; y0=y1-len(col); m=col[:,3]>0; img[y0:y1,x][m]=col[m][:,:3]; solid[y0:y1,x][m]=255; painted[y0:y1,x][m]=False; DEEP[y0:y1,x][m]=c+t; near=min((t-(b0 if pl=='a' else a0) for a0,b0 in CORNERS if abs((a0 if pl=='a' else b0)-c)<.01 and t>=(b0 if pl=='a' else a0)-.05),default=9); z=np.arange(len(col))[::-1]; MEET[y0:y1,x][m]=(1-(1-.30*np.exp(-max(near,0)/.45))*(1-.20*np.exp(-z/11.)))[m]
 def cap(pl,c,t):
     """the end of a wall, where it stops towards you"""
     x0,x1,row=(54,80,R1) if pl=='a' else (693,717,R1); y0=min(top_at(x,*row) for x in range(x0+3,x1-3)); p=np.dstack([WF[y0:y0+H+30,x0:x1],wa[y0:y0+H+30,x0:x1]]); X,Y=pt(c,t) if pl=='a' else pt(t,c); ref=top_at(80,*row) if pl=='a' else top_at(692,*row); put(p,int(X-(x1-x0)) if pl=='a' else int(X),int(round(Y))+1-H-(ref-y0),c+t)
@@ -169,7 +170,11 @@ for q in P['gas']: a,b=q['lever']; BLOCKS.append([a-.4,b-.4,a+.4,b+.4])
 yy,xx=np.mgrid[0:lit.shape[0],0:lit.shape[1]].astype(np.float32)*4
 for x,y,pl in LAMPS:
     cx,cy=x+(70 if pl=='a' else -70),y+36; s=slice(max(0,int(cy-190)//4),int(cy+190)//4),slice(max(0,int(cx-330)//4),int(cx+330)//4); lit[s]+=.30*np.exp(-(((xx[s]-cx)/150)**2+((yy[s]-cy)/80)**2)); s=slice(max(0,int(y-210)//4),int(y+20)//4),slice(max(0,int(x-160)//4),int(x+160)//4); lit[s]+=.16*np.exp(-(((xx[s]-x)/60)**2+((yy[s]-(y-95))/42)**2))
-lum=cv2.resize(cv2.GaussianBlur(lit,(0,0),2),(W,HT)); lum=np.where(painted,ROOM_DIM,DIM*.92+np.minimum(lum,.34)).astype(np.float32)
+fy,fx=np.nonzero(fm&(DEEP<-900)&~painted); fs=(fy+.5-OY)/HH; fd=(fx+.5-OX)/HW; fA,fB=((fs+fd)/2).astype(np.float32),((fs-fd)/2).astype(np.float32); keepv=np.ones(len(fA),np.float32)
+for pl,c,lo,hi,_ in WALLS: u,t=(fA,fB) if pl=='a' else (fB,fA); m=(u>c-.05)&(u<c+2.4)&(t>lo-.02)&(t<hi+.02); d=np.maximum(u[m]-c,0); keepv[m]*=1-.26*np.exp(-d/.32)-.10*np.exp(-d/1.1)
+for r in BLOCKS: m=(fA>r[0]-1.4)&(fA<r[2]+1.4)&(fB>r[1]-1.4)&(fB<r[3]+1.4); d=np.hypot(np.maximum(np.maximum(r[0]-fA[m],fA[m]-r[2]),0),np.maximum(np.maximum(r[1]-fB[m],fB[m]-r[3]),0)); keepv[m]*=1-.24*np.exp(-d/.22)-.08*np.exp(-d/.7)
+MEET[fy,fx]=1-np.maximum(keepv,.42)
+lum=cv2.resize(cv2.GaussianBlur(lit,(0,0),2),(W,HT)); lum=(np.where(painted,ROOM_DIM,DIM*.92+np.minimum(lum,.34))*np.where(painted,1,1-MEET*CORNER)).astype(np.float32)
 for i in range(0,HT,256): img[i:i+256]=np.clip(img[i:i+256]*lum[i:i+256,:,None]*np.float32([1.02,1.,.985]),0,255).astype(np.uint8)
 for k in list(SPR):                                                             # the loose pieces match the picture they are drawn over
     if k not in('lamp_on',): SPR[k]=SPR[k].copy(); SPR[k][...,:3]=(SPR[k][...,:3]*(.9)).astype(np.uint8)
@@ -238,7 +243,7 @@ for pl,t in lo.items():                                                         
     cv2.imwrite(str(O/(f'{pl}.png' if len(pl)>1 else f'lift_{pl}.png')),o)
 E=P['escape']; mx,my=min(r[1][0] for r in E['rooms'])-1,min(r[1][1] for r in E['rooms'])-1; names=[r[0] for r in E['rooms']]
 ESC=dict(start=E['start'],exit=E['exit'],size=[max(r[1][2] for r in E['rooms'])-mx+1,max(r[1][3] for r in E['rooms'])-my+1],rooms=[[r[0],r[1][0]-mx,r[1][1]-my,r[1][2]-r[1][0],r[1][3]-r[1][1],r[2]] for r in E['rooms']],ways=[dict(a=names.index(w['a']),b=names.index(w['b']),x=w['at'][0]-mx,y=w['at'][1]-my,across=w['across'],door=w['door'],cells=[[a-mx,b-my] for a,b in w['cells']]) for w in E['ways']])
-data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],props=[[k,a,b,m] for k,a,b,m in P['props'] if k in('bench','tank','glove','rack','fridge','desk','bed','files')],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],start=P['start'],director=P['director'],assistant=P['assistant'],twin=P['twin'],store=P['store'])
+data=dict(escape=ESC,size=[W,HT],origin=[OX,OY],hw=HW,hh=HH,wall=H,chunk=CH,gutter=G,chunks=CHUNKS,paint=[px0,py0],spaces=[{k:s[k] for k in('id','name','rect','painted') if k in s} for s in SP],doors=DOORS,walls=WALLS,blocks=[[round(v,2) for v in b] for b in BLOCKS],covers=sorted(COVERS,key=lambda c:c[3]+c[4]+c[5]+c[6]),sheet=at,gas=P['gas'],props=[[k,a,b,m] for k,a,b,m in P['props'] if k in('bench','tank','glove','rack','fridge','desk','bed','files')],sinks=SINKS,mirrors=MIRRORS,chair=CHAIR,lifts=P['lifts'],lamps=[[round(float(x)),round(float(y)),p] for x,y,p in LAMPS],start=P['start'],director=P['director'],assistant=P['assistant'],twin=P['twin'],store=P['store'])
 (O/'plan.js').write_text('// Made by tools/level2/build_level2.py from tools/level2/plan.json. Change that file, not this one.\nwindow.LEVEL2 = '+json.dumps(data,separators=(',',':'),default=float)+'\n')
 cv2.imwrite('/tmp/l2.png',img); cv2.imwrite('/tmp/l2g.png',cv2.add(img,cv2.resize(np.clip(glow[...,None].astype(np.float32)/255*np.array(BLUE),0,255).astype(np.uint8),(W,HT))))
 print(len(CHUNKS),'squares',sum(p.stat().st_size for p in O.iterdir())//1024,'KB; walls',len(WALLS),'covers',len(COVERS))

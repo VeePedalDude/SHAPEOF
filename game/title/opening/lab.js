@@ -5,6 +5,9 @@ window.Lab = ({el, art, calm, file, sound, sfx, sig}) => {
 const HURT = 2, HURT_EVERY = .32              // Vitality the gas takes, and how often, in seconds
 const THICK = .20, PUFFS = 26                 // how thick the gas looks, and how many clouds to an area
 const GAS = [196, 240, 44], BLUE = [54, 176, 255]          // the two colours of the seams
+const RISE = .62, REACH = 2.1                 // how strongly the blue seams light people from the feet up, and from how many tiles away
+const SICK = 1.2, SPILL = 5.5                 // how green the gas turns people, and how far its light spills out of its area, in tiles
+const BEAM = .34                              // the light in the air under the wall lamps
 const GHOST = .42                             // how clearly you show through glass
 // -------------------------
 const L = LEVEL2, [OX, OY] = L.origin, HW = L.hw, HH = L.hh, H = L.wall, CH = L.chunk, GAP = L.gutter, BODY = .3, [PX, PY] = L.paint
@@ -52,6 +55,21 @@ function seams(g) {                                     // the seams inside gas 
     g.beginPath(); for (const [l, z] of [[far, 3], [far, q.top], [edge, -3]]) { g.moveTo(...at(...l[0], z)); g.lineTo(...at(...l[1], z)) } for (const [w, v] of [[15, .10], [7, .22], [2.4, .85]]) { g.lineWidth = w; g.strokeStyle = `rgba(${c},${v*beat})`; g.stroke() } }
   g.globalCompositeOperation = 'source-over'
 }
+// ---- what lights whom ----
+const EDGES = L.spaces.flatMap(({rect: [a0, b0, a1, b1]}) => [['a', a1, b0, b1], ['b', b1, a0, a1]]), blueWalls = WALLS.map(([p, c, lo, hi]) => [p, c, lo, hi])
+function tints(x, y) {                                  // the colours that fall on somebody standing at x, y
+  const [a, b] = tile(x, y), out = []; let l = 0, r = 0; const beat = pulse/.8
+  for (const [p, c, lo, hi] of blueWalls) { const u = p === 'a' ? a-c : b-c, t = p === 'a' ? b : a; if (u < 0 || u > REACH*2 || t < lo-.4 || t > hi+.4) continue; const n = Math.exp(-((u/REACH)**2)); if (p === 'a') l = Math.max(l, n); else r = Math.max(r, n) }          // the skirting behind you
+  for (const [p, c, lo, hi] of EDGES) { const u = p === 'a' ? c-a : c-b, t = p === 'a' ? b : a; if (u < 0 || u > REACH*2 || t < lo || t > hi || any(...(p === 'a' ? [c+.2, b] : [a, c+.2]))) continue; const n = Math.exp(-((u/REACH)**2))*.85; if (p === 'a') r = Math.max(r, n); else l = Math.max(l, n) }          // the edge of the floor in front
+  let green = 0, from = 0; for (const q of gas) { if (q.k < .02) continue; const [a0, b0, a1, b1] = q.rect, da = Math.max(a0-a, 0, a-a1), db = Math.max(b0-b, 0, b-b1), n = q.k*Math.max(0, 1-Math.hypot(da, db)/SPILL)**1.6; if (n > green) { green = n; const X = at((a0+a1)/2, (b0+b1)/2)[0]; from = da || db ? Math.max(-1, Math.min(1, (X-x)/90)) : 0 } }
+  if (l > .05) out.push({c: BLUE, n: l*RISE*beat*(1-green*.8), side: -1, low: true}); if (r > .05) out.push({c: BLUE, n: r*RISE*beat*(1-green*.8), side: 1, low: true})
+  if (green > .02) out.push({c: GAS, n: green*.3*(calm.matches ? 1 : .9+.1*Math.sin(T*4.2)), side: from, soak: green*SICK*.8}); return out
+}
+function spill(g) {                                     // the gas lights the floor and walls round it. It drains away with the gas
+  for (const q of gas) { if (q.k < .02) continue; const [a0, b0, a1, b1] = q.rect, [x, y] = at((a0+a1)/2, (b0+b1)/2), r = (Math.max(a1-a0, b1-b0)/2+SPILL)*HW*1.1; if (!inView(x, y, r)) continue
+    g.save(); g.translate(x, y-24); g.scale(1, .62); for (const [mode, c, a] of [['multiply', '200,226,120', .62], ['screen', GAS, .13]]) { const G = g.createRadialGradient(0, 0, r*.12, 0, 0, r); G.addColorStop(0, `rgba(${c},${a*q.k})`); G.addColorStop(.5, `rgba(${c},${a*q.k*.42})`); G.addColorStop(1, `rgba(${c},0)`); g.globalCompositeOperation = mode; g.fillStyle = G; g.fillRect(-r, -r, r*2, r*2) } g.restore() }
+}
+const beams = (g, k) => { for (const [x, y, p] of L.lamps) if (inView(x, y, 240)) Glow.cone(g, x, y-92, x+(p === 'a' ? 74 : -74), y+44, 74, '214,234,255', BEAM*k) }
 const blink = q => q.on, beacons = (g, only) => { for (const [k, x, y, a0, b0] of L.covers) { if (!k.startsWith('arch') || !inView(x+70, y+80, 160)) continue; const q = gas.find(q => k === 'arch_a' ? q.across === 'a' && (a0 === q.rect[0] || a0 === q.rect[2]) : q.across === 'b' && (b0 === q.rect[1] || b0 === q.rect[3])); if (!q || (only && only !== k+x)) continue; const on = blink(q), n = on ? 'lamp_on' : 'lamp_off', [, , w, h] = L.sheet[n], X = x+L.sheet[k][2]/2, Y = y+34; stamp(g, n, X-w/2, Y-h); if (on) { const r = 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = calm.matches ? .4 : .3+.2*Math.sin(T*6); g.drawImage(puff, X-r, Y-14-r, r*2, r*2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' } } }
 let hurt = 0, hiss = null, clouded = false
 function breath(v) {                                    // the hiss, louder the nearer you are
@@ -68,11 +86,11 @@ const pull = q => { q.on = false }          // and it stays off (KC)
 // ---- a frame, in two halves: room.js draws you in between ----
 const lifts = {up: 0, next: 0}; const doors = {twin: 0, store: 0}            // doors: how far each hidden door has appeared, 0 to 1
 function back(g, t, box, x, y) {
-  T = t; view = box; pulse = calm.matches ? .8 : .74+.16*Math.sin(t*1.7); const me = tile(x, y), sm = g.imageSmoothingEnabled; g.fillStyle = '#0e0e14'; g.fillRect(box[0]-2, box[1]-2, box[2]-box[0]+4, box[3]-box[1]+4); ground(g, ...box, pulse)
+  T = t; view = box; pulse = calm.matches ? .8 : .74+.16*Math.sin(t*1.7); const me = tile(x, y), sm = g.imageSmoothingEnabled; g.fillStyle = '#0e0e14'; g.fillRect(box[0]-2, box[1]-2, box[2]-box[0]+4, box[3]-box[1]+4); ground(g, ...box, pulse); spill(g)
   for (const q of L.lifts) if (lifts[q.id] > .02) { const im = pic['lift_'+q.wall], [X, Y] = at(...q.at); g.globalAlpha = lifts[q.id]; g.drawImage(im, X-im.width/2, Y-im.height+im.width*.26+1); g.globalAlpha = 1 }
   for (const k in doors) if (doors[k] > 0) { const white = doors[k], im = pic[k], [a, b] = L[k], [X, Y] = at(a, b); g.globalAlpha = white; g.drawImage(im, X-im.width/2, Y-im.height+im.width*.26+1); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.beginPath(); [[-1.05, 0], [-1.05, 104], [1.05, 104], [1.05, 0]].forEach(([i, z], k) => g[k ? 'lineTo' : 'moveTo'](...at(a+i, b, z))); for (const [w, v] of [[15, .10], [7, .22], [2.4, .85]]) { g.lineWidth = w; g.strokeStyle = `rgba(${BLUE},${v*pulse})`; g.stroke() } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }          // the hidden doors
   seams(g); beacons(g); g.imageSmoothingEnabled = true; clouds(g, false, me); g.imageSmoothingEnabled = sm
-  for (const q of things()) if (!ahead(q, me)) q.draw(g)
+  beams(g, .7); for (const q of things()) if (!ahead(q, me)) q.draw(g)
 }
 function floors(g) { g.beginPath(); for (const s of L.spaces) path(g, shape(s.rect)) }
 let extra = () => []
@@ -86,7 +104,7 @@ function front(g, x, y, you) {                          // whatever stands betwe
     if (q.desk ? !(x < DESK[0][0]+12 && y > DESK[0][1]) && y < edge(x) : ahead({r: q.foot}, me)) { list.push([q.desk ? me[0]+me[1]+.2 : q.foot[0]+q.foot[1]+3, () => redo(() => path(g, q.poly))]); if (q.glass) panes.push(...q.glass) } }
   for (const q of things()) if (ahead(q, me)) list.push([q.r[0]+q.r[1]+.8, () => q.draw(g)])
   list.sort((a, b) => a[0]-b[0]).forEach(q => q[1]()); if (panes.length) { g.save(); g.beginPath(); panes.forEach(p => path(g, p)); g.clip(); g.globalAlpha = GHOST; you(g); g.restore() }
-  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; clouds(g, true, me); g.imageSmoothingEnabled = sm
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; clouds(g, true, me); g.imageSmoothingEnabled = sm; beams(g, .3)
 }
 const ARC = DESK.slice(0, 8); function edge(x) { if (x <= ARC[0][0]) return ARC[0][1]; for (let i = 1; i < ARC.length; i++) if (x <= ARC[i][0]) { const [a, b] = ARC[i-1], [c, d] = ARC[i]; return b+(d-b)*(x-a)/(c-a) } return ARC.at(-1)[1] }          // the front of the curved desk at this x
 
@@ -102,5 +120,5 @@ function survey(cv, w, me) {
   const x = X(me[0]), y = Y(me[1]); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-20); g.lineTo(x+17, y+15); g.lineTo(x-17, y+15); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-13); g.lineTo(x+11, y+11); g.lineTo(x-11, y+11); g.fill(); return (a, b) => [X(a), Y(b)]
 }
 const found = (x, y, w) => { const a = x/Z+A0, b = y/Z+B0, s = L.spaces.find(s => s.name && inR(s.rect, a, b) && shows(w, s)); return s ? {name: s.name, seen: w.seen.has(s.id)} : null }
-return {L, at, tile, free, floors, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, get napping() { return napping }, set napping(v) { napping = v }, doors, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
+return {L, at, tile, free, floors, tints, EVERY: HURT_EVERY, set extra(f) { extra = f }, get down() { return down }, set down(v) { down = v }, get napping() { return napping }, set napping(v) { napping = v }, doors, space, name, byId, gas, load, back, front, tick, pull, survey, found, lifts, get clouded() { return clouded }}
 }

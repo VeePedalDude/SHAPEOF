@@ -5,6 +5,8 @@ window.Isles = ({el, art, calm, file, sig}) => {
 const BRANCHES = [4, 7], WANDER = 26          // side vessels on each big one (least, most); how far it wanders from a smooth curve, in pixels
 const LIT = '190,232,244', CORE = '236,252,255', DARK = '96,112,120', AMBER = '236,150,52'      // colours: a lit vessel, its middle, a blocked one, the blockage
 const BEADS = 5, FLOW = .09                   // lights drifting along a lit vessel, and how fast (lengths a second)
+const RISE = .5, FROM = 250                  // how strongly a lit vessel lights whoever stands by it, and from how far, in pixels
+const BEAM = .42                              // the light in the air under the lamps
 const DEEP = .35, NEBULA = .14                // how much the far vessels and the galaxy move when you do: 0 = not at all, 1 = with the floor
 // -------------------------
 const L = LEVEL3, HW = 40, HH = 23, at = (a, b, z = 0) => [(a-b)*HW, (a+b)*HH-z], tile = (x, y) => { const d = x/HW, s = y/HH; return [(s+d)/2, (s-d)/2] }
@@ -51,6 +53,24 @@ function ends(g, v) {                                    // its two ends, breaki
     if (!lit) { g.lineWidth = 15; g.strokeStyle = '#0b0f13'; g.stroke(p); g.lineWidth = 9; g.strokeStyle = '#3c474d'; g.stroke(p); g.lineWidth = 4; g.strokeStyle = '#171d21'; g.stroke(p); g.fillStyle = '#0b0f13'; g.beginPath(); g.ellipse(...up, 12, 7, 0, 0, 7); g.fill(); g.strokeStyle = '#4d5a61'; g.lineWidth = 2; g.stroke(); return }
     g.lineWidth = 15; g.strokeStyle = 'rgba(20,44,54,.7)'; g.stroke(p); g.globalCompositeOperation = 'lighter'; strokes(g, v, p, 1.25*beat); g.save(); g.translate(...up); g.scale(1, .55); dot(g, 0, 0, 62, .5*beat); dot(g, 0, 0, 26, .9); g.restore(); if (!calm.matches) { const u = (T*.55+v.n*.3+i*.5)%1; g.globalAlpha = (1-u)*.6; g.lineWidth = 2; g.strokeStyle = `rgba(${LIT},1)`; g.beginPath(); g.ellipse(...up, 10+u*34, (10+u*34)*.55, 0, 0, 7); g.stroke() } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' })
 }
+// ---- what lights whom (KC: light comes from things in the world) ----
+const SCREENS = {ct: [.5, .42, .5], mri: [.45, .5, .5], desk: [.55, .4, 1], films: [.5, .45, 1], echo: [.45, .2, .8], xray: [.2, .25, .5]}
+const LAMPS = isles.flatMap(q => (q.S.shine || []).map(([x, y, kind, w]) => { const [X, Y] = q.put([x, y]); return {x: X, y: Y, kind, w, isle: q.id, tube: kind === 'cold' && w > 38 && Y-q.at[1] < 230 && !(q.S.door && Math.abs(x-q.S.door[0]) < 110)} })), LOOKS = props.filter(p => SCREENS[p.k]).map((p, i) => { const [u, v, n] = SCREENS[p.k], [, , w, h] = L.machines[p.k]; return {x: p.x+(p.flip ? .5-u : u-.5)*w, y: p.y, n, i} })
+const beatOf = v => { if (calm.matches) return .8; let k = 0; for (let i = 0; i < BEADS; i++) { const t = (T*FLOW*900/v.len+i/BEADS)%1, d = Math.min(t, 1-t)*v.len; k = Math.max(k, 1-d/170) } return .62+.5*Math.max(0, k) }          // it swells as a light in the dye goes by
+const flick = i => calm.matches ? 1 : .86+.14*Math.sin(T*11+i*3)*Math.sin(T*3.7+i)
+function tints(x, y) {
+  const here = inside(x, y)?.id, out = [], sideOf = X => Math.max(-1, Math.min(1, (X-x)/70)), far = (X, Y) => Math.hypot(X-x, (Y-y)*1.7)
+  for (const v of vessels) { if (v.k < .02) continue; v.ends.forEach((e, i) => { if (e.isle !== here || (v.k < 1 && v.side !== i)) return; const n = Math.max(0, 1-far(...e.p)/FROM)**1.5*RISE*v.k*beatOf(v); if (n > .03) out.push({c: [150, 222, 246], n, side: sideOf(e.p[0]), low: true}) }) }
+  for (const q of LAMPS) { if (q.isle !== here) continue; const n = Math.max(0, 1-far(q.x, q.y+130)/190)**1.4*(q.kind === 'warm' ? .34 : .2); if (n > .02) out.push({c: q.kind === 'warm' ? [255, 158, 60] : [168, 214, 232], n, side: sideOf(q.x)}) }
+  for (const q of LOOKS) { const n = Math.max(0, 1-far(q.x, q.y)/150)**1.3*.34*q.n*flick(q.i); if (n > .02) out.push({c: [120, 200, 240], n, side: sideOf(q.x)}) } return out
+}
+const PR = 230, dish = el('canvas', {width: PR, height: PR}), dc = dish.getContext('2d'); function pools(g) {          // a lit vessel lights the floor round its mouth and the broken edge above it. A blocked one leaves its side dark until you clear it
+  for (const v of vessels) v.ends.forEach((e, i) => { const [x, y] = e.p; if (!seen(x-PR, y-PR, x+PR, y+PR)) return; const q = byId[e.isle], k = v.k === 1 ? 1 : v.side === i ? v.k : 0
+    const fill = (mode, c, a) => { dc.setTransform(1, 0, 0, 1, 0, 0); dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, PR, PR); dc.setTransform(.5, 0, 0, .5, PR/2, PR/2); dc.save(); dc.translate(q.at[0]+(q.flip ? q.S.w : 0)-x, q.at[1]-y); if (q.flip) dc.scale(-1, 1); dc.drawImage(pic[q.shape], 0, 0, q.S.w, q.S.h); dc.restore()          // only on the island itself
+      dc.globalCompositeOperation = 'source-in'; dc.translate(0, -16); dc.scale(1, .6); const G = dc.createRadialGradient(0, 0, 0, 0, 0, PR); G.addColorStop(0, `rgba(${c},${a})`); G.addColorStop(.35, `rgba(${c},${a*.45})`); G.addColorStop(.7, `rgba(${c},${a*.12})`); G.addColorStop(1, `rgba(${c},0)`); dc.fillStyle = G; dc.fillRect(-PR, -PR*2, PR*2, PR*4); g.save(); g.globalCompositeOperation = mode; g.imageSmoothingEnabled = true; g.drawImage(dish, x-PR, y-PR, PR*2, PR*2); g.restore() }
+    if (k < 1) fill('source-over', '6,9,13', .5*(1-k)); if (k > .02) fill('lighter', '84,156,184', .5*k*beatOf(v)) })
+}
+const beams = (g, k) => { for (const q of LAMPS) if (q.tube && seen(q.x-160, q.y-20, q.x+160, q.y+220)) { const s = byId[q.isle], post = s.shape === 'bare', d = post ? 0 : (q.x < s.at[0]+(s.flip ? 1-.47 : .47)*s.S.w) !== (s.shape === 'hall' && s.flip) ? 1 : -1; Glow.cone(g, q.x, q.y+4, q.x+d*42, q.y+(post ? 150 : 118), post ? 62 : 46, '150,206,232', BEAM*k) } }
 function machine(g, p) { const [u, v, w, h] = L.machines[p.k]; if (!seen(p.x-w, p.y-h, p.x+w, p.y+30)) return; Soft(g, p.x, p.cy+3, p.rx*1.42, p.ry*1.5, .7); g.save(); g.translate(p.x, p.y-h+12); if (p.flip) g.scale(-1, 1); g.drawImage(pic.machines, u, v, w, h, -w/2, 0, w, h); g.restore() }
 // ---- a frame, in two halves: room.js draws you in between ----
 const lift = {open: 0}
@@ -64,9 +84,9 @@ let extra = () => []; const things = () => [...props.map(p => ({y: p.cy, draw: g
 function back(g, t, box, x, y) {
   T = t; view = box; space3(g); for (const v of vessels) vessel(g, v)
   for (const q of isles) if (seen(q.at[0], q.at[1], q.at[0]+q.S.w, q.at[1]+q.S.h)) { g.save(); g.translate(q.at[0]+(q.flip ? q.S.w : 0), q.at[1]); if (q.flip) g.scale(-1, 1); g.drawImage(pic[q.shape], 0, 0, q.S.w, q.S.h); g.restore(); if (q.door && lift.open > 0) { const [a, b] = q.door; g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(a, b-60, 4, a, b-60, 120); G.addColorStop(0, `rgba(255,190,110,${.55*lift.open})`); G.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = G; g.fillRect(a-120, b-180, 240, 240); g.globalCompositeOperation = 'source-over' } }
-  for (const v of vessels) ends(g, v); for (const q of things()) if (q.y <= y) q.draw(g)
+  pools(g); for (const v of vessels) ends(g, v); beams(g, .7); for (const q of things()) if (q.y <= y) q.draw(g)
 }
-const front = (g, x, y) => { for (const q of things()) if (q.y > y) q.draw(g) }
+const front = (g, x, y) => { for (const q of things()) if (q.y > y) q.draw(g); beams(g, .3) }
 function floors(g) { g.beginPath(); for (const q of isles) { q.floor.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() } }
 function carried(g, x, y, trail) {                       // you, on the way: a light in the dye
   g.globalCompositeOperation = 'lighter'; trail.forEach(([a, b], i) => dot(g, a, b, 14+i*2.2, .10+.5*i/trail.length)); dot(g, x, y, 84, .8); dot(g, x, y, 34, 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
@@ -81,5 +101,5 @@ function survey(cv, w, me) {
   const [x, y] = M(at(...me)); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y-17); g.lineTo(x+14, y+11); g.lineTo(x-14, y+11); g.fill(); g.fillStyle = '#c0141a'; g.beginPath(); g.moveTo(x, y-11); g.lineTo(x+9, y+8); g.lineTo(x-9, y+8); g.fill(); return (a, b) => M(at(a, b))
 }
 const found = (x, y, w) => { const q = isles.map(q => { const [a, b] = M(q.mid); return [Math.hypot(a-x, b-y), q] }).sort((a, b) => a[0]-b[0])[0]; return q[0] < 46 && (w.plan || w.seen.has(q[1].id)) ? {name: q[1].name, seen: w.seen.has(q[1].id)} : null }
-return {L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
+return {tints, L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
 }

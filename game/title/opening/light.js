@@ -113,3 +113,23 @@ window.Touch = (() => {                                  // the dark under someb
     Soft(g, X+(a+b)/2, Y+y-1, r, Math.max(6, r*.42), .34*dark); for (const q of f) { const r = q.w*.56+5; Soft(g, X+q.x, Y+q.y-1, r, Math.max(3.5, r*.4), .72*dark) }
   }
 })()
+// ---- light on people where the picture has no lamps of its own: levels 2 and 3 (KC: light comes from things in the world) ----
+// Glow.person draws somebody with the colours that fall on them. parts: {c: [r, g, b], n: how strong, side: -1 from the left to 1 from the right, low: from the feet up, soak: how much it stains them instead of brightening them}
+window.Glow = (() => {
+  const flat = document.createElement('canvas'), body = document.createElement('canvas'), f = flat.getContext('2d'), b = body.getContext('2d')
+  function person(g, W, H, X, Y, draw, parts) {
+    for (const c of [flat, body]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H }
+    f.clearRect(0, 0, W, H); f.imageSmoothingEnabled = false; draw(f); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H); b.drawImage(flat, 0, 0)
+    for (const {c, n, side = 0, low, soak = 0} of parts) { if (n < .02) continue; const k = Math.min(1, n), x0 = W*(.5+.3*side), x1 = W*(.5-.24*side), G = () => low ? b.createLinearGradient(x0, H*.95, x1, H*.34) : b.createLinearGradient(W*(.5+.22*side), 0, W*(.5-.22*side)+.01, 0), end = low ? 0 : 1-.7*Math.abs(side)
+      if (soak) { const q = G(), t = v => `rgb(${c.map(u => Math.round(255-(255-u)*soak*k*v))})`; q.addColorStop(0, t(1)); q.addColorStop(1, t(end)); b.globalCompositeOperation = 'multiply'; b.fillStyle = q; b.fillRect(0, 0, W, H) }
+      const q = G(); q.addColorStop(0, `rgba(${c},${k})`); if (low) q.addColorStop(.45, `rgba(${c},${k*.36})`); q.addColorStop(1, `rgba(${c},${k*end})`); b.globalCompositeOperation = 'screen'; b.fillStyle = q; b.fillRect(0, 0, W, H) }
+    b.globalCompositeOperation = 'destination-in'; b.drawImage(flat, 0, 0); g.drawImage(body, X, Y)
+  }
+  const cones = new Map(); function cone(g, x, y, X, Y, wide, c, a) {     // light in the air: from a lamp at x, y down to a pool at X, Y
+    const w = Math.ceil(Math.abs(X-x)+wide*2+40), h = Math.ceil(Y-y+wide*.6+20), key = [w, h, X > x, wide, c].join(); let q = cones.get(key)
+    if (!q) { q = document.createElement('canvas'); q.width = w/2; q.height = h/2; const k = q.getContext('2d'); k.scale(.5, .5); const ox = X > x ? wide*.5+20 : w-wide*.5-20, tx = ox+(X-x), ty = Y-y, G = k.createLinearGradient(ox, 0, tx, ty); G.addColorStop(0, `rgba(${c},.9)`); G.addColorStop(.35, `rgba(${c},.42)`); G.addColorStop(1, `rgba(${c},0)`); k.fillStyle = G
+      for (let i = 0; i < 9; i++) { const u = (i+.5)/9*2-1, v = .55+.45*Math.cos(i*2.4); k.globalAlpha = .22*v; for (const s of [.30, .19, .10]) { k.beginPath(); k.moveTo(ox+u*22-3, 4); k.lineTo(ox+u*22+3, 4); k.lineTo(tx+(u+s)*wide, ty); k.lineTo(tx+(u-s)*wide, ty); k.fill() } } q.ox = ox; cones.set(key, q) }
+    g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = a; g.imageSmoothingEnabled = true; g.drawImage(q, x-q.ox, y, w, h); g.restore()
+  }
+  return {person, cone}
+})()
