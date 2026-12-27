@@ -7,7 +7,7 @@ const READ = .94                        // lines per second the contract and the
 const LETTERS = 8                       // longest signature
 const WRITE = [.35, 2.45, 2.8, 4.13]    // signature: pen lands, pen lifts, hand clear, next screen
 const VOL = {music: .9, sfx: .5}
-const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, returning: 84*60/66, weight: 84*60/66}, BEATS = {battle: 172, battle_back: 172, weight: 132}   // seconds in each piece of music
+const LAP = {authorization: 96, selection: 48, room: 76.8, keypad: 160/3, battle: 44.651136, battle_back: 44.651136, returning: 84*60/66, weight: 84*60/66, orders: 50.4}, BEATS = {battle: 172, battle_back: 172, weight: 132, orders: 84}   // seconds in each piece of music
 const PAIR = {returning: 'weight', weight: 'returning'}          // the same song twice, quiet and crushing (KC's level 2 walk and boss). They share one clock, so one always takes over exactly where the other is
 // -------------------------
 const NAMES = ['mara', 'daniel', 'morgan'], UNDER = ['Pattern / Containment', 'Quantity / Burden', 'Doctrine / Doubt']
@@ -29,7 +29,7 @@ async function music(n) {
   if (PAIR[n]) fetched(PAIR[n], c).catch(() => delete songs[PAIR[n]])          // its other half is ready before it is needed
   let at = c.currentTime, pos = 0; const swap = PAIR[n] && now?.n === PAIR[n]; if (PAIR[n]) { if (!clock) clock = at; const half = 30/66; if (swap) at = clock+Math.ceil((at-clock+.03)/half)*half; pos = (at-clock)%LAP[n] }          // the crush lands on the beat
   hush(swap ? n === 'weight' ? .5 : 3 : 1.2); const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.loopStart = .5;   // a second of overlap at each end
-  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, at, n === 'weight' ? .03 : swap ? .8 : .4); s.start(at, 1+pos-(pos > LAP[n]-.5 ? LAP[n] : 0)); now = {n, s, g, t: at-pos}
+  s.loopEnd = .5+LAP[n]; s.connect(g).connect(c.destination); g.gain.value = 0; g.gain.setTargetAtTime(VOL.music, at, n === 'weight' || n === 'orders' ? .03 : swap ? .8 : .4); s.start(at, 1+pos-(pos > LAP[n]-.5 ? LAP[n] : 0)); now = {n, s, g, t: at-pos}
 }
 function hush(t = .6) { if (!now) return; const {s, g} = now; now = null; g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, host.ctx().currentTime, t/4); s.stop(host.ctx().currentTime+t*2) }
 async function loadBits() { if (bits || !on) return; const [b, c] = await Promise.all([fetch(file('sfx.wav')).then(r => r.arrayBuffer()), fetch(file('sfx.json')).then(r => r.json())]); cues = c; bits = await host.ctx().decodeAudioData(b) }
