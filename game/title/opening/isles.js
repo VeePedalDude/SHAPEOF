@@ -16,7 +16,9 @@ const dice = seed => { let s = seed*2654435761 >>> 0 || 1; return () => { s ^= s
 const isles = L.islands.map(q => { const S = L.shapes[q.shape], put = ([x, y]) => [q.at[0]+(q.flip ? S.w-x : x), q.at[1]+y]; const floor = S.floor.map(put), xs = floor.map(p => p[0]), ys = floor.map(p => p[1])
   return {...q, S, put, floor, edge: S.edge.map(put), door: S.door && put(S.door), mid: [(Math.min(...xs)+Math.max(...xs))/2, (Math.min(...ys)+Math.max(...ys))/2], props: q.props.map(([k, x, y]) => { const [X, Y] = put([x, y]), [, , w] = L.machines[k]; return {k, x: X, y: Y, rx: w*.40, ry: w*.17, cy: Y-w*.15, flip: q.flip} })} }), byId = Object.fromEntries(isles.map(q => [q.id, q]))
 const props = isles.flatMap(q => q.props), inside = (x, y) => isles.find(q => x > q.at[0]-20 && x < q.at[0]+q.S.w+20 && y > q.at[1]-20 && y < q.at[1]+q.S.h+20 && pip(q.floor, x, y))
-const free = (x, y) => !!inside(x, y) && !props.some(p => ((x-p.x)/(p.rx+8))**2+((y-p.cy)/(p.ry+5))**2 < 1)
+// the two who are always here (KC's pictures): where they stand, in their island's own pixels; how much floor they take; the light on them = [across, up, colour, size]
+const HERE = [{k: 'technician', isle: 'shield', at: [322, 226], rx: 50, ry: 18, lamp: [-.10, .95, '255,176,70', 70]}, {k: 'radiologist', isle: 'reading', at: [281, 226], rx: 92, ry: 36, lamp: [-.06, .66, '150,214,240', 110]}].map(q => { const [x, y] = byId[q.isle].put(q.at); return {...q, x, y, down: false} }), here = Object.fromEntries(HERE.map(q => [q.k, q]))
+const free = (x, y) => !!inside(x, y) && !HERE.some(q => ((x-q.x)/(q.rx+8))**2+((y-q.y+q.ry*.6)/(q.ry+5))**2 < 1) && !props.some(p => ((x-p.x)/(p.rx+8))**2+((y-p.cy)/(p.ry+5))**2 < 1)
 const on = (x, y) => (inside(x, y) || isles.find(q => x > q.at[0] && x < q.at[0]+q.S.w && y > q.at[1] && y < q.at[1]+q.S.h))?.id || '', space = (a, b) => on(...at(a, b)), name = (x, y) => byId[on(x, y)]?.name || ''
 // ---- the vessels: smooth curves that hang below the islands, with side branches. The same every time ----
 const twig = (r, x, y, a, len, w, depth, out) => { const n = 9, pts = [[x, y]]; for (let i = 0; i < n; i++) { a += (r()-.5)*.55; x += Math.cos(a)*len/n; y += Math.sin(a)*len/n; pts.push([x, y]) } out.push({w, pts}); if (depth) for (let i = 0; i < 2+r()*2; i++) { const k = 2+Math.floor(r()*(n-2)); twig(r, ...pts[k], a+(r() < .5 ? -1 : 1)*(.5+r()*.6), len*(.35+r()*.3), w*.55, depth-1, out) } return out }
@@ -35,7 +37,7 @@ const vessels = L.vessels.map((v, n) => {
   return {id: v.id, n: n+1, ends: [A, B], hard: v.blocked, open: v.blocked === undefined, k: v.blocked === undefined ? 1 : 0, side: 0, ridden: false, pts, len, where, main: line(pts), thin, box: [Math.min(...xs)-30, Math.min(...ys)-30, Math.max(...xs)+30, Math.max(...ys)+30]}
 })
 // ---- pictures: only fetched when you first come up here ----
-let loading = null; const pic = {}, load = () => loading ||= Promise.all([...Object.keys(L.shapes), 'machines', 'galaxy'].map(async k => { const im = el('img', {src: file(`level3/${k}.webp`)}); await im.decode(); pic[k] = im })).catch(e => { loading = null; throw e })
+let loading = null; const pic = {}, load = () => loading ||= Promise.all([...[...Object.keys(L.shapes), 'machines', 'galaxy', 'technician', 'technician_down', 'radiologist', 'radiologist_down'].map(k => [pic, k, 'level3/'+k]), ...['isles', 'isles_wide', 'technician', 'technician_duck', 'technician_end', 'radiologist', 'radiologist_mark', 'radiologist_up', 'radiologist_turn1', 'radiologist_turn2', 'radiologist_turn3', 'bore', 'bore_open', 'bore_shut'].map(k => [art, 'bt_'+k, 'battle/'+k]), ...[0, 1, 2].map(i => [art, 'isle_fall'+i, 'isle_fall'+i])].map(async ([to, k, f]) => { const im = el('img', {src: file(f+'.webp')}); await im.decode(); to[k] = im })).catch(e => { loading = null; throw e })
 const glow = el('canvas', {width: 64, height: 64}); { const c = glow.getContext('2d'), G = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, v] of [[0, 1], [.18, .8], [.45, .22], [1, 0]]) G.addColorStop(k, `rgba(${LIT},${v})`); c.fillStyle = G; c.fillRect(0, 0, 64, 64) }
 const stars = Array.from({length: 170}, (_, i) => { const r = dice(i+400); return [r()*1100, r()*1100, .25+r()*.45, r() < .12 ? 2.4 : 1.3, r()*7] }), distant = (() => { const r = dice(9), out = []; for (let i = 0; i < 15; i++) twig(r, r()*3200, r()*3600, r()*6.3, 700+r()*700, 13, 2, out); return [13, 7.2, 3.9].map(w => { const p = new Path2D(); out.filter(q => Math.abs(q.w-w) < 1).forEach(q => p.addPath(line(q.pts))); return [w, p] }) })()
 let T = 0, view = [0, 0, 1, 1]; const seen = (x0, y0, x1, y1) => x1 > view[0] && x0 < view[2] && y1 > view[1] && y0 < view[3]
@@ -72,6 +74,10 @@ const PR = 230, dish = el('canvas', {width: PR, height: PR}), dc = dish.getConte
 }
 const beams = (g, k) => { for (const q of LAMPS) if (q.tube && seen(q.x-160, q.y-20, q.x+160, q.y+220)) { const s = byId[q.isle], post = s.shape === 'bare', d = post ? 0 : (q.x < s.at[0]+(s.flip ? 1-.47 : .47)*s.S.w) !== (s.shape === 'hall' && s.flip) ? 1 : -1; Glow.cone(g, q.x, q.y+4, q.x+d*42, q.y+(post ? 150 : 118), post ? 62 : 46, '150,206,232', BEAM*k) } }
 function machine(g, p) { const [u, v, w, h] = L.machines[p.k]; if (!seen(p.x-w, p.y-h, p.x+w, p.y+30)) return; Soft(g, p.x, p.cy+3, p.rx*1.42, p.ry*1.5, .7); g.save(); g.translate(p.x, p.y-h+12); if (p.flip) g.scale(-1, 1); g.drawImage(pic.machines, u, v, w, h, -w/2, 0, w, h); g.restore() }
+function someone(g, q) {                                 // one of the two, awake or not. The lamp and the screen light them, and the floor
+  const im = pic[q.k+(q.down ? '_down' : '')]; if (!im || !seen(q.x-140, q.y-260, q.x+140, q.y+40)) return; const w = im.naturalWidth, h = im.naturalHeight, br = q.down || calm.matches ? 0 : Math.sin(T*1.3)*.006; Soft(g, q.x, q.y-q.ry*.5, q.rx*1.3, q.ry*1.4, .75); g.drawImage(im, q.x-w/2, q.y+10-h*(1+br), w, h*(1+br)); if (q.down) return
+  const [u, v, c, r] = q.lamp, x = q.x+u*w, y = q.y+10-v*h, a = .34*flick(q.x); g.save(); g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(${c},${a})`); G.addColorStop(.4, `rgba(${c},${a*.3})`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(x-r, y-r, r*2, r*2); g.restore()
+}
 // ---- a frame, in two halves: room.js draws you in between ----
 const lift = {open: 0}
 function space3(g) {                                     // what is behind everything
@@ -80,7 +86,7 @@ function space3(g) {                                     // what is behind every
   for (const [sx, sy, depth, r, f] of stars) { const x = x0+(((sx-x0*depth)%1100)+1100)%1100, y = y0+(((sy-y0*depth)%1100)+1100)%1100; if (x > x1 || y > y1) continue; g.fillStyle = `rgba(214,232,240,${(calm.matches ? .6 : .45+.35*Math.sin(T*1.3+f))*(r > 2 ? 1 : .7)})`; g.fillRect(x, y, r, r) }
   g.save(); g.translate((cx-1600)*(1-DEEP), (cy-1800)*(1-DEEP)); g.lineCap = 'round'; for (const [w, p] of distant) { g.lineWidth = w; g.strokeStyle = 'rgba(92,112,124,.12)'; g.stroke(p); g.lineWidth = w*.35; g.strokeStyle = 'rgba(130,152,164,.10)'; g.stroke(p) } g.restore()
 }
-let extra = () => []; const things = () => [...props.map(p => ({y: p.cy, draw: g => machine(g, p)})), ...extra()].sort((a, b) => a.y-b.y)
+let extra = () => []; const things = () => [...props.map(p => ({y: p.cy, draw: g => machine(g, p)})), ...HERE.map(q => ({y: q.y-q.ry*.6, draw: g => someone(g, q)})), ...extra()].sort((a, b) => a.y-b.y)
 function back(g, t, box, x, y) {
   T = t; view = box; space3(g); for (const v of vessels) vessel(g, v)
   for (const q of isles) if (seen(q.at[0], q.at[1], q.at[0]+q.S.w, q.at[1]+q.S.h)) { g.save(); g.translate(q.at[0]+(q.flip ? q.S.w : 0), q.at[1]); if (q.flip) g.scale(-1, 1); g.drawImage(pic[q.shape], 0, 0, q.S.w, q.S.h); g.restore(); if (q.door && lift.open > 0) { const [a, b] = q.door; g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(a, b-60, 4, a, b-60, 120); G.addColorStop(0, `rgba(255,190,110,${.55*lift.open})`); G.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = G; g.fillRect(a-120, b-180, 240, 240); g.globalCompositeOperation = 'source-over' } }
@@ -102,5 +108,5 @@ function survey(cv, w, me) {
 }
 const found = (x, y, w) => { const q = isles.map(q => { const [a, b] = M(q.mid); return [Math.hypot(a-x, b-y), q] }).sort((a, b) => a[0]-b[0])[0]; return q[0] < 46 && (w.plan || w.seen.has(q[1].id)) ? {name: q[1].name, seen: w.seen.has(q[1].id)} : null }
 const SCANNERS = props.filter(p => p.k === 'mri').map(p => [p.x, p.y, 1]); const sources = () => ({RADIOLOGY_VESSEL_FLOW_LOOP: vessels.filter(v => v.k === 1).flatMap(v => v.ends.map(e => [...e.p, 1])), RADIOLOGY_MRI_IDLE_LOOP: SCANNERS})          // what can be heard from where
-return {tints, sources, L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
+return {tints, sources, here, L: {spaces: isles.map(q => ({id: q.id, name: q.name}))}, isles, vessels, at, tile, free, on, space, name, byId, load, back, front, floors, survey, found, carried, lift, set extra(f) { extra = f }}
 }

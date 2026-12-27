@@ -45,27 +45,27 @@ const next = (my, C) => C.tuning.first_level+(my.level-1)*C.tuning.each_level
 function levelUp(my, C) { const T = C.tuning; my.level++; my.maximum_vitality += T.level_vitality; my.current_vitality = Math.min(my.maximum_vitality, my.current_vitality+Math.round(my.maximum_vitality/2)); my.maximum_focus += T.level_focus; my.current_focus = my.maximum_focus; for (const k of ['containment', 'burden', 'doubt']) my[k] += k === my.gift ? 2 : 1 }
 
 // The fight music, or the same notes backwards: by luck, but never the same one three times running. Level 2's own enemies have level 2's battle music; level 1's keep theirs wherever you meet them (KC)
-let tunes = []; const tune = E => { if (E.floor === 2 || E.room === 'lab') return 'weight'; const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return 'battle'+(back ? '_back' : '') }
+let tunes = []; const tune = E => { if (E.floor > 1 || E.room === 'lab') return 'weight'; const [a, b] = tunes, back = a !== undefined && a === b ? !a : Math.random() < .5; tunes = [back, a]; return 'battle'+(back ? '_back' : '') }
 
 // ---- a fight. Gives back 'won', 'lost' or 'fled' ----
 async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = null}) {
-  const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw'}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
+  const E = C.enemies[id], T = C.tuning, foe = {hp: E.hp, full: E.hp, held: false}, st = {streak: 0, carry: 0, shelter: 0, turns: 0, glass: 0, again: false, suspended: 0, guard: false, slip: 0, opinion: false, bleed: 1, way: 'Withdraw', hid: false, part: null, second: false, table: null, taken: []}, has = k => my.status.includes(k), low = who.toLowerCase(), VERB = {Mara: 'Complete', Daniel: 'Calculate', Morgan: 'Recall'}[who]
   const song = tune(E); music(song); sfx('damage', .9); window.__fight = {foe, name: E.name}
   return layer('battle', (o, done) => {
     const S = show_({who, id, boss: id === 'boss', my, foe, full: E.hp, room: E.room || room}), stage = Math.floor(my.fit/25)
     const plate = el('span', {textContent: E.titles ? E.titles[0][1] : E.name}), hp = el('i'), pop = el('b', {className: 'pop'}), scene = el('div', {className: 'scene2'}, S.canvas, pop, el('div', {className: 'plaque'}, plate, el('div', {className: 'ehp'}, hp)))
     const stats = el('div', {className: 'stats'}), ask = el('div', {className: 'ask', role: 'status'}), row = el('div', {className: 'acts'}), clock = el('i'), timer = el('div', {className: 'timer', hidden: true}, clock)
     o.append(scene, el('div', {className: 'desk2'}, stats, el('div', {className: 'side'}, ask, timer), row), ...(my.gold ? [star()] : []))          // the gold star, for having looked at everything (KC)
-    const show = () => { hp.style.width = foe.hp/E.hp*100+'%'; const f = my.current_vitality/my.maximum_vitality; stats.classList.toggle('low', f < .26)
+    const show = () => { hp.style.width = foe.hp/foe.full*100+'%'; const f = my.current_vitality/my.maximum_vitality; stats.classList.toggle('low', f < .26)
       const extra = who === 'Mara' ? ['Closure', st.streak+' / '+T.mara_streak] : who === 'Daniel' ? ['Carried', st.carry] : ['Shelter', st.shelter]
-      stats.replaceChildren(el('strong', {textContent: who}), ...[['Vitality', my.current_vitality+'/'+my.maximum_vitality], ['Focus', my.current_focus], ['FIT', my.fit+'%'], extra].map(([a, b]) => el('p', {}, a, el('span', {textContent: b}))), ...my.status.map(k => el('em', {textContent: C.statuses[k]?.name || k, style: `--ill:${C.statuses[k]?.color}`}))) }
+      stats.replaceChildren(el('strong', {textContent: who}), ...[['Vitality', my.current_vitality+'/'+my.maximum_vitality], ['Focus', my.current_focus], ['FIT', my.fit+'%'], extra, ...(st.table === null ? [] : [['Table', '▮'.repeat(Math.max(0, st.table))+'▯'.repeat(Math.max(0, E.second.table+1-st.table))]])].map(([a, b]) => el('p', {}, a, el('span', {textContent: b}))), ...my.status.map(k => el('em', {textContent: C.statuses[k]?.name || k, style: `--ill:${C.statuses[k]?.color}`}))) }
     const say = (...t) => { ask.replaceChildren(...t.map(x => el('p', {textContent: x}))) }, tell = async (secs, ...t) => { say(...t); await wait(secs, sig) }
     const move = (n, f, ms) => { if (!calm.matches) n.animate(f, {duration: ms, easing: 'ease-out'}) }, desk = () => move(o.querySelector('.desk2'), [{transform: 'translate(5px,4px)'}, {transform: 'translate(-4px,-2px)'}, {transform: 'none'}], 240)
     const number = (n, mine) => { pop.textContent = (n > 0 ? '+' : '-')+Math.abs(n); pop.className = 'pop now '+(mine ? 'mine ' : '')+(n > 0 ? 'good' : ''); pop.style.animation = 'none'; void pop.offsetWidth; pop.style.animation = '' }
     const choose = (nodes, box, start = 0) => new Promise((ok, no) => {                       // buttons, arrow keys or a finger
       const end = i => { box.onkeydown = null; nodes.forEach(b => b.disabled = true); ok(i) }; nodes.forEach((b, i) => b.onclick = () => { sfx('button_press'); end(i) }); box.end = end; nodes[start]?.focus({preventScroll: true}); sig.addEventListener('abort', () => no(sig.reason), {once: true})
       box.onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key], on = nodes.filter(b => !b.disabled && !b.hidden), i = on.indexOf(document.activeElement); if (d) { e.preventDefault(); sfx('cursor_click', .6); on[(i+d+on.length)%on.length].focus() } } })
-    const hurtFoe = async (n, pure) => { if (pure) foe.held = false; if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3 && !pure) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice && !pure) { n = T.slice; line = E.quirk } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
+    const hurtFoe = async (n, pure) => { if (pure) foe.held = false; if (foe.held) { n = Math.ceil(n/2); foe.held = false } let line = ''; if (E.trait === 'glass' && st.glass < 3 && !pure) { n = Math.max(3, Math.round(n*.5)); st.glass++; line = st.glass === 3 ? 'The glass gives way.' : E.quirk; sfx('plastic', 1.6) } if (E.trait === 'slices' && n > T.slice && !pure) { n = T.slice; line = E.quirk } if (st.hid && !pure) { n *= E.behind; line = E.quirk; sfx('plastic', 1.6) } n = Math.min(foe.hp, Math.max(1, Math.round(n))); foe.hp -= n; sfx('morgan_plate', 1.6); number(-n); S.foeHit(n); show(); await wait(.7, sig); if (line && foe.hp > 0) await tell(.9, line) }
     const hurtMe = async n => { n = Math.max(1, Math.round(n)); const real = Math.min(n, my.current_vitality); my.current_vitality -= real; sfx('damage', 1.8); number(-n, true); S.meHit(n); desk(); show(); await wait(.65, sig); if (returned(my, C)) { sfx('restore', 1.8); S.heal(); desk(); show(); await tell(2.2, ...C.store.back) } }
     const caught = async k => { if (has(k)) return false; my.status.push(k); S.curse(); sfx('rejection', 1.2); show(); await tell(1.9, C.statuses[k].name, C.statuses[k].text); return true }
 
@@ -85,13 +85,15 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       let i; try { i = await choose(buttons, ask) } finally { clearInterval(tick); timer.hidden = true }
       const right = i === q.answer; did = {k: 'act', t, right}; buttons[q.answer].hidden = false; if (black === q.answer) { q.tiles ? buttons[black].innerHTML = tile(q.options[black]) : buttons[black].textContent = q.options[black] } buttons.forEach((b, j) => b.classList.add(j === q.answer ? 'yes' : j === i ? 'no' : 'dim')); sfx(right ? 'success' : 'rejection'); await wait(right ? .7 : 1.5, sig)
       const surge = right && st.surge ? 2 : 1; if (right) st.surge = false
-      const power = surge*tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
+      const numb = right && st.numb ? st.numb : 1; if (right && st.numb) { st.numb = 0; if (st.way !== 'Shelter' || who !== 'Morgan') await tell(1, E.numb) }
+      const power = numb*surge*tier.power*(1+my.burden*T.burden_power)*(1+stage*C.fit.stage_power)          // FIT: stronger, and easier to afflict
       const go = async special => { S.mine(t, special); sfx('tray', 1.1); await wait(S.LAND, sig) }
       if (right) {
         if (who === 'Daniel') { const c = st.carry; st.carry = 0; if (c) await tell(.9, 'The burden is transferred.'); await go(c > 0); await hurtFoe(power+c) }
         else if (who === 'Mara') { st.streak++; await go(); await hurtFoe(power); if (st.streak >= T.mara_streak && foe.hp > 0) { st.streak = 0; show(); await tell(.9, 'Closure. The appendage is authorized.'); await go(true); await hurtFoe(T.mara_bonus+my.burden) } }
         else if (st.way === 'Shelter') { st.shelter += Math.round(power*1.2); S.shelter(); sfx('restore'); show(); await tell(1, `Shelter holds for ${st.shelter}.`) } else { await go(); await hurtFoe(power); st.weak = true }
         if (who === 'Morgan' && st.suspended) st.suspended--
+        if (st.table !== null && foe.hp > 0) { st.table = Math.min(E.second.table+1, st.table+(t === 2 ? 2 : 1)); S.near(1-st.table/(E.second.table+1)); sfx('daniel_step', 1.2); show() }          // a right answer pushes the table back out
       } else {
         if (who === 'Daniel') { st.carry = Math.min(T.daniel_carry_most, st.carry+T.daniel_carry+t*3); show(); await tell(1.1, i < 0 ? 'Out of time.' : 'Incorrect.', `The remainder stays with him: ${st.carry}.`) }
         else if (who === 'Mara') { st.streak = 0; await tell(.9, i < 0 ? 'Left unfinished.' : 'It does not close.', 'Pressure builds inside the suit.'); await hurtMe(T.mara_pressure+t) }
@@ -120,9 +122,35 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       let n = Math.max(1, Math.round(int(...E.damage)*(T2 >= 0 ? K.power[T2] : .6)*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.weak ? T.morgan_weaken : 1))); st.weak = false; if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) }
       if (n) await hurtMe(n); if (T2 === 2 && my.current_vitality > 0) await caught(E.status)
     }
+    // ---- level 3's bosses ----
+    async function blow(m, line, kind, dmg = E.damage) {  // one hit of theirs, m times as hard as usual
+      say(E.name, line); S.foeAct(kind); await wait(.72, sig); let n = Math.max(1, Math.round(int(...dmg)*m*Math.max(.4, 1-my.containment*T.containment_soften)*(has('measured') ? 1.25 : 1)*(st.guard ? .5 : 1)*(st.weak ? T.morgan_weaken : 1))); st.weak = false
+      if (st.shelter) { const a = Math.min(st.shelter, n); st.shelter -= a; n -= a; sfx('plastic', 1.5); show(); await tell(.8, `Shelter takes ${a}.`) } if (n) await hurtMe(n); return my.current_vitality > 0
+    }
+    async function shielded() {                          // The Technician: leaning out, he can be hit. Behind the shield he hardly can, and then he presses the button
+      if (!st.hid) { if (!await blow(E.look, E.hit, 'hit')) return; st.hid = true; S.pose('duck'); sfx('mechanical_unlock', 1.6); return tell(1.7, ...E.duck) }
+      if (!await blow(E.press, E.special, 'special')) return; if (R() < T.status_chance) await caught(E.status); st.hid = false; S.pose(''); sfx('plastic', 1.2); await tell(1.1, E.out)
+    }
+    async function film() {                              // The Radiologist: he circles a part of you, and that is where the next one lands
+      if (!st.part) { if (!await blow(E.read, E.hit, 'hit')) return; st.part = pick(E.parts.filter(q => q !== st.was)); S.pose('mark'); S.circle(); sfx('pen_scratch', 1.6); return tell(1.8, E.circle[0], E.circle[1].replace('{part}', st.part.name)) }
+      const q = st.was = st.part; st.part = null; if (!await blow(q.power, q.line, 'special')) return; S.pose('')
+      if (q.focus) { const a = Math.min(my.current_focus, st.guard ? Math.ceil(q.focus/2) : q.focus); if (a) { my.current_focus -= a; show(); await tell(.9, `Focus -${a}.`) } } if (q.hand && !st.guard) st.numb = q.hand; if (R() < T.status_chance) await caught(pick(E.statuses))
+    }
+    async function turning() {                           // and what he is under it
+      const Q = E.second; st.second = true; st.part = null; st.numb = 0; row.replaceChildren(); music(''); S.quiet(true); S.pose('up'); sfx('damage', 1.6); await tell(2.6, ...E.turning[0])
+      for (const [i, snd, secs] of [[1, 'plastic', 3.2], [2, 'morgan_plate', 2.6], [3, 'mechanical_unlock', 2.6]]) { S.pose('turn'+i); sfx(snd, 2.2); sfx('dub', 2); await tell(secs, ...E.turning[i]) }
+      foe.full = Q.hp; foe.hp = 0; S.pose('bore'); S.quiet(false); sfx('damage', 2.4); music(song); for (let i = 1; i <= 14; i++) { foe.hp = Math.round(Q.hp*i/14); show(); await wait(.05, sig) } st.table = Q.table; S.near(1-st.table/(Q.table+1)); show(); await tell(1.4, Q.slide)
+    }
+    async function bore() {                              // the machine: the table takes you a step closer every turn
+      const Q = E.second; st.table -= has('metal') && st.table > 1 ? 2 : 1; S.near(1-st.table/(Q.table+1)); show(); sfx('daniel_step', 1.6)
+      if (st.table <= 0) { say(E.name, Q.special); await wait(.7, sig); S.bite(); if (!await blow(Q.bite, Q.special, 'bite', Q.damage)) return; if (R() < T.status_chance) await caught(pick(E.statuses)); st.table = Q.table; S.near(1-st.table/(Q.table+1)); S.pose('bore'); show(); return tell(1.3, Q.after) }
+      const k = R() < Q.magnet && Q.pulls.find(k => my.items[k] > 0); if (k) { say(E.name, Q.pull); S.pose('open'); S.pull(); sfx('dub', 2); await wait(1, sig); my.items[k]--; st.taken.push(k); sfx('morgan_plate', 1.8); await tell(1.5, Q.gone.replace('{item}', C.items[k].name)); S.pose('bore') } else if (!await blow(Q.power, Q.hit, 'hit', Q.damage)) return
+      if (st.table === 1) await tell(1, Q.near)
+    }
+    const returnAll = () => { const any = st.taken.length; for (const k of st.taken.splice(0)) my.items[k] = (my.items[k] || 0)+1; return any }
     let did = null                                       // what you did last, for something that copies you
     async function enemy() {
-      if (E.trait === 'copy') return copied(); foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
+      if (E.trait === 'copy') return copied(); if (E.trait === 'shield') return shielded(); if (E.trait === 'film') return st.second ? bore() : film(); foe.held = false; let kind = R() < T.status_chance+stage*C.fit.stage_status ? 'special' : 'hit'; if (E.hold && R() < .18 && foe.hp < E.hp*.8) kind = 'hold'; if (kind === 'special' && !E.boss && has(E.status)) kind = 'hit'
       if (kind === 'hold') { foe.held = true; foe.hp = Math.min(E.hp, foe.hp+6); S.hold(); sfx('restore'); show(); return tell(1.5, E.hold, E.holds || 'She does not move. Your next hit does half.') }
       st.turns++; for (let again = E.trait === 'twice' ? 2 : 1; again-- && my.current_vitality > 0;) {
       say(E.name, kind === 'special' ? E.special : E.hit); S.foeAct(kind); await wait(.72, sig)
@@ -153,6 +181,7 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
           else if (has('visiting')) await tell(1.5, C.statuses.visiting.text); else if (R() < T.flee_chance) { sfx('daniel_step', 1.4); S.run(); await tell(.9, 'You leave. This is noted.'); return done('fled') } else { await tell(1, 'The way out is occupied.'); used = true }
         }
         if (foe.hp <= 0 && E.trait === 'again' && !st.again) { st.again = true; S.back?.(); await wait(.9, sig); foe.hp = Math.round(E.hp*.4); show(); sfx('dub', 1.6); await tell(1.3, E.quirk) }
+        if (foe.hp <= 0 && E.second && !st.second) { await turning(); continue }
         if (foe.hp <= 0) break; if (my.current_vitality <= 0) return lose()
         await wait(.25, sig); await enemy(); if (my.current_vitality <= 0) return lose()
         if (has('carried')) { await tell(.6, 'Carried Over'); await hurtMe(st.bleed++); if (my.current_vitality <= 0) return lose() }
@@ -160,11 +189,11 @@ async function fight({s, sig, my, who, id, layer, C, room, keep = 0, picture = n
       // won
       if (my.cool && !st.cooled) my.cool--; music(''); sfx('success'); S.die(); row.replaceChildren()
       const money = int(...E.money), xp = has('unfiled') ? Math.ceil(E.xp/2) : E.xp, lines = [`XP +${xp}`]; my.xp += xp; my.money += money; if (money) lines.push(`Money +${money}`); if (E.drop && R() < E.drop[1]) { my.items[E.drop[0]] = (my.items[E.drop[0]] || 0)+1; lines.push(C.items[E.drop[0]].name, ...afflict(my, C, E.drop[0])); show() }
-      await tell(1.2, E.end); const go = async (...t) => { say(...t); const b = el('button', {textContent: 'Continue'}); row.replaceChildren(b); await choose([b], row); row.replaceChildren() }; await go(...lines)
+      await tell(E.trait === 'film' || E.trait === 'shield' ? 2.2 : 1.2, E.end); if (returnAll()) { sfx('tray', 1.6); await tell(1.6, E.second.back) } const go = async (...t) => { say(...t); const b = el('button', {textContent: 'Continue'}); row.replaceChildren(b); await choose([b], row); row.replaceChildren() }; await go(...lines)
       while (my.xp >= next(my, C)) { my.xp -= next(my, C); levelUp(my, C); sfx('restore', 1.6); show(); await go(`Level ${my.level}`, `Vitality +${T.level_vitality}, Focus +${T.level_focus}, ${my.gift[0].toUpperCase()+my.gift.slice(1)} +2`, 'Improvement has been recorded.') }
       done('won')
     })().catch(e => { if (!sig.aborted) { console.error(e); done('fled') } })
-    async function lose() { music(''); row.replaceChildren(); S.fall(); o.classList.add('out'); await tell(1.8, 'Participation interrupted.'); done('lost') }
+    async function lose() { returnAll(); music(''); row.replaceChildren(); S.fall(); o.classList.add('out'); await tell(1.8, 'Participation interrupted.'); done('lost') }
     window.__fight.end = () => { S.die(); done('fled') }; return () => {}
   }).finally(() => { if (!sig.aborted) music('room') })
 }
