@@ -40,7 +40,7 @@ PURPOSE: Tells the player they have left the building. Levels 1 and 2 have rooms
 TRIGGER: Plays the whole time the player walks on level 3, underneath everything else.
 SOUND SOURCE: Supernatural. The sound of a very large vessel system seen on a scan: no wind and no room, only slow pressure.
 ACOUSTIC DESCRIPTION: A bed around 45 to 110 Hz that swells very slowly. Above it, a thin band of soft noise from 300 to 900 Hz, like fluid heard through a chest wall. Very faint glassy partials between 2 and 5 kHz that drift in and out one at a time. Keep 900 Hz to 2 kHz nearly empty, because speech and other sounds sit there. Any pitched part uses D, A or F.
-TEMPORAL STRUCTURE: No clear events. Three swells of different lengths (about 7, 11 and 14 seconds) overlap, so it never seems to repeat. The end must flow into the start.
+TEMPORAL STRUCTURE: No clear events. Three overlapping swells repeat 2, 3 and 4 times across the 32 seconds, so they rarely line up and still join perfectly. The end must flow into the start.
 LISTENING PERSPECTIVE: Huge and all around. The low part is centered. The noise and glassy parts drift slowly between left and right.
 EMOTIONAL INTENT: Weightless and watched. Calm enough to stand in for ten minutes.
 DURATION: 32 seconds
