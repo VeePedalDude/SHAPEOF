@@ -14,7 +14,7 @@ with sync_playwright() as p:
         for n,i in enumerate(order):
             k,d,(x,z)=ways[i]; J("([i,x,z])=>{const s=__h.spots[i];Object.assign(__h.me,{x,z,yaw:Math.atan2(-(s.x-x),-(s.z-z)),pitch:-.25})}",[i,x,z]); g.wait(500); lab=g.g.locator('.hunt .act').text_content(); check('  '+k,lab==J('i=>__h.spots[i].label',i),lab); g.shot(f'lab_spot_{k}')
             g.tap('.hunt .act'); g.wait(300); said.append(g.g.locator('.hunt .line').text_content())
-        check('the bill is in the last place, '+('revised' if had else 'new'),('something else' in said[-1])==had and 'last place' in said[-1] and not any('last place' in s for s in said[:-1]),said[-1]); g.g.wait_for_selector('.over.talk' if had else '.over.invoice',timeout=9000); g.wait(400); g.shot('hunt2_find')
+        check('the bill is in the last place, '+('revised' if had else 'new'),('something else' in said[-1])==had and 'last place' in said[-1] and not any('last place' in s for s in said[:-1]),said[-1]); g.g.wait_for_selector('.hunt .find button',timeout=9000); g.wait(1500); g.shot('find_portable'); g.tap('.hunt .find button'); g.g.wait_for_selector('.over.talk' if had else '.over.invoice',timeout=9000); g.wait(400); g.shot('hunt2_find')
         if had: t=g.talk(); check('the second floor you finish gives the Portable File','saved anywhere' in t[1],t)
         else: g.g.get_by_text('Fold',exact=True).click()
         g.g.wait_for_function('!__h.busy')

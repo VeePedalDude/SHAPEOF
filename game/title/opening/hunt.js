@@ -1,7 +1,7 @@
 // The other side of the mirror: a small, clean, first-person piece of the ward, seen the wrong way round. Something is in it, and you have to look for it.
 // The surfaces are the title screen's own textures (window.SKINS, tools/title/template.html). The light is worked out once, for every corner of everything, when the place is built.
 // It returns {found} when the patient steps back through the mirror.
-window.Hunt = ({who, floor = 1, art, el, parent, file, ctx, isOn, sig, calm, words, done: had, seen = new Set(), taken, sfx}) => new Promise(finish => {
+window.Hunt = ({who, floor = 1, art, el, parent, file, ctx, isOn, sig, calm, words, done: had, seen = new Set(), taken, find, sfx}) => new Promise(finish => {
 // ---- values to tweak ----
 const WALK = 2.7, TURN = 1.9                    // metres a second, radians a second
 const EYES = {mara: 1.58, daniel: 1.34, morgan: .98}[who]          // how high each patient sees from. Morgan is on the sled
@@ -184,7 +184,7 @@ const say = t => { line.textContent = t; line.classList.add('on'); sinceSaid = 0
 async function search(q) {
   if (q === HOME) return leave(); q.seen = true; seen.add(q.id); sfx(q.sound || 'plastic', 1.2)
   if (got || spots.some(s => !s.seen)) return say(q.text)                    // it is always in the last place you look
-  busy = true; got = true; act.hidden = true; say(words.found); sfx('paper_turn', 1.4); await new Promise(r => setTimeout(r, 1700)); if (dead) return; await taken(); if (dead) return
+  busy = true; got = true; act.hidden = true; say(words.found); sfx('paper_turn', 1.4); await new Promise(r => setTimeout(r, 1100)); if (dead) return; if (find) await Find({el, parent: box, ...find, take: words.take, calm, sfx}); if (dead) return; await taken(); if (dead) return
   sfx('mechanical_unlock', 1.6); dim = 1; if (lab) sound.play('vent', 1.2, .7); say(words.after); busy = false; cv.focus({preventScroll: true})
 }
 function leave() { if (dead) return; dead = true; busy = true; act.hidden = true; sfx('dub', 1.6); lids.style.opacity = 1; setTimeout(() => { clean(); finish({found: got}) }, calm.matches ? 150 : 550) }
