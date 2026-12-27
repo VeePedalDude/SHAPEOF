@@ -119,7 +119,8 @@ function meetable() { for (const q of folks()) THINGS['who_'+q.id] = {label: 'Ta
 const leaning = q => reaching === q.id && me.x > q.x+6, figure = (q, i, T) => c => {          // they breathe, and lean in when they have hold of you
   const u = Math.sin(T*(1.1+i*.07)+i*2)*.8+(q.kind.endsWith('patient') && Math.sin(T*.43+i*2.1) > .99 ? Math.sin(T*46) : 0); c.save(); if (leaning(q)) { c.translate(130, 0); c.scale(-1, 1) } c.drawImage(F === 2 ? art.lab_people : art.people, q.frame*130, (reaching === q.id)*150, 130, 141, 0, -u, 130, 141+u); c.restore()
 }
-const people2 = () => folks().flatMap((q, i) => !inSight(q.x, q.y) ? [] : [{r: [q.at[0]-.35, q.at[1]-.35, q.at[0]+.35, q.at[1]+.35], draw(g) { const T = calm.matches ? 0 : clock, X = q.x-(leaning(q) ? 58 : 72), Y = q.y-140; g.save(); g.fillStyle = 'rgba(12,14,24,.34)'; g.beginPath(); g.ellipse(q.x, q.y-3, q.id === 'pair' ? 38 : 27, 11, 0, 0, 7); g.fill(); g.translate(X, Y); figure(q, i, T)(g); g.restore() }}])          // on level 2, which has no lamps to light them
+const POSE = el('canvas', {width: 130, height: 150}), pose = (q, i) => { const c = POSE.getContext('2d'); c.clearRect(0, 0, 130, 150); figure(q, i, 0)(c); return POSE }          // one of them, by themselves, to see where their feet are
+const people2 = () => folks().flatMap((q, i) => !inSight(q.x, q.y) ? [] : [{r: [q.at[0]-.35, q.at[1]-.35, q.at[0]+.35, q.at[1]+.35], draw(g) { const T = calm.matches ? 0 : clock, X = q.x-(leaning(q) ? 58 : 72), Y = q.y-140; g.save(); { const turn = leaning(q), low = reaching === q.id; Touch(g, q.id+(low ? turn ? 'l' : 'r' : ''), pose(q, i), [0, 0, 130, 150], 130, 150, X, Y, .85) } g.translate(X, Y); figure(q, i, T)(g); g.restore() }}])          // on level 2, which has no lamps to light them
 async function chat(q) {
   const P = PEOPLE[F], N = P.notices[q.kind], down = async n => await health(-n) || (await wake(), false); if (whom !== q.id) { whom = q.id; row = 0 }
   my.bill('talk'); my.spoke |= 1 << q.bit; row++; Speech.ready('_'+q.kind, N.pages.length); reaching = q.id; me.right = q.x > me.x; me.back = q.y < me.y; sfx('daniel_step', .5)
@@ -360,7 +361,7 @@ async function applicant(now) {                             // the creature in t
   if ((now || await ask(N, TANK.ask, TANK.choices) === 0) && await battle('applicant') === 'won') { my.hired = true; mark = null; sfx('tray', 1.3); await say(N, TANK.won) }
 }
 const tank2 = () => { const [a, b] = TANK.at, [x, y] = lab.at(a, b), im = art[my.hired ? 'applicant_out' : 'applicant_room']; return !im || Math.abs(x-cam.x)*cam.k > innerWidth/2+90 || Math.abs(y-110-cam.y)*cam.k > innerHeight/2+190 ? [] : [{r: [a-.95, b-.95, a+.95, b+.95], draw(g) {
-  const u = calm.matches ? .6 : .55+.45*Math.sin(clock*(my.hired ? .9 : 1.7)), X = x-49, Y = y+24-im.height; g.fillStyle = 'rgba(12,14,24,.34)'; g.beginPath(); g.ellipse(x, y+2, 60, 27, 0, 0, 7); g.fill(); g.drawImage(im, X, Y)
+  const u = calm.matches ? .6 : .55+.45*Math.sin(clock*(my.hired ? .9 : 1.7)), X = x-49, Y = y+24-im.height; Soft(g, x, y+2, 70, 31, .6); g.drawImage(im, X, Y)
   g.save(); g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(x, y-95, 0, x, y-95, 105); G.addColorStop(0, `rgba(110,215,200,${my.hired ? .05 : .10+.07*u})`); G.addColorStop(1, 'rgba(110,215,200,0)'); g.fillStyle = G; g.fillRect(x-105, y-200, 210, 210); g.restore() }}] }
 async function assistant(now) {                             // the mini boss. Nobody has to fight her
   const E = C.enemies.assistant; if (my.asleep) return say(E.name, ['She is asleep. It is the first time since she was hired.', 'You do not wake her.'])
@@ -679,7 +680,7 @@ function scenery() {
   for (const k of L.keys) if (!my.keys.includes(k.id) && !guarded(k)) { const [x, y] = Ward.at(...k.at), u = calm.matches ? 0 : Math.round(Math.sin(clock*2.4)); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x-4*S, y, 8*S, S); g.fillStyle = '#e6c25a'; for (const [a, b, c, e] of [[-4,-7,4,1],[-4,-4,4,1],[-4,-7,1,4],[-1,-7,1,4],[0,-6,5,1],[2,-5,1,1],[4,-5,1,2]]) g.fillRect(x+a*S, y+(b+u)*S, c*S, e*S) }
   // now the light. People are lit and cast shadows on their own, so they come after
   const folk = [lamps.person('you', me.x, me.y, 144, 128, [me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0], FOOT[chosen][1]], q => q.drawImage(art['turn'+chosen], step()*144, (me.back*2+me.right)*128, 144, 128, 0, 0, 144, 128))]
-  crowd = []; const inView = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+140 && Math.abs(y-cam.y)*cam.k < innerHeight/2+320, join = (id, x, y, W, H, foot, draw) => { if (!inView(x, y)) return; const f = lamps.person(id, x, y, W, H, foot, draw); folk.push(f); crowd.push({f, near: y > me.y}) }, T = calm.matches ? 0 : clock
+  crowd = []; const inView = (x, y) => Math.abs(x-cam.x)*cam.k < innerWidth/2+140 && Math.abs(y-cam.y)*cam.k < innerHeight/2+320, join = (id, x, y, W, H, foot, draw) => { if (!inView(x, y)) return; const f = lamps.person(id, x, y, W, H, foot, draw); folk.push(f); crowd.push({f, id, near: y > me.y}) }, T = calm.matches ? 0 : clock
   if (!my.met) { const im = art['bt_'+C.special.enemy], h = Math.round(50*S), q = Math.round(h*im.width/im.height), [x, y] = Ward.at(...C.special.at), u = Math.sin(T*1.5)*1.6+(Math.sin(T*.61) > .985 ? Math.sin(T*50)*2 : 0); join('special', x, y, q, h+4, [q/2, h+2], c => { c.imageSmoothingEnabled = true; c.drawImage(im, 0, 4-u, q, h+u) }) }          // The Examiner leans in and out
   if (!my.beaten) { const [x, y] = Ward.at(...L.nurse); join('nurse', x, y, Math.round(34*S), Math.round(88*S), [17*S, 85*S], nurseBody) }
   folks().forEach((q, i) => join(q.id, q.x, q.y, 130, 150, [leaning(q) ? 58 : 72, 140], figure(q, i, T)))
@@ -693,7 +694,7 @@ function scenery() {
   lamps.lay(g, folk, spots); for (const q of glows) bead(...q)
   for (const f of folk) lamps.mirror(g, f); screens(); for (const q of crowd) if (!q.near) stand(q); figures = folk
 }
-const stand = ({f}) => { pad(f.x, f.y-2*S, f.w*.36, 4*S); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) }
+const stand = ({f, id}) => { Touch(g, id+(reaching === id ? me.x > f.x+6 ? 'l' : 'r' : ''), f.body, [0, 0, f.w, f.h], f.w, f.h, f.x-f.foot[0], f.y-f.foot[1]); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) }
 // ---- small movement: nothing in the ward keeps quite still ----
 let crowd = [], gloom = 0, wetFeet = 0, foot = 1; const prints = [], fell = new Map(), LEVELPX = p => Ward.pt(p).map(v => v/S)
 const DRIPS = [...L.stands.map(q => [q[0], q[1], q[2], q[3], 'iv']), ...L.taps.map((q, i) => [q[0], q[1], q[2], q[3], i%2 ? 'drip' : 'drip2']), ...[[254, 304, 350, 'iv'], [406, 656, 712, 'iv'], [434, 380, 396, 'drip']].map(([x, a, b, k]) => { const [u, y0] = LEVELPX([x, a]), y1 = LEVELPX([x, b])[1]; return [u, y0, y1, null, k] })]
@@ -732,12 +733,12 @@ function listen(t, dt) {                                 // hands the ward's sou
   if (!my.beaten && w.here === 'boss') { const n = Math.floor(clock*1.25/6.283); if (lit.breath !== n) { lit.breath = n; const [a, b] = Ward.at(...L.nurse); amb.at('breath', a/S, b/S, {v: 1.1, reach: 6}) } }
   amb.hear(t, x, y, how, tubes, () => { const [a, b] = Ward.tile(me.x, me.y), can = L.spaces.filter(q => q.name && !q.painted && q.id !== w.here && !hiddenAway(q.secret)).map(q => [(q.rect[0]+q.rect[2])/2, (q.rect[1]+q.rect[3])/2]).filter(([c, d]) => { const n = Math.hypot(c-a, d-b); return n > 5 && n < 22 }), p = can[Math.floor(Math.random()*can.length)]; return p && Ward.at(...p).map(v => v/S) })
 }
-let figures = []; const pad = (x, y, a, b) => { g.fillStyle = 'rgba(4,3,3,.42)'; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill() }          // the dark right under the feet
+let figures = []
 function shaft() {                                       // the elevator, open
   const [a, b] = L.lift, v = 2.4*cab.open, q = (t, z) => { const [x, y] = Ward.at(a, b+t); return [x, y-z*S] }, face = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((e, i) => i ? g.lineTo(...e) : g.moveTo(...e)); g.fill() }
   face('#0a0909', q(-v, 1), q(v, 1), q(v, 32), q(-v, 32)); if (cab.open > .3) { const u = v*.8; face('#4b4a45', q(-u, 7), q(u, 7), q(u, 30), q(-u, 30)); face('#6d6b62', q(-u, 18), q(u, 18), q(u, 30), q(-u, 30)); face('#2b1512', q(-u, 1.5), q(u, 1.5), q(u, 7), q(-u, 7)); face('#e9dfc4', q(-.7, 28), q(.7, 28), q(.7, 30), q(-.7, 30)) }
 }
-const club = () => { if (ward && F < 2) { const f = figures.find(q => q.x === guard.x && q.y === guard.y && q.w === 170); if (f) { pad(guard.x, guard.y, 26, 10); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) } return } g.imageSmoothingEnabled = false; g.fillStyle = 'rgba(8,5,5,.5)'; g.beginPath(); g.ellipse(guard.x, guard.y, 32, 13, 0, 0, 7); g.fill(); g.drawImage(art.guard, guard.f*200, 0, 200, 210, guard.x-85, guard.y-168, 170, 178.5) }
+const club = () => { if (ward && F < 2) { const f = figures.find(q => q.x === guard.x && q.y === guard.y && q.w === 170); if (f) { Touch(g, 'guard'+guard.f, f.body, [0, 0, f.w, f.h], f.w, f.h, f.x-f.foot[0], f.y-f.foot[1]); g.drawImage(f.body, f.x-f.foot[0], f.y-f.foot[1]) } return } g.imageSmoothingEnabled = false; Touch(g, 'guard2'+guard.f, art.guard, [guard.f*200, 0, 200, 210], 170, 179, guard.x-85, guard.y-168); g.drawImage(art.guard, guard.f*200, 0, 200, 210, guard.x-85, guard.y-168, 170, 178.5) }
 function front() {                                       // whatever stands between you and the camera is drawn again, over you
   hid || cover(); const X = Math.round(me.x/S)-30, Y = Math.round(me.y/S)-50, [a, b] = Ward.tile(me.x, me.y), im = mg.createImageData(60, 60); let any = false
   for (let y = 0; y < 60; y++) for (let x = 0; x < 60; x++) { const u = X+x, v = Y+y, i = u < 0 || v < 0 || u >= L.size[0] || v >= L.size[1] ? 0 : hid[v*L.size[0]+u]; if (i && Ward.hides(i, a, b)) { im.data[(y*60+x)*4+3] = 255; any = true } }
@@ -806,7 +807,7 @@ await new Promise((ok, no) => {
     if (my.lamp) { g.globalAlpha = my.open || calm.matches ? 1 : .72+.28*Math.sin(t*3.2); g.drawImage(art.lamp, 1172*K, 414*K, 38*K, 46*K); g.globalAlpha = 1 }
     if (my.cup) { g.imageSmoothingEnabled = false; g.drawImage(art.cup, 638*K, 418*K, 11*3.4*K, 9*3.4*K); g.imageSmoothingEnabled = true }
     }
-    const low2 = chosen === 2; if (!wide) cell(); if (riding) isles.carried(g, me.x, me.y, riding.trail); else { g.fillStyle = wide ? 'rgba(4,3,3,.46)' : 'rgba(8,5,5,.42)'; g.beginPath(); g.ellipse(me.x, me.y, (low2 ? 42 : 30)*(wide ? .8 : 1), (low2 ? 17 : 12)*(wide ? .8 : 1), 0, 0, 7); g.fill()
+    if (!wide) cell(); if (riding) isles.carried(g, me.x, me.y, riding.trail); else { if (lying) Soft(g, me.x, me.y, 46, 19, .5); else { const n = step(), row = me.back*2+me.right; Touch(g, `you${n},${row}`, art['turn'+chosen], [n*144, row*128, 144, 128], 144, 128, me.x-(me.right ? 143-FOOT[chosen][0] : FOOT[chosen][0]), me.y-FOOT[chosen][1]) }
     g.imageSmoothingEnabled = false                                        // sheet rows: down-left, down-right, up-left, up-right
     if (guard && guard.y < me.y) club()
     g.save(); g.translate(me.x, me.y-(lying ? 14*lying : 0)); if (lying) g.rotate((me.back ? 1 : -1)*1.45*lying)

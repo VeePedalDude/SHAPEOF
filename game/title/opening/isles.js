@@ -51,7 +51,7 @@ function ends(g, v) {                                    // its two ends, breaki
     if (!lit) { g.lineWidth = 15; g.strokeStyle = '#0b0f13'; g.stroke(p); g.lineWidth = 9; g.strokeStyle = '#3c474d'; g.stroke(p); g.lineWidth = 4; g.strokeStyle = '#171d21'; g.stroke(p); g.fillStyle = '#0b0f13'; g.beginPath(); g.ellipse(...up, 12, 7, 0, 0, 7); g.fill(); g.strokeStyle = '#4d5a61'; g.lineWidth = 2; g.stroke(); return }
     g.lineWidth = 15; g.strokeStyle = 'rgba(20,44,54,.7)'; g.stroke(p); g.globalCompositeOperation = 'lighter'; strokes(g, v, p, 1.25*beat); g.save(); g.translate(...up); g.scale(1, .55); dot(g, 0, 0, 62, .5*beat); dot(g, 0, 0, 26, .9); g.restore(); if (!calm.matches) { const u = (T*.55+v.n*.3+i*.5)%1; g.globalAlpha = (1-u)*.6; g.lineWidth = 2; g.strokeStyle = `rgba(${LIT},1)`; g.beginPath(); g.ellipse(...up, 10+u*34, (10+u*34)*.55, 0, 0, 7); g.stroke() } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' })
 }
-function machine(g, p) { const [u, v, w, h] = L.machines[p.k]; if (!seen(p.x-w, p.y-h, p.x+w, p.y+30)) return; g.fillStyle = 'rgba(6,9,11,.42)'; g.beginPath(); g.ellipse(p.x, p.cy+3, p.rx*1.12, p.ry*1.15, 0, 0, 7); g.fill(); g.save(); g.translate(p.x, p.y-h+12); if (p.flip) g.scale(-1, 1); g.drawImage(pic.machines, u, v, w, h, -w/2, 0, w, h); g.restore() }
+function machine(g, p) { const [u, v, w, h] = L.machines[p.k]; if (!seen(p.x-w, p.y-h, p.x+w, p.y+30)) return; Soft(g, p.x, p.cy+3, p.rx*1.42, p.ry*1.5, .7); g.save(); g.translate(p.x, p.y-h+12); if (p.flip) g.scale(-1, 1); g.drawImage(pic.machines, u, v, w, h, -w/2, 0, w, h); g.restore() }
 // ---- a frame, in two halves: room.js draws you in between ----
 const lift = {open: 0}
 function space3(g) {                                     // what is behind everything

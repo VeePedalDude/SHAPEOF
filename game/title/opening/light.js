@@ -85,3 +85,16 @@ function corners(g, w, h) {                             // screen pixels
 }
 return {start, lay, person, mirror, patch, air, corners, sample, get power() { return power }}
 }
+// ---- where things touch the floor (KC: a flat oval looked like a plate to stand on) ----
+window.Soft = (g, x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(1, ry/rx); const G = g.createRadialGradient(0, 0, 0, 0, 0, rx); G.addColorStop(0, `rgba(5,4,6,${a})`); G.addColorStop(.45, `rgba(5,4,6,${a*.62})`); G.addColorStop(.75, `rgba(5,4,6,${a*.18})`); G.addColorStop(1, 'rgba(5,4,6,0)'); g.fillStyle = G; g.fillRect(-rx, -rx, rx*2, rx*2); g.restore() }
+window.Touch = (() => {                                  // the dark under somebody, made from their own feet. Worked out once for each picture (key): im, the part of it to look at, and the size it is drawn
+  const known = new Map(), c = document.createElement('canvas'), q = c.getContext('2d', {willReadFrequently: true}), NEAR = 13          // how far up from the lowest foot still counts as touching, in pixels
+  const feet = (im, sx, sy, sw, sh, W, H) => {
+    c.width = W; c.height = H; q.drawImage(im, sx, sy, sw, sh, 0, 0, W, H); const d = q.getImageData(0, 0, W, H).data, low = Array(W).fill(-1); let end = -1; for (let x = 0; x < W; x++) for (let y = H-1; y >= 0; y--) if (d[(y*W+x)*4+3] > 90) { low[x] = y; end = Math.max(end, y); break }
+    const out = []; let run = null; for (let x = 0; x <= W; x++) { const y = x < W ? low[x] : -1; if (y >= end-NEAR && y >= 0) { run ||= {a: x, y: 0, n: 0}; run.b = x; run.y += y; run.n++; run.gap = 0 } else if (run && ++run.gap > 2) { if (run.n > 3) out.push(run); run = null } } if (run && run.n > 3) out.push(run); return out.map(r => ({x: (r.a+r.b)/2, w: r.b-r.a+1, y: r.y/r.n}))
+  }
+  return (g, key, im, src, W, H, X, Y, dark = 1) => {    // X, Y: where the picture's top left corner is
+    let f = known.get(key); if (!f) known.set(key, f = feet(im, ...src, W, H)); if (!f.length) return; const a = Math.min(...f.map(q => q.x-q.w/2)), b = Math.max(...f.map(q => q.x+q.w/2)), y = f.reduce((n, q) => n+q.y, 0)/f.length, r = (b-a)*.62+9
+    Soft(g, X+(a+b)/2, Y+y-1, r, Math.max(6, r*.42), .34*dark); for (const q of f) { const r = q.w*.56+5; Soft(g, X+q.x, Y+q.y-1, r, Math.max(3.5, r*.4), .72*dark) }
+  }
+})()
