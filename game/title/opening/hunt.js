@@ -171,6 +171,7 @@ let spillMat = null, turned = 0; const lights = {}, meshes = {}; finishUp()
 const halos = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.55)'); q.addColorStop(.25, 'rgba(255,255,255,.16)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const map = maps.halo = new T.CanvasTexture(c)          // the glow around a lamp, in dirty air
   return lamps.map(([x, y, z, ax, kind]) => { const m = new T.SpriteMaterial({map, color: kind === 2 ? look.halo : kind === 3 ? 0xffb050 : lab ? 0xc8d4f0 : 0xe8f0c8, blending: T.AdditiveBlending, depthWrite: false, transparent: true}), o = new T.Sprite(m), s = kind === 2 ? 1.3 : kind === 3 ? .7 : 2.1; o.scale.set(s, s*(kind < 2 ? .7 : 1), 1); o.position.set(x, y, z); scene.add(o); return [m, kind] }) })()
 // ---- who else is here ----
+const pic = find && el('img', {src: file(`find/${find.id}.webp`)});   // fetched on the way in, so it is ready when you find it
 const them = (() => { const t = load.load(file('hunt/observer.webp'), () => { const k = 1.95/t.image.height; o.scale.set(t.image.width*k, 1.95, 1) }), g = new T.PlaneGeometry(1, 1); g.translate(0, .5, 0); const n = g.attributes.position.count, fill = (k, v) => g.setAttribute(k, new T.Float32BufferAttribute(Array(n).fill(v).flat(), 3)); fill('lit', [0,0,0]); fill('ext', [0,0,1]); fill('dir', [0,0,1]); const o = new T.Mesh(g, material(t, FLAT, [.95,.95,.95], 0, 0)); o.position.set(1.3, 0, -14.3);          /* The Observer is in every mirror room, from the moment you step through (KC). It only comes closer once you have what you came for */
    scene.add(o); return o })()
 const gleam = (x, z) => { const L = [0,0,0]; let F = 0, red = 0; for (const [a, y, c, , kind, col] of lamps) { const d = Math.hypot(a-x, c-z), e = 1.1/(1+.24*(d*d+1.6)); if (kind === 1) F += e; else if (kind === 2) red += e; else if (!kind) for (let k = 0; k < 3; k++) L[k] += e*col[k]*(d < 7 ? 1 : 0) } return [L, [F, red, 1]] }
@@ -184,7 +185,7 @@ const say = t => { line.textContent = t; line.classList.add('on'); sinceSaid = 0
 async function search(q) {
   if (q === HOME) return leave(); q.seen = true; seen.add(q.id); sfx(q.sound || 'plastic', 1.2)
   if (got || spots.some(s => !s.seen)) return say(q.text)                    // it is always in the last place you look
-  busy = true; got = true; act.hidden = true; say(words.found); sfx('paper_turn', 1.4); await new Promise(r => setTimeout(r, 1100)); if (dead) return; if (find) await Find({el, parent: box, ...find, take: words.take, calm, sfx}); if (dead) return; await taken(); if (dead) return
+  busy = true; got = true; act.hidden = true; say(words.found); sfx('paper_turn', 1.4); await new Promise(r => setTimeout(r, 1100)); if (dead) return; if (find) await Find({el, parent: box, pic, ...find, take: words.take, calm, sfx}); if (dead) return; await taken(); if (dead) return
   sfx('mechanical_unlock', 1.6); dim = 1; if (lab) sound.play('vent', 1.2, .7); say(words.after); busy = false; cv.focus({preventScroll: true})
 }
 function leave() { if (dead) return; dead = true; busy = true; act.hidden = true; sfx('dub', 1.6); lids.style.opacity = 1; setTimeout(() => { clean(); finish({found: got}) }, calm.matches ? 150 : 550) }
